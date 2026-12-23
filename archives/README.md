@@ -15,9 +15,9 @@ Country and region-specific guides for accessing genealogical records. Each guid
 
 | Guide | Countries/Regions | Key Databases |
 |---|---|---|
-| [ireland.md](ireland.md) | Ireland | IrishGenealogy.ie, NLI Parish Registers, Griffith's Valuation |
-| [england-wales.md](england-wales.md) | England, Wales | FreeBMD, GRO, The National Archives, FindMyPast |
-| [scotland.md](scotland.md) | Scotland | ScotlandsPeople, NRS, Old Parochial Records |
+| [ireland.md](ireland.md) | Ireland, Northern Ireland | NAI (1901/1911/1926 Censuses, Tithes), IrishGenealogy.ie, GRONI, PRONI, NLI, Griffith's Valuation |
+| [england-wales.md](england-wales.md) | England, Wales | FreeBMD, GRO, UK Probate Search, The National Archives, National Library of Wales, FindMyPast |
+| [scotland.md](scotland.md) | Scotland | ScotlandsPeople (Statutory, OPRs, Valuation Rolls, Kirk Sessions), NRS, National Library of Scotland |
 | [france.md](france.md) | France | Archives départementales, Geneanet, Filae |
 | [italy.md](italy.md) | Italy | Antenati, FamilySearch, diocesan archives |
 | [spain-portugal.md](spain-portugal.md) | Spain, Portugal | PARES, Torre do Tombo, Archivo General de Indias |

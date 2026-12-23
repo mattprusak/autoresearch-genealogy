@@ -78,7 +78,7 @@ Before using public AI tools or sharing exports, follow [Privacy Mode](guides/pr
 
 **Europe**: Ireland, England/Wales, Scotland, France, Italy, Spain/Portugal, Germany, Netherlands, Austria, Hungary, Norway, Sweden, Poland, Russia/Ukraine
 
-**Americas**: USA (colonial, immigration, census, vital records), African American, Canada, Mexico/Latin America
+**Americas**: USA (colonial, immigration, census, vital records, military), African American, Canada, Mexico/Latin America
 
 **Oceania**: Australia/New Zealand
 
