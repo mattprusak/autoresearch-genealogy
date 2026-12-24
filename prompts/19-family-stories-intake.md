@@ -38,7 +38,7 @@ Turn a recorded or written family conversation into clues that can be checked, w
 
 2. **Mark names first.** Automatic transcripts garble names and places. List every one, compare it with the tree, and make a short list of questions for the speaker: "Did you say Lena or Lina?"
 
-3. **Extract claims** into the Extracted Facts table. For each one, note how the speaker knows it:
+3. **Extract claims** into the Extracted Facts table. Use the version for spoken sources, with a speaker, a way of knowing, a tier and a next record for each claim. These are the ways of knowing:
    - saw or lived it
    - heard it from a named person
    - family tradition, source forgotten

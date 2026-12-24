@@ -3,8 +3,10 @@
 A step is strong for FAMC STAT proven. Challenged steps are speculative,
 and disproven steps are reported and left out. Otherwise use the best
 citation on the child's birth, baptism, FAMC or the family itself. QUAY 3
-is strong, 2 or ungraded is moderate, 0 or 1 is speculative. An online
-tree or GEDCOM alone is speculative at best. No citation means unsourced.
+is strong, 2 or ungraded is moderate, 0 or 1 is speculative. A citation on
+the family is moderate at best, because it may be a marriage entry that names
+no children. An online tree or GEDCOM alone is speculative at best. No
+citation means unsourced.
 A vault's Parent Links table grades individual steps. Parents missing from
 the table use the source on their own row, never a grade for the person.
 
@@ -33,6 +35,7 @@ NO_RECORD = "No record is attached to this step."
 ELSEWHERE = "This person has sources, but none is attached to the birth or the family link."
 UNRATED = "A source is attached, but nobody has rated it. Check that it names the parent."
 UNRATED_ROW = "The parent row cites a record without grading this step."
+FAMILY = "A source is attached to the family as a whole. Check that it names this child."
 
 
 @dataclass
@@ -42,6 +45,8 @@ class Event:
     place: str | None = None
     sources: list[str] = field(default_factory=list)
     note: str | None = None
+    detail: str | None = None
+    shared: bool = False
 
 
 @dataclass
@@ -73,6 +78,7 @@ class Person:
     living_reason: str = ""
     contacts: set[str] = field(default_factory=set)
     life_status: str = "unknown"
+    aliases: list[str] = field(default_factory=list)
 
     def first(self, kind: str) -> Event | None:
         return next((event for event in self.events if event.kind == kind), None)
@@ -202,10 +208,11 @@ def _latest_births(tree: Tree) -> tuple[dict[str, float], set[str]]:
     """
     latest, own = {}, set()
     for p in tree.people.values():
-        births = [e.date.latest for e in p.events if e.kind == "birth" and e.date and e.date.latest]
+        births = [e.date.latest for e in p.events if e.kind == "birth" and e.date
+                  and (e.date.earliest or e.date.latest or re.search(r"\d", e.date.raw))]
         others = [e.date.latest.toordinal() - (12 * _YEAR if e.kind == "marriage" else 0)
                   for e in p.events if e.kind != "birth" and e.date and e.date.latest]
-        if births:
+        if births and all(births):
             latest[p.id] = max(births).toordinal()
             own.add(p.id)
         elif others:
@@ -230,9 +237,10 @@ def _latest_births(tree: Tree) -> tuple[dict[str, float], set[str]]:
     queue = [(day, pid) for pid, day in latest.items()]
 
     def limit(pid, day):
+        day = max(day, 1)
         if pid not in own and day < latest.get(pid, float("inf")):
-            latest[pid] = max(day, 1)
-            heappush(queue, (latest[pid], pid))
+            latest[pid] = day
+            heappush(queue, (day, pid))
 
     def related(child, link):
         return child in sound and link.parent in sound
@@ -253,7 +261,7 @@ def _latest_births(tree: Tree) -> tuple[dict[str, float], set[str]]:
             continue
         person = tree.people[pid]
         for link in person.parents:
-            if link.kind != "step" and related(pid, link):
+            if link.kind in ("birth", "unknown") and related(pid, link):
                 limit(link.parent, day - 12 * _YEAR)
         for child, link in below[pid]:
             if link.kind in ("birth", "unknown") and related(child, link):
@@ -267,37 +275,26 @@ def _living(tree: Tree):
     """Anybody without a recorded death may be living, unless born at least 110 years ago."""
     today = date.today()
     cutoff = today.replace(year=today.year - 110, day=min(today.day, 28)).toordinal()
+    lately = cutoff + 80 * _YEAR
     latest, own = _latest_births(tree)
-    # Great-great-grandparents and earlier, for the lines that have no dates at all.
-    above, distant = {tree.root}, set()
-    seen = {tree.root}
-    generation = 1
-    while above:
-        above = {link.parent for pid in above for link in tree.people[pid].parents} - seen
-        seen |= above
-        generation += 1
-        if generation >= 5:
-            distant |= above
-
     for p in tree.people.values():
         day = latest.get(p.id)
-        dates = [e.date for e in p.events if e.date and (e.date.earliest or e.date.latest)]
-        recent = any(end and end.toordinal() > cutoff for d in dates for end in (d.earliest, d.latest))
         later = any(e.kind == "birth" and e.date and e.date.earliest and e.date.earliest.toordinal() > cutoff
                     for e in p.events)
+        # Something that happened in the last 30 years outweighs an age taken from relatives.
+        active = p.id not in own and any(e.date and e.date.earliest and e.date.earliest.toordinal() > lately
+                                         for e in p.events)
         if p.life_status in {"living", "deceased"}:
             p.living = p.life_status == "living"
             p.living_reason = f"The file says {p.life_status}."
         elif any(p.first(kind) for kind in _ENDINGS.values()):
             p.living_reason = "A death, burial or cremation is recorded."
-        elif day is not None and day <= cutoff and not later:
+        elif day is not None and day <= cutoff and not later and not active:
             p.living_reason = ("They were born at least 110 years ago." if p.id in own
                                else "Other dates place their birth at least 110 years ago.")
-        elif p.id in distant and not recent:
-            p.living_reason = "They are at least four generations above the start of the tree."
         else:
             p.living = True
-            p.living_reason = ("They could be under 110." if day is not None or dates
+            p.living_reason = ("They could be under 110." if day is not None
                                else "Nothing in the file shows when they lived.")
 
 
@@ -308,7 +305,7 @@ def _known(tree: Tree):
         return
     for person in [root] + [tree.people[link.parent] for link in root.parents]:
         for link in person.parents:
-            if person.living and link.reason in (NO_RECORD, ELSEWHERE, UNRATED, UNRATED_ROW):
+            if person.living and link.reason in (NO_RECORD, ELSEWHERE, UNRATED, UNRATED_ROW, FAMILY):
                 link.known, link.tier = True, TIERS[0]
                 link.reason = "Taken as known, because this person may be living. A birth certificate settles it."
 
@@ -344,9 +341,9 @@ def _decode(data: bytes, tree: Tree) -> str:
     if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:ANSI|CP1252|WINDOWS-1252)\b", data):
         return data.decode("cp1252", errors="replace")
     text = data.decode("utf-8-sig", errors="replace")
-    damaged = text.count("\ufffd")
-    # A few broken letters in a UTF-8 file must not garble every other name.
-    if damaged and damaged > sum(char > "\x7f" and char != "\ufffd" for char in text):
+    # Broken letters in a UTF-8 file must not garble every other name. In another
+    # encoding hardly any accented letter happens to be valid UTF-8.
+    if "\ufffd" in text and not any("\x7f" < char != "\ufffd" for char in text):
         return data.decode("cp1252", errors="replace")
     return text
 
@@ -438,23 +435,25 @@ def _sources(record, titles):
 
 
 _ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
-_DEAD = re.compile(r"\d|\b(?:dead|deceased|died|stillborn|infant|infancy|childhood|young)\b", re.I)
-_BLANK = {"", "n", "no", "?", "-", "unknown", "unk", "n/a", "na", "none", "not known", "private"}
+# People die in an assisted living center, so a place counts only if it says nothing else.
+_ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\W*", re.I)
+_DEAD = re.compile(r"[1-9]|\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|true)\b", re.I)
+_BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
+                    r"|(?:no|not|never)\b.*", re.I)
 
 
 def _fate(words: str, place: str = "", backed: bool = False) -> str:
     """Read a death, burial or cremation entry. Some files write "Living" there, or nothing at all."""
-    if _ALIVE.search(words) or _ALIVE.fullmatch(place):
-        return "" if re.search(r"\d", words) else "living"
-    return "deceased" if backed or _DEAD.search(words) or place.casefold() not in _BLANK else ""
+    if _ALIVE.search(words) or _ALIVE_PLACE.fullmatch(place):
+        return "" if re.search(r"[1-9]", words) else "living"
+    return "deceased" if backed or _DEAD.search(words) or not _BLANK.fullmatch(place) else ""
 
 
 def _ending(item) -> str:
     value = item.value.strip()
-    if value.upper() == "N":
-        return ""
-    backed = value.casefold() not in _BLANK or any(item.get(tag) for tag in ("SOUR", "CAUS", "AGE"))
-    return _fate(f"{value} {item.text('DATE')}", item.text("PLAC"), backed)
+    backed = not _BLANK.fullmatch(value) or _DEAD.search(item.text("AGE"))
+    backed = backed or any(not _BLANK.fullmatch(item.text(tag)) for tag in ("SOUR", "CAUS"))
+    return _fate(f"{value} {item.text('DATE')}", item.text("PLAC"), bool(backed))
 
 
 def _events(record, titles, notes):
@@ -463,13 +462,25 @@ def _events(record, titles, notes):
             continue
         if item.tag in _ENDINGS and _ending(item) != "deceased":
             continue
-        label = "" if item.value.upper() == "Y" else item.value.strip()
-        if item.tag == "EVEN":
-            label = label or item.text("TYPE")
-        extra = [_resolve(n.value, notes) for n in item.all("NOTE")]
-        note = "\n".join(filter(None, [label] + extra))
-        yield Event(_EVENT_TAGS[item.tag], parse_date(item.text("DATE")),
-                    item.text("PLAC") or None, _sources(item, titles), note or None)
+        detail = "" if item.value.upper() == "Y" else item.value.strip()
+        if item.tag in ("EVEN", "FACT"):
+            detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
+        note = "\n".join(filter(None, (_resolve(n.value, notes) for n in item.all("NOTE"))))
+        yield Event(_EVENT_TAGS[item.tag], parse_date(item.text("DATE")), item.text("PLAC") or None,
+                    _sources(item, titles), note or None, detail or None, record.tag == "FAM")
+
+
+_ALSO_CALLED = ("NICK", "_AKA", "_AKAN")
+_MARRIED_NAME = ("_MARNM", "_MARNAME", "_MARN")
+
+
+def _other_name(person: Person, value: str, surname: bool = False):
+    """Keep every name somebody goes by, so that a shared page can leave out all of them."""
+    value = " ".join(value.replace("/", " ").split())
+    if value and surname and " " not in value:
+        value = f"{person.name.split()[0]} {value}"
+    if value and value not in (person.name, *person.aliases):
+        person.aliases.append(value)
 
 
 def _individual(record, titles, notes):
@@ -482,6 +493,12 @@ def _individual(record, titles, notes):
     if surname.casefold() in ("unknown", "unk", "?", "n.n.", "nn"):
         surname = ""
     person = Person(record.key, label or "Name unknown", surname or None, record.text("SEX") or None)
+    for item in record.all("NAME"):
+        _other_name(person, item.value, item.value.strip().startswith("/"))
+    for item in [record, *record.all("NAME")]:
+        for tag in _ALSO_CALLED + _MARRIED_NAME:
+            for found in item.all(tag):
+                _other_name(person, found.value, tag in _MARRIED_NAME)
     person.events = list(_events(record, titles, notes))
     person.notes = [text for n in record.all("NOTE") if (text := _resolve(n.value, notes))]
     person.sources = _sources(record, titles)
@@ -509,9 +526,9 @@ _REASONS = {
 }
 
 
-def _grade(link: ParentLink, records: list[_Record], status: str, titles: dict[str, str]):
+def _grade(link: ParentLink, records: list[_Record], family: _Record, status: str, titles: dict[str, str]):
     best = len(TIERS)
-    for record in records:
+    for record in [*records, family]:
         for source in record.all("SOUR"):
             title = _resolve(source.value, titles)
             if not title:
@@ -524,6 +541,8 @@ def _grade(link: ParentLink, records: list[_Record], status: str, titles: dict[s
             else:
                 rank = {"3": 0, "0": 2, "1": 2}.get(quality, 1)
                 reason = _REASONS.get(quality, _REASONS[""])
+                if record is family and not rank:
+                    rank, reason = 1, FAMILY
             if rank < best:
                 best = rank
                 link.tier, link.reason = TIERS[rank], reason
@@ -617,7 +636,7 @@ def _gedcom(path: Path, tree: Tree):
             status = ref.text("STAT").casefold()
             tree.rated |= status == "proven"
             evidence = [r for r in individuals[cid].items if r.tag in ("BIRT", "BAPM", "CHR", "CHRA")]
-            evidence.extend((ref, family))
+            evidence.append(ref)
             for pid in known:
                 if status == "disproven":
                     tree.rejected.append((cid, pid))
@@ -633,7 +652,7 @@ def _gedcom(path: Path, tree: Tree):
                 # HUSB and WIFE are only places in the record. Two mothers fill both.
                 role = {"F": "mother", "M": "father"}.get((tree.people[pid].sex or "").upper()[:1], role)
                 link = ParentLink(cid, pid, role, kind)
-                _grade(link, evidence, status, titles)
+                _grade(link, evidence, family, status, titles)
                 if link.tier == TIERS[3] and tree.people[cid].sources:
                     link.reason = ELSEWHERE
                 _connect(tree, link)
@@ -729,7 +748,7 @@ def _vault_person(key, name, data, vital):
                                ("buried", "burial", "burial"), ("married", "marriage", "marriage_place")):
         when, where = parse_date(fact(label)), fact(place)
         if kind in _ENDINGS.values():
-            fate = _fate(fact(label), where, bool(when))
+            fate = _fate(fact(label), where)
             if fate == "living" and person.life_status == "unknown":
                 person.life_status = fate
             if fate != "deceased":
@@ -738,7 +757,10 @@ def _vault_person(key, name, data, vital):
             sources = [vital[f][1] for f in (label, place) if f in vital and vital[f][1]]
             person.events.append(Event(kind, when, where or None, sources))
     if fact("occupation"):
-        person.events.append(Event("occupation", note=fact("occupation")))
+        person.events.append(Event("occupation", detail=fact("occupation")))
+    for label in ("aliases", "aka", "also known as", "nickname", "birth name", "maiden name", "married name"):
+        for value in [*data.get(label.replace(" ", "_"), []), vital.get(label, ("", ""))[0]]:
+            _other_name(person, value, label in ("birth name", "maiden name", "married name"))
     for kind in ("address", "phone", "email"):
         if fact(kind):
             person.contacts.add(kind)
@@ -774,7 +796,10 @@ def _vault(path, tree):
         if key in tree.people:
             tree.warnings.append("Two notes use the same ID. Give each person a unique ID and try again.")
             continue
-        tree.people[key] = _vault_person(key, name, data, vital)
+        person = tree.people[key] = _vault_person(key, name, data, vital)
+        # Other notes cite this one by its file name, which may hold another name.
+        if " " in normalize(filename.stem) and normalize(filename.stem).replace(" ", "").isalpha():
+            _other_name(person, filename.stem.replace("_", " "))
         notes[key] = (data, vital, links)
         for alias in (key, filename.stem, name):
             aliases[normalize(alias)].add(key)
@@ -861,6 +886,4 @@ def load(path, root=None) -> Tree:
     _choose_root(tree, root)
     _living(tree)
     _known(tree)
-    # Without a single unrated source there is nothing to explain.
-    tree.rated |= not any(link.tier == TIERS[1] for p in tree.people.values() for link in p.parents)
     return tree

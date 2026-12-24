@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import heapq
 import sys
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -64,6 +66,10 @@ class DateTests(unittest.TestCase):
         self.assertEqual((d.earliest, d.latest), (date(1901, 3, 5), date(1901, 5, 3)))
         self.assertEqual(d.display, "03/05/1901")
         self.assertTrue(d.exact_day)  # A living person's birthday is still a birthday.
+        self.assertEqual(parse_date("AFT 03/05/1901").earliest, date(1901, 3, 6))
+        self.assertEqual(parse_date("BEF 03/05/1901").latest, date(1901, 5, 2))
+        d = parse_date("1945/04/01")
+        self.assertEqual((d.earliest, d.latest, d.exact_day), (date(1945, 4, 1), date(1945, 4, 1), True))
 
     def test_other_calendars(self):
         for raw, lo, hi, short in [
@@ -83,7 +89,8 @@ class DateTests(unittest.TestCase):
     def test_invalid_input_never_guesses(self):
         self.assertIsNone(parse_date("  "))
         for raw in ("31 FEB 1900", "31/02/1901", "@#DHEBREW@ BET 1 AND 2", "1901/05", "44 B.C.",
-                    "AFT 9999", "TO 9999", "BEF 0001", "not recorded", "9" * 5000):
+                    "AFT 9999", "TO 9999", "BEF 0001", "not recorded",
+                    "2000-13-01", "03/04/0000", "1945/13/01", "9" * 5000):
             d = parse_date(raw)
             self.assertEqual((d.raw, d.display, d.earliest, d.latest), (raw, raw, None, None))
             self.assertFalse(d.exact_day)
@@ -127,6 +134,8 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual([p.name for p in tree.people.values()], ["\u00c1rp\u00e1d Marl\u00f3", "\u017dofia L\u00e1zn\u00e1"])
         self.assertEqual(tree.skipped_lines, 0)
         self.assertIn("could not be read on 1 line.", " ".join(tree.warnings))
+        self.ged.write_bytes(b"0 HEAD\n1 CHAR UTF-8\n0 @A@ INDI\n1 NAME Zo\xc3\xab /Example/\n1 NOTE \xc3 \xc3\n")
+        self.assertEqual(model.load(self.ged).people["A"].name, "Zo\u00eb Example")
 
     def family(self, child="", family="", source="Birth register", status=""):
         """A child who has died, so that a missing record is never taken as known."""
@@ -146,10 +155,13 @@ class ReaderTests(unittest.TestCase):
                         lines = f"1 {tag}\n" + lines
                     tree = self.family(family=lines) if tag == "FAM" else self.family(child=lines)
                     link = tree.people["K"].parents[0]
-                    self.assertEqual(link.tier, model.TIERS[tier])
+                    # A marriage entry can sit on the family and name no children.
+                    whole = tag == "FAM" and rating == "3"
+                    self.assertEqual(link.tier, model.TIERS[max(tier, whole)])
                     self.assertEqual(link.sources, ["Birth register"])
                     self.assertTrue(link.reason.endswith("."))
-                    self.assertIn(f"{rating} of 3" if rating else "nobody has rated", link.reason)
+                    self.assertIn("names this child" if whole else f"{rating} of 3" if rating
+                                  else "nobody has rated", link.reason)
         tree = self.family(child="1 SOUR @S@\n1 DEAT\n2 SOUR @S@\n3 QUAY 3\n")
         self.assertEqual(tree.people["K"].parents[0].tier, "unsourced")
 
@@ -191,7 +203,20 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual((report.rated, report.proved, len(report.weak_steps)), (True, 0, 1))
         # An online tree is still weak, and a file with no sources at all has nothing to explain.
         self.assertEqual(len(check.weak_steps(self.family(child="1 BIRT\n2 SOUR @S@\n", source="Geni"))), 1)
-        self.assertTrue(self.family().rated)
+        tree = self.family()
+        self.assertFalse(tree.rated)
+        self.assertNotIn("Nobody has rated", check.render(tree, check.analyze(tree)))
+
+    def test_known_steps_are_an_assumption_and_not_proof(self):
+        for sources in ("", "1 BIRT\n2 SOUR Register\n", "1 BIRT\n2 SOUR Register\n3 QUAY 3\n"):
+            with self.subTest(sources=sources):
+                tree = self.read("0 @A@ INDI\n1 NAME Jo /Example/\n" + sources + "0 @B@ INDI\n1 NAME Kay /Example/\n"
+                                 "1 DEAT Y\n0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n")
+                report = check.analyze(tree)
+                proved = int("QUAY" in sources)
+                self.assertEqual((report.proved, report.known, report.rated), (proved, 1 - proved, bool(proved)))
+                if not proved:
+                    self.assertIn("1 more is known to your family", check.render(tree, report))
 
     def test_a_birth_mother_beside_a_stepfather(self):
         people = ("0 @K@ INDI\n1 NAME Kit /Example/\n1 DEAT Y\n1 FAMC @F@\n2 PEDI step\n1 FAMC @G@\n2 PEDI birth\n"
@@ -314,20 +339,26 @@ class ReaderTests(unittest.TestCase):
         for entry in (("1 DEAT",), ("1 DEAT", "2 DATE Living"), ("1 DEAT", "2 PLAC Living"), ("1 DEAT Living",),
                       ("1 DEAT", "2 DATE unknown"), ("1 DEAT", "2 DATE"), ("1 DEAT N",), ("1 BURI",),
                       ("1 DEAT", "2 DATE Still alive"), ("1 DEAT", "2 PLAC Unknown"),
-                      ("1 DEAT", "2 DATE Living in 2015")):
+                      ("1 DEAT", "2 DATE Living in 2015"), ("1 DEAT", "2 PLAC Still living"), ("1 DEAT", "2 AGE"),
+                      ("1 DEAT", "2 AGE 0"), ("1 DEAT", "2 DATE 0000"), ("1 DEAT", "2 SOUR"), ("1 DEAT No",),
+                      ("1 DEAT", "2 PLAC not known yet"), ("1 DEAT", "2 CAUS ?")):
             with self.subTest(entry=entry):
                 person = self.person(*birth, *entry)
                 self.assertTrue(person.living)
                 self.assertFalse(person.death)
         for entry in (("1 DEAT Y",), ("1 DEAT", "2 DATE Abt. 1990"), ("1 DEAT", "2 PLAC Living Springs, Montana"),
                       ("1 DEAT", "2 SOUR Death index"), ("1 DEAT", "2 DATE Deceased"), ("1 BURI", "2 PLAC Town"),
-                      ("1 DEAT", "2 CAUS Fever"), ("1 DEAT Killed in action",), ("1 DEAT", "2 DATE died young")):
+                      ("1 DEAT", "2 CAUS Fever"), ("1 DEAT Killed in action",), ("1 DEAT", "2 DATE died young"),
+                      ("1 DEAT", "2 AGE 71y"), ("1 DEAT", "2 PLAC Assisted Living Center, Harbor Town")):
             with self.subTest(entry=entry):
                 self.assertFalse(self.person(*birth, *entry).living)
         old = self.person("1 BIRT", "2 DATE Abt. 1850", "1 DEAT")
         self.assertFalse(old.living)
-        self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: living")
-        self.assertTrue(model.load(self.folder).people["Kit"].living)
+        for died, living in (("living", True), ("no", True), ("not yet", True), ("ask Aunt Jo", True), ("0", True),
+                             ("yes", False), ("1990", False), ("in childhood", False)):
+            with self.subTest(died=died):
+                self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")
+                self.assertEqual(model.load(self.folder).people["Kit"].living, living)
 
     def test_a_name_that_says_living(self):
         old = "1 BIRT\n2 DATE 1850\n"
@@ -359,6 +390,48 @@ class ReaderTests(unittest.TestCase):
                          "0 @G@ FAM\n1 HUSB @B@\n1 CHIL @A@\n")
         self.assertTrue(all(p.living for p in tree.people.values()))
 
+    def test_nobody_is_called_dead_for_being_far_up_the_tree(self):
+        year = date.today().year
+        people = "".join(f"0 @{i}@ INDI\n1 NAME Test{i} /Example/\n" for i in range(9))
+        families = "".join(f"0 @F{i}@ FAM\n1 WIFE @{i + 1}@\n1 CHIL @{i}@\n" for i in range(8))
+        self.assertTrue(all(p.living for p in self.read(people + families).people.values()))
+        # With a birth date at the start, the ages of the generations add up.
+        dated = people.replace("Test0 /Example/\n", f"Test0 /Example/\n1 BIRT\n2 DATE {year - 30}\n")
+        living = [p.living for p in self.read(dated + families).people.values()]
+        self.assertEqual(living, [True] * 7 + [False] * 2)
+        after = dated.replace("Test8 /Example/\n", f"Test8 /Example/\n1 BIRT\n2 DATE AFT {year - 115}\n")
+        self.assertFalse(self.read(after + families).people["8"].living)
+        young = after.replace(str(year - 30), str(year - 5))
+        self.assertTrue(self.read(young + families).people["7"].living)
+
+    def test_two_birth_dates_and_adoption_leave_the_age_open(self):
+        old, year = date.today().year - 116, date.today().year
+        for second in ("sometime in 1945", "AFT 1905", f"{year - 81}/04/01"):
+            with self.subTest(second=second):
+                self.assertTrue(self.person("1 BIRT", f"2 DATE {old}", "1 BIRT", f"2 DATE {second}").living)
+        self.assertFalse(self.person("1 BIRT", f"2 DATE {old}", "1 BIRT", "2 DATE unknown").living)
+        ged = (f"0 @A@ INDI\n1 NAME Jo /Example/\n1 BIRT\n2 DATE {year - 100}\n1 FAMC @F@\n2 PEDI %s\n"
+               "0 @B@ INDI\n1 NAME Kay /Example/\n%s0 @F@ FAM\n1 WIFE @B@\n")
+        self.assertTrue(self.read(ged % ("adopted", "")).people["B"].living)
+        self.assertFalse(self.read(ged % ("birth", "")).people["B"].living)
+        self.assertTrue(self.read(ged % ("birth", f"1 RESI\n2 DATE {year - 1}\n")).people["B"].living)
+
+    def test_loops_of_ages_end_quickly(self):
+        size = 196
+        ged = "".join(f"0 @{i}@ INDI\n1 NAME Test{i} /Example/\n" for i in range(size))
+        ged = ged.replace("Test0 /Example/\n", "Test0 /Example/\n1 BIRT\n2 DATE 2000\n")
+        ged += "".join(f"0 @F{i}@ FAM\n1 WIFE @{i + 1}@\n1 CHIL @{i}@\n" for i in range(size - 1))
+        ged += "".join(f"0 @G{i}@ FAM\n1 WIFE @{i + 2}@\n1 CHIL @{i}@\n" for i in range(167, 194))
+        with mock.patch.object(model, "heappop", side_effect=heapq.heappop) as removals:
+            self.read(ged)
+        self.assertLess(removals.call_count, 10 * size)
+
+    def test_other_names_somebody_goes_by(self):
+        person = self.person("2 NICK Jojo", "2 _MARNM Vale", "1 NAME /Carter/", "1 NAME Josephine /Example/")
+        self.assertEqual(person.aliases, ["Jo Carter", "Josephine Example", "Jojo", "Jo Vale"])
+        self.note("Jo_Vale", "name: Jo Example\naliases: [Josie]\nmaiden_name: Carter")
+        self.assertEqual(set(model.load(self.folder).people["Jo_Vale"].aliases), {"Jo Vale", "Josie", "Jo Carter"})
+
     def test_unknown_dates_propagate_to_spouses_and_children(self):
         self.note("Me", "name: Root Example\nroot: true\nparents: [Parent]")
         self.note("Parent", "name: Jo Example\nparents: [Grand]")
@@ -371,7 +444,7 @@ class ReaderTests(unittest.TestCase):
         self.note("Dead", "name: Lee Example\nparents: [Partner]\ndied: 1990")
         tree = model.load(self.folder)
         self.assertEqual({p.id for p in tree.people.values() if p.living},
-                         {"Me", "Parent", "Grand", "Great", "Out", "Partner", "Child"})
+                         {"Me", "Parent", "Grand", "Great", "Far", "Out", "Partner", "Child"})
 
 
 if __name__ == "__main__":

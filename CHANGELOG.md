@@ -5,7 +5,7 @@
 The Christmas update: know which ancestors you can trust, and ask your family while you are together.
 
 ### Added
-- `scripts/family_tree.py` with three offline tools for GEDCOM files and vaults. `check` shows where the proof stops and which step to fix first. `questions` makes questions for relatives. `page` makes a family page without living people.
+- `scripts/family_tree.py` with three offline tools for GEDCOM files and vaults. `check` shows where the proof stops and which step to fix first. `questions` makes questions for relatives. `page` makes a family page. Living people, everything they share with others, and your notes stay off it.
 - `family-history` skill, so that you can say what you want in normal words. Also available as a Claude Code plugin.
 - `guides/how-to-run.md` and a Russian start page, `START_HERE.ru.md`.
 - Family Gathering Pack with a 15 minute version.
@@ -15,7 +15,7 @@ The Christmas update: know which ancestors you can trust, and ask your family wh
 - `Parent Links` table in the person template: a tier for each step instead of one for the whole person.
 - `fixtures/example-family.ged`, an invented family, and tests for the tools.
 - From Dominic Delmolino: prompt `14-military-records-sweep`, workflows `source-citation-trace` and `onomastic-origins`, `reference/research-techniques.md`, New York City vital records, optional identity fields in the person template, a validation step for OCR, and better versions of prompts 01 and 11.
-- From Omar Sarhan: corrected UK and Ireland archive guides, more reliable prompt checks, and a manifest for sharded trees.
+- From Omar Sarhan: corrected UK and Ireland archive guides, more reliable prompt checks, and a shard list reader that skips example tables inside code blocks.
 
 ### Changed
 - New README and shorter first steps.
@@ -24,6 +24,7 @@ The Christmas update: know which ancestors you can trust, and ask your family wh
 - Prices, dates and links in the newest archive pages were checked against the archives' own sites, and about 30 entries were corrected. Examples: castlegarden.org works again, the search for Buenos Aires arrivals has moved, and the casualty files at the US National Archives are not lists of everybody who served.
 - Every link in the guides was tested, and the dead ones now point to the current pages.
 - The letter template asks for the price first and names what was already checked.
+- The open questions template has a status for each question, and the transcription template has a table for family stories.
 - Automatic validation also runs the tests for the tools.
 
 ## 2026-06-18

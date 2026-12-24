@@ -2,7 +2,9 @@
 
 A free toolkit for finding your ancestors with AI, and for knowing which of them you can trust.
 
-You open this folder in an AI tool such as Claude Code and say "Help me start my family tree". It contains the research instructions, the checks, the archive guides and the templates. Everything stays on your computer.
+You open this folder in an AI tool such as Claude Code and say "Help me start my family tree". It contains the research instructions, the checks, the archive guides and the templates.
+
+The three offline tools below keep your data on your computer. An AI helper sends what it reads to the company that runs it, so take out living people first. [Privacy Mode](guides/privacy-mode.md) shows how.
 
 This is a toolkit, not a research service. Nobody here builds family trees on request.
 
@@ -35,9 +37,9 @@ python3 scripts/family_tree.py page      my-tree.ged --out family-page.html
 
 - **check** shows how much of the tree is proved, the weak step that matters most, impossible dates, possible mix-ups, and what to remove before you share the file.
 - **questions** makes a page of questions for your relatives from the gaps in your tree.
-- **page** makes one web page for the whole family. It works offline, and living people are left out.
+- **page** makes one web page for the whole family. It works offline. Living people are left out, and so are your notes unless you ask for them. Read it yourself before you share it.
 
-Try them on the invented family in `fixtures/example-family.ged`.
+Try them on the invented family in `fixtures/example-family.ged`, or on the notes in `fixtures/example-vault/`.
 
 ## Seeing Your Family Soon?
 
@@ -57,7 +59,7 @@ Do that first. Archives will still be there next year. The [Family Gathering Pac
 
 ### Prompts (`prompts/`)
 
-20 autoresearch prompts. Each one has a goal, something to measure, a check, limits and a protocol. The AI does one round, checks its own work, writes down what changed and starts the next round. Every prompt has a [review card](review-cards/01-tree-expansion.md) for you.
+20 autoresearch prompts. Each one has a goal, something to measure, a check, limits and a protocol. The AI does one round, checks its own work, writes down what changed and starts the next round. Every prompt has a [review card](prompts/README.md#human-review-cards) for you.
 
 | Prompt | Purpose |
 |---|---|
@@ -103,11 +105,11 @@ Do that first. Archives will still be there next year. The [Family Gathering Pac
 
 ### Workflows (`workflows/`)
 
-11 step-by-step guides: getting started, OCR pipeline, image archive navigation, new ancestor intake, document triage, oral history protocol, discrepancy resolution, phase planning, source citation trace, onomastic origins, and [research waves](workflows/research-waves.md) for several AI helpers at once.
+11 step-by-step guides: getting started, OCR pipeline, image archive navigation, new ancestor intake, document triage, oral history protocol, discrepancy resolution, phase planning, [source citation trace](workflows/source-citation-trace.md), [onomastic origins](workflows/onomastic-origins.md), and [research waves](workflows/research-waves.md) for several AI helpers at once.
 
 ### Reference Guides (`reference/`)
 
-14 methodology documents: [lessons from the field](reference/lessons-from-the-field.md), [archive manners](reference/archive-manners.md), confidence tiers, source hierarchy, vault file manifest, DNA interpretation guardrails, naming conventions (patronymics, farm names, przydomki), GEDCOM format guide, common pitfalls, glossary, AI capabilities assessment, GitHub triage lane, research techniques and tool pipelines, and the case for autoresearch in genealogy.
+14 methodology documents: [lessons from the field](reference/lessons-from-the-field.md), [archive manners](reference/archive-manners.md), confidence tiers, source hierarchy, vault file manifest, DNA interpretation guardrails, naming conventions (patronymics, farm names, przydomki), GEDCOM format guide, common pitfalls, glossary, AI capabilities assessment, GitHub triage lane, [research techniques](reference/research-techniques.md) and tool pipelines, and the case for autoresearch in genealogy.
 
 ### Examples (`examples/`)
 

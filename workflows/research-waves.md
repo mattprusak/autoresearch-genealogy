@@ -86,8 +86,8 @@ One session, and only one, does this:
 1. **Read every proposal.** Compare them. Two helpers who used the same record are one source, not two.
 2. **Open the records behind the important changes.** For a new parent, look at the image yourself or give it to a fresh reader with a neutral question. See [17 Blind Record Check](../prompts/17-blind-record-check.md).
 3. **Look for the same person under two names**, and for two people under one name.
-4. **Write the accepted changes.** One family at a time. Keep the old value and the reason.
-5. **Ask the person** about every change that replaces a parent, removes somebody or touches a sensitive subject.
+4. **Ask the person first** about every change that adds, replaces or removes a parent, a child or a marriage, or touches a sensitive subject. Show the evidence for and against. Until there is a clear yes, the change stays a proposal.
+5. **Write the accepted changes.** One family at a time. Keep the old value and the reason.
 6. **Measure again.** Run the check. If the number of proved ancestors went down, that may be right. Say why.
 7. **Log it** in `Research_Log.md`: accepted, refused, and searches without a result.
 8. **Tell the person in plain words.** First the best story that this wave brought up. Then three short lists: what the AI can do next for free, what the person can open in ten minutes, and what costs money, with the price.

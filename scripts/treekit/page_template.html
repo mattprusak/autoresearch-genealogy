@@ -25,6 +25,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 v
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--proved); outline-offset: 2px; }
 [hidden] { display: none !important; }
+h1, .sum, .link, .stops p, .ask li, .find li { overflow-wrap: anywhere; }
 
 header { padding: 28px clamp(16px, 4vw, 44px) 16px; display: grid; gap: 14px 40px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 h1 { font: 500 clamp(30px, 5vw, 50px)/1.08 var(--name); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
@@ -164,8 +165,10 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   var data = JSON.parse(document.getElementById("data").textContent);
   var people = data.people, root = data.root;
   var WORDS = { strong_signal: "A record supports this", moderate_signal: "Likely", speculative: "A guess", unsourced: "No source yet", known: "Known to the family" };
-  var START_DEPTH = 5, MOST = 3000, SVG = "http://www.w3.org/2000/svg";
-  var open = new Set(), openAll = false, picked = null, lastFocus = null;
+  var START_DEPTH = 5, MOST = 3000 + Object.keys(people).length, SVG = "http://www.w3.org/2000/svg";
+  var open = new Set(), openAll = false, picked = null;
+  // Where the keyboard goes back to: a place in the drawing, or a link below it.
+  var opener = null;
   var $ = function (id) { return document.getElementById(id); };
 
   // Everything from the file goes in as text, never as markup.
@@ -211,17 +214,15 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   function layout() {
     var rows = 0, places = [], links = [], drawn = 0;
     function place(id, depth, key, trail) {
-      var kids = [], ups = parentsOf(id).filter(function (p) { return trail.indexOf(p.id) < 0; });
-      // Cousins who married again and again could fill the page without end.
-      var shown = ups.length && drawn++ < MOST && (openAll || depth < START_DEPTH || open.has(key));
-      if (shown) ups.forEach(function (p) {
-        var up = place(p.id, depth + 1, key + " " + p.id, trail.concat(p.id));
-        kids.push(up);
-        links.push({ from: null, to: up, tier: p.tier, owner: key });
-      });
+      var ups = parentsOf(id).filter(function (p) { return trail.indexOf(p.id) < 0; });
+      // Cousins who married again and again could fill the page without end, so
+      // stop somewhere. A line that somebody opens by hand always opens.
+      var shown = ups.length && (open.has(key) || (openAll || depth < START_DEPTH) && drawn < MOST);
+      if (shown) drawn++;
+      var kids = shown ? ups.map(function (p) { return place(p.id, depth + 1, key + " " + p.id, trail.concat(p.id)); }) : [];
       var y = kids.length ? (kids[0].y + kids[kids.length - 1].y) / 2 : rows++;
       var spot = { id: id, key: key, depth: depth, y: y, more: ups.length > 0, shown: !!shown };
-      links.forEach(function (l) { if (l.owner === key && !l.from) l.from = spot; });
+      kids.forEach(function (up, i) { links.push({ from: spot, to: up, tier: ups[i].tier }); });
       places.push(spot);
       return spot;
     }
@@ -250,42 +251,53 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     map.places.sort(function (a, b) { return a.depth - b.depth || a.y - b.y; }).forEach(function (p) {
       var who = people[p.id], left = (p.depth - 1) * col, top = p.y * row;
       var weak = p.id !== root && !who.supported;
-      var card = el("button", { type: "button", "class": "card" + (weak ? " behind" : ""), "data-id": p.id,
+      var card = el("button", { type: "button", "class": "card" + (weak ? " behind" : ""), "data-id": p.id, "data-key": p.key,
         "aria-expanded": String(picked === p.id), style: "left:" + left + "px;top:" + top + "px",
-        click: function () { lastFocus = p.id; show(p.id); } },
+        click: function () { opener = { key: p.key }; show(p.id); } },
         el("b", { text: who.name }),
         el("small", { text: who.living ? who.relationship : who.years || "No dates yet" }));
       parts.push(card);
       if (p.more && !p.shown) {
         parts.push(el("button", { type: "button", "class": "more", text: countBehind(p.id, new Set([p.id])).size - 1 + " more",
           "aria-label": "Show the ancestors of " + who.name, style: "left:" + (left + cardw + 8) + "px;top:" + (top + 14) + "px",
-          click: function () { open.add(p.key); draw(); reveal(p.id, true); } }));
+          click: function () { open.add(p.key); draw(); reveal(p.key, true); } }));
       }
     });
     tree.replaceChildren.apply(tree, parts);
   }
-  function reveal(id, focus, now) {
-    var card = document.querySelector('.card[data-id="' + CSS.escape(id) + '"]');
+  function cardAt(key) { return document.querySelector('.card[data-key="' + CSS.escape(key) + '"]'); }
+  function reveal(key, focus, now) {
+    var card = cardAt(key);
     if (!card) return;
     var sheet = $("sheet"), room = $("panel").hidden || innerWidth < 900 ? 0 : 430;
     sheet.scrollTo({ left: card.offsetLeft - (sheet.clientWidth - room) / 2 + 90, top: card.offsetTop - sheet.clientHeight / 2 + 40, behavior: now ? "instant" : "auto" });
     if (focus) card.focus({ preventScroll: true });
   }
-  // Open the shortest way from the root to this person.
+  // Open the shortest way from the root to this person, and say where it ends.
   function openTo(id) {
     var queue = [[root]], seen = new Set([root]);
     while (queue.length) {
       var way = queue.shift(), last = way[way.length - 1];
       if (last === id) {
         for (var i = 1; i < way.length; i++) open.add(way.slice(0, i).join(" "));
-        return;
+        return way.join(" ");
       }
       people[last].parents.forEach(function (p) {
         if (!seen.has(p.id)) { seen.add(p.id); queue.push(way.concat(p.id)); }
       });
     }
   }
-  function goTo(id) { openTo(id); show(id); reveal(id, false); }
+  function goTo(id, link) {
+    var key = openTo(id);
+    opener = { key: key, link: link };
+    show(id); reveal(key, false);
+  }
+  // On a phone the panel covers the page, so nothing behind it may take the keyboard.
+  function cover() {
+    var over = !$("panel").hidden && innerWidth <= 500;
+    document.querySelectorAll("header, .key, .sheet, main, .ask, footer").forEach(function (n) { n.inert = over; });
+    $("panel").setAttribute("aria-modal", String(over));
+  }
 
   function list(title, items, make) {
     if (!items || !items.length) return null;
@@ -310,7 +322,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
       if (who.events.length) {
         var dl = el("dl");
         who.events.forEach(function (e) {
-          dl.append(el("dt", { text: e.what }), el("dd", { text: [e.when, e.where, e.note].filter(Boolean).join(", ") }));
+          dl.append(el("dt", { text: e.what }), el("dd", { text: [e.detail, e.when, e.where, e.note].filter(Boolean).join(", ") }));
         });
         parts.push(el("h3", { text: "Life" }), dl);
       }
@@ -338,13 +350,12 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     }
     panel.replaceChildren.apply(panel, parts.filter(Boolean));
     panel.hidden = false; panel.scrollTop = 0;
-    draw(); $("who").focus({ preventScroll: true });
+    cover(); draw(); $("who").focus({ preventScroll: true });
   }
   function hide() {
-    var back = lastFocus || picked;
-    $("panel").hidden = true; picked = null; draw();
-    var card = back && document.querySelector('.card[data-id="' + CSS.escape(back) + '"]');
-    if (card) card.focus({ preventScroll: true });
+    $("panel").hidden = true; picked = null; cover(); draw();
+    var back = opener && (opener.link || cardAt(opener.key));
+    if (back) back.focus();
   }
 
   // Search ignores accents and case, so "Muller" finds "Müller".
@@ -357,7 +368,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
       return !people[id].living && words.every(function (w) { return name.indexOf(w) >= 0; });
     }).sort(function (a, b) { return people[a].generation - people[b].generation; });
     hits.replaceChildren.apply(hits, found.slice(0, 12).map(function (id) {
-      return el("li", {}, el("button", { type: "button", click: function () { hits.hidden = true; $("find").value = ""; lastFocus = id; goTo(id); } },
+      return el("li", {}, el("button", { type: "button", click: function () { hits.hidden = true; $("find").value = ""; goTo(id); } },
         document.createTextNode(people[id].name), el("small", { text: [people[id].years, people[id].relationship].filter(Boolean).join(", ") })));
     }));
     if (!found.length) hits.append(el("li", { text: "Nobody by that name", style: "padding:7px 9px" }));
@@ -367,13 +378,15 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   var c = data.counts, sum = $("sum");
   if (c.ancestors) {
     sum.append(el("b", { text: c.ancestors + (c.ancestors === 1 ? " ancestor" : " ancestors") }), " over " + c.generations + " generations. ",
-      el("b", { text: String(c.proved) }), (c.proved === 1 ? " is" : " are") + " connected by " +
-        (data.rated ? "proved steps all the way." : "steps that all have a source."));
+      el("b", { text: String(c.proved) }), (c.proved === 1 ? " is" : " are") + " connected by steps that " +
+        (data.rated ? "are all proved" : "all have a source") +
+        (c.taken ? ", counting from the steps the family knows. " : ". "));
+    if (c.known) sum.append(el("b", { text: String(c.known) }), " more " + (c.known === 1 ? "is" : "are") + " known to the family without a record here.");
   } else sum.textContent = "No parents are entered yet.";
 
   data.steps.forEach(function (s) {
-    var line = el("div", {}, el("button", { type: "button", "class": "link", text: people[s.child].name, click: function () { goTo(s.child); } }), " to ",
-      el("button", { type: "button", "class": "link", text: people[s.parent].name, click: function () { goTo(s.parent); } }), " (" + WORDS[s.tier].toLowerCase() + ")");
+    var line = el("div", {}, el("button", { type: "button", "class": "link", text: people[s.child].name, click: function () { goTo(s.child, this); } }), " to ",
+      el("button", { type: "button", "class": "link", text: people[s.parent].name, click: function () { goTo(s.parent, this); } }), " (" + WORDS[s.tier].toLowerCase() + ")");
     if (s.reason) line.append(el("p", { text: s.reason }));
     if (s.settle) line.append(el("p", { text: "What would settle it: " + s.settle }));
     $("stops").append(el("li", {}, sample(s.tier, 44), line,
@@ -397,7 +410,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     draw(); reveal(root, false);
   });
   $("print").addEventListener("click", function () { window.print(); });
-  addEventListener("resize", draw);
+  addEventListener("resize", function () { cover(); draw(); });
   draw(); reveal(root, false, true);
 }());
 </script>

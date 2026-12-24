@@ -39,6 +39,7 @@ class PageTests(unittest.TestCase):
         data = data_in(page.render(tree))
         self.assertEqual(data["counts"]["ancestors"], report.ancestors)
         self.assertEqual(data["counts"]["proved"], report.proved)
+        self.assertEqual(data["counts"]["known"], report.known)
         self.assertEqual([step["behind"] for step in data["steps"]],
                          [len(step.behind) for step in report.weak_steps])
         for card in data["people"].values():
@@ -65,15 +66,79 @@ class PageTests(unittest.TestCase):
             "1 NOTE Informant was Robin  Private, his child. File robin_private.jpg\n"
             "0 @C@ INDI\n1 NAME Sam /Hidden/\n1 SEX F\n1 BIRT\n2 DATE 1943\n"
             "0 @F@ FAM\n1 HUSB @B@\n1 WIFE @C@\n1 CHIL @A@\n1 MARR\n2 DATE 7 JUN 1969\n2 PLAC Secretville\n")
-        html = page.render(tree)
+        html = page.render(tree, notes=True)
         self.assertNotRegex(html, r"(?i)robin[\s_]+private")
-        self.assertIn("a living relative", html)
         for secret in ("Sam Hidden", "Secretville", "1969", str(RECENT), "1943"):
             self.assertNotIn(secret, html)
         named = page.render(tree, living="names")
         self.assertIn("Sam Hidden", named)
         for secret in ("Secretville", "1969", str(RECENT), "1943"):
             self.assertNotIn(secret, named)
+
+    def test_every_name_of_a_living_person_keeps_a_text_off_the_page(self):
+        tree = self.gedcom(
+            "0 @A@ INDI\n1 NAME Robin Lee /Private/\n2 NICK Robby\n2 _MARNM Married\n1 BIRT\n2 DATE " + str(RECENT) + "\n"
+            "0 @B@ INDI\n1 NAME Kay /Private/\n1 SEX M\n1 DEAT Y\n1 BURI\n2 PLAC Grave paid by Robin Private\n"
+            "1 OCCU Baker with Robby\n1 SOUR Interview with Private, Robin\n1 SOUR Letter of Robin Married, Marker Lane\n"
+            "1 SOUR Kay Private in the 1950 directory, kay@example.test, +1 512 555 0100, (512) 555-0100\n"
+            "1 NOTE Kay kept bees.\n2 CONT Robby Married has the hives.\n2 CONT He sang.\n"
+            "0 @F@ FAM\n1 HUSB @B@\n1 CHIL @A@\n")
+        for living in ("hide", "names"):
+            html = page.render(tree, living=living, notes=True)
+            card = data_in(html)["people"]["p1"]
+            self.assertEqual(card["notes"], ["Kay kept bees.\nHe sang."])
+            self.assertEqual(card["events"], [])
+            self.assertEqual(card["sources"][:2], [page.HIDDEN_SOURCE] * 2)
+            self.assertIn("Kay Private in the 1950 directory", card["sources"][2])
+            for secret in ("Robby", "Married", "Marker Lane", "kay@", "555"):
+                self.assertNotIn(secret, html.replace("Married to", "").replace('"Married"', ""))
+
+    def test_a_dead_father_keeps_the_name_he_shares_with_his_son(self):
+        tree = self.gedcom("0 @A@ INDI\n1 NAME Lou /Example/\n0 @B@ INDI\n1 NAME Lou /Example/\n1 DEAT Y\n"
+                           "1 SOUR Burial of Lou Example\n0 @F@ FAM\n1 HUSB @B@\n1 CHIL @A@\n")
+        card = data_in(page.render(tree))["people"]["p1"]
+        self.assertEqual((card["name"], card["sources"]), ("Lou Example", ["Burial of Lou Example"]))
+
+    def test_notes_stay_off_the_page_until_somebody_asks(self):
+        tree = model.load(GED)
+        cards = data_in(page.render(tree))["people"].values()
+        self.assertFalse(any(card.get("notes") or any(e["note"] for e in card.get("events", [])) for card in cards))
+        self.assertGreater(page.notes_left_out(tree), 5)
+        self.assertTrue(any(card.get("notes") for card in data_in(page.render(tree, notes=True))["people"].values()))
+
+    def test_nothing_shared_with_a_living_person_shows(self):
+        family = ("0 @F@ FAM\n1 HUSB @B@\n1 WIFE @C@\n1 CHIL @A@\n1 RESI\n2 DATE 10 MAY 2019\n2 PLAC Secretville\n"
+                  "2 NOTE Secret note\n2 SOUR Secret record\n1 EVEN\n2 TYPE Anniversary\n2 PLAC Secret hall\n"
+                  "1 SOUR Secret file\n")
+        child = "0 @A@ INDI\n1 NAME Jo /Example/\n{}1 FAMC @F@\n2 PEDI adopted\n2 SOUR Secret paper\n"
+        dead, living = "1 DEAT Y\n", f"1 BIRT\n2 DATE {RECENT}\n"
+        partner = "0 @C@ INDI\n1 NAME Lee /Example/\n" + living
+        for first, second in ((dead, living), (living, dead)):
+            tree = self.gedcom(child.format(first) + "0 @B@ INDI\n1 NAME Dee /Example/\n" + second + partner + family)
+            for mode in ("hide", "names"):
+                html = page.render(tree, living=mode, notes=True)
+                self.assertNotIn("Secret", html)
+                self.assertNotIn('"kind":"adopted"', html)
+
+    def test_words_in_date_fields_names_and_titles(self):
+        tree = self.gedcom(
+            "0 @A@ INDI\n1 NAME Jo /Example/\n1 BIRT\n2 DATE 1991\n0 @B@ INDI\n1 NAME Kit /Example/\n1 BIRT\n2 DATE 1964\n"
+            "0 @C@ INDI\n1 NAME Fay /Example/\n1 DEAT Y\n1 BIRT\n2 DATE (Jo Example)\n"
+            "0 @D@ INDI\n1 NAME Mother of Kit /Example/\n1 DEAT Y\n"
+            "0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n0 @G@ FAM\n1 WIFE @C@\n1 HUSB @D@\n1 CHIL @B@\n")
+        html = page.render(tree)
+        for name in ("Jo Example", "Kit Example"):
+            self.assertNotIn(name, html)
+            with self.assertRaisesRegex(ValueError, "title"):
+                page.render(tree, title=f"{name} and family")
+        self.assertIn("Fay Example", " ".join(data_in(html)["questions"]))
+        self.assertIn("Jo Example", page.render(tree, title="Jo Example and family", living="names"))
+
+    def test_only_an_unedited_page_counts_as_untouched(self):
+        html = page.render(model.load(GED))
+        self.assertTrue(page.untouched(html))
+        for text in (html.replace("What do you remember?", "She said Tuesday."), html + "Tuesday", "", "1. Tuesday"):
+            self.assertFalse(page.untouched(text))
 
     def test_a_marriage_shows_when_both_have_died(self):
         tree = model.load(GED)
@@ -99,7 +164,7 @@ class PageTests(unittest.TestCase):
         attack = "</script><script>alert(1)</script><!-- & \u2028"
         tree = self.gedcom(
             "0 @A@ INDI\n1 NAME Jo /Example/\n1 DEAT\n2 DATE 1900\n1 NOTE " + attack + "\n")
-        html = page.render(tree, title="<img src=x onerror=alert(1)>")
+        html = page.render(tree, title="<img src=x onerror=alert(1)>", notes=True)
         self.assertNotIn("<script>alert", html)
         self.assertNotIn("<img src=x", html)
         self.assertEqual(html.count("</script>"), 2)
@@ -112,16 +177,16 @@ class PageTests(unittest.TestCase):
 
     def test_life_events_run_from_birth_to_burial(self):
         person = model.Person("X", "Jo Example", events=[
-            model.Event("burial", dates.parse_date("1901")), model.Event("occupation", note="Baker"),
+            model.Event("burial", dates.parse_date("1901")), model.Event("occupation", detail="Baker"),
             model.Event("marriage", dates.parse_date("1870")), model.Event("birth", dates.parse_date("1850")),
             model.Event("death", dates.parse_date("1901"))])
-        rows = page._events(person, lambda text: text or "", False)
+        rows = page._events(person, lambda text, instead="": text or "", False, False)
         self.assertEqual([row["what"] for row in rows], ["Born", "Married", "Worked as", "Died", "Buried"])
 
     def test_short_dates_and_relationship_words(self):
         for text, short in (("12 MAR 1850", "1850"), ("ABT 1850", "about 1850"), ("1850/51", "1850/51"),
                             ("BEF 1850", "before 1850"), ("AFT 1850", "after 1850"),
-                            ("BET 1800 AND 1850", "1800 or later"), ("spring", "spring")):
+                            ("BET 1800 AND 1850", "1800 or later"), ("spring", "")):
             self.assertEqual(dates.parse_date(text).short, short)
         self.assertEqual([model.relationship(n, "F") for n in range(1, 7)],
                          ["start of this tree", "mother", "grandmother", "great-grandmother",

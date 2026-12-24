@@ -6,6 +6,7 @@ from collections import Counter, defaultdict, deque
 
 from .check import trace, weak_steps
 from .model import Person, Tree, normalize, relationship
+from .private import Living
 
 INTRO = [
     "Ask permission before you record.",
@@ -87,8 +88,11 @@ def _deceased(person):
 def questions(tree: Tree, maximum: int = 12) -> list[str]:
     """Include the three closing questions in the limit. Use each topic once per person."""
     spots = trace(tree, max_generation=6)
+    living = Living(tree)
+    # "Mother of Robin Example" can stand where a name should be.
     eligible = {pid for pid, spot in spots.items()
-                if 3 <= spot.generation <= 6 and _deceased(tree.people[pid])}
+                if 3 <= spot.generation <= 6 and _deceased(tree.people[pid])
+                and not living.named_in(tree.people[pid].name, [pid])}
     evidence = {}
     for step in weak_steps(tree):
         if step.child in eligible and step.parent in eligible:

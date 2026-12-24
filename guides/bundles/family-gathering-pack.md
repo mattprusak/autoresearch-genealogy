@@ -12,6 +12,8 @@ Archives will still be there next year. The person who remembers the name of the
 4. Ask: "Who is this, and what were they like?" Then listen.
 5. Before you go to bed, write down the names and who told you.
 
+No photograph, or only ten minutes? Ask if you may take notes. Then ask: "What was Christmas like when you were a child?" Any other holiday works too.
+
 That is enough for a good evening. The rest of this page is for people who want more.
 
 ## Before
@@ -23,7 +25,7 @@ python3 scripts/family_tree.py questions my-tree.ged --out questions.md
 ```
 
 - [ ] Read the list and cross out anything that could hurt somebody. Keep three to five questions for each person.
-- [ ] Print the family page to pass around. Living people are left out of it:
+- [ ] Print the family page to pass around. Living people are left out of it. Read it yourself first:
 
 ```
 python3 scripts/family_tree.py page my-tree.ged --out family-page.html

@@ -4,13 +4,13 @@ Project instructions for autoresearch-genealogy.
 
 ## Project Structure
 
-- `prompts/` — Autoresearch prompts for Claude Code. Each prompt is a self-contained research task.
-- `vault-template/` — Obsidian vault starter kit. Copy into your vault to begin.
-- `reference/` — Methodology guides. Not meant to be modified per-project.
-- `workflows/` — Step-by-step procedures for common tasks.
-- `.claude/skills/family-history/` — The front door. It routes a plain request to the right prompt, pack or tool. It is also shipped as a plugin through `.claude-plugin/`.
-- `scripts/family_tree.py` and `scripts/treekit/` — Offline tools (`check`, `questions`, `page`). Python 3.9 or newer, standard library only, read only, no network.
-- `fixtures/example-family.ged` — An invented family for demos and tests.
+- `prompts/`: Autoresearch prompts for Claude Code. Each prompt is a self-contained research task.
+- `vault-template/`: Obsidian vault starter kit. Copy into your vault to begin.
+- `reference/`: Methodology guides. Not meant to be modified per-project.
+- `workflows/`: Step-by-step procedures for common tasks.
+- `.claude/skills/family-history/`: The front door. It routes a plain request to the right prompt, pack or tool. It is also shipped as a plugin through `.claude-plugin/`.
+- `scripts/family_tree.py` and `scripts/treekit/`: Offline tools (`check`, `questions`, `page`). Python 3.9 or newer, standard library only, read only, no network.
+- `fixtures/example-family.ged`: An invented family for demos and tests.
 
 If somebody opened this folder to research their own family, use the `family-history` skill. The rules below are for changing the toolkit itself.
 
@@ -33,7 +33,7 @@ Each numbered prompt must include an `Inputs To Replace` section before `## Auto
 - All vault files use YAML frontmatter with at minimum: `type`, `created`, `tags`
 - Person files add: `name`, `born`, `died`, `life_status`, `family`, `evidence_tier`, `profile_status`, `sources`
 - Person files grade each parent step in a `Parent Links` table (parent, role, tier, record, what would settle it). `scripts/family_tree.py` reads it.
-- Person files may optionally add: `id` (stable vault key), `generation`, `parents`, `spouse`, `flags` — identity and graph fields, safe to omit
+- Person files may optionally add: `id` (stable vault key), `generation`, `parents`, `spouse`, `flags`: identity and graph fields, safe to omit
 - Transcription files add: `source`, `document_type`, `person`, `date`, `ocr_method`, `ocr_quality`
 - Region and surname files add: `evidence_tier`
 - Wikilinks (`[[File_Name]]`) connect files within the vault

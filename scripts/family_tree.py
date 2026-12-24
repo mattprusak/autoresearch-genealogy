@@ -40,20 +40,15 @@ def _arguments(argv):
             sub.add_argument("--title", help="Title for the family page.")
             sub.add_argument("--living", choices=("hide", "names"), default="hide",
                              help="Hide living people or show only their names.")
+            sub.add_argument("--notes", action="store_true",
+                             help="Show the notes too. Read them first, because they can tell about living people.")
     args = parser.parse_args(argv)
     if args.command == "questions" and args.max < 1:
         parser.error("Choose at least one question with --max")
     return args
 
 
-def _made_here(path):
-    """A page holds nothing the reader typed, so a new one may replace it."""
-    if path.suffix.casefold() != ".html" or not path.is_file():
-        return False
-    return "Made with autoresearch-genealogy" in path.read_text(encoding="utf-8", errors="replace")
-
-
-def _save(path, source, text):
+def _save(path, source, text, replaceable=lambda text: False):
     if path.exists():
         target = path.resolve()
         is_input = path.samefile(source)
@@ -63,7 +58,7 @@ def _save(path, source, text):
                 is_input |= any(note.is_file() and target.samefile(note) for note in source.rglob("*.md"))
         if is_input:
             raise ValueError("That would overwrite your tree. Choose a different file with --out.")
-        if not _made_here(path):
+        if not path.is_file() or not replaceable(path.read_text(encoding="utf-8", errors="replace")):
             raise ValueError(f"{path.name} already exists and may hold your notes. "
                              "Choose a new name with --out, or move the old file first.")
     path.write_text(text, encoding="utf-8")
@@ -73,11 +68,14 @@ def main(argv=None):
     args = _arguments(argv)
     try:
         tree = model.load(args.tree, args.root)
-        status = 0
+        status, replaceable = 0, {}
         if args.command == "page":
-            from treekit.page import render
+            from treekit.page import notes_left_out, render, untouched
 
-            text = render(tree, title=args.title, living=args.living)
+            # A family page that nobody edited holds no notes, so a new one may take its place.
+            replaceable["replaceable"] = untouched
+
+            text = render(tree, title=args.title, living=args.living, notes=args.notes)
             args.out = args.out or Path("family-page.html")
         elif args.command == "check":
             report = check.analyze(tree)
@@ -94,7 +92,7 @@ def main(argv=None):
         if not text.endswith("\n"):
             text += "\n"
         if args.out:
-            _save(args.out, args.tree, text)
+            _save(args.out, args.tree, text, **replaceable)
         root = tree.people[tree.root]
         print(f"Starting with {root.name} ({root.id}), {tree.root_reason}. "
               "Use --root with another name or ID to change it.", file=sys.stderr)
@@ -102,6 +100,12 @@ def main(argv=None):
             print(warning, file=sys.stderr)
         if args.out:
             print(f"Saved {args.out}.", file=sys.stderr)
+            if args.command == "page":
+                print("Open it and read it yourself before you send it to anybody.", file=sys.stderr)
+                left_out = 0 if args.notes else notes_left_out(tree)
+                if left_out:
+                    print(f"The notes about {left_out} {'person' if left_out == 1 else 'people'} are not on the page. "
+                          "Read them first, then add --notes to show them.", file=sys.stderr)
         else:
             sys.stdout.write(text)
         return status

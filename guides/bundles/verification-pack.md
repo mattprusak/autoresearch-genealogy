@@ -18,7 +18,7 @@ Use this when you already have a family tree and want to make it more trustworth
 ## Order
 
 1. Use [Privacy Mode](../privacy-mode.md).
-2. Run `python3 scripts/family_tree.py check TREE`. It finds impossible dates, possible mix-ups and the places where the proof stops.
+2. Run `python3 scripts/family_tree.py check my-tree.ged`, with the name of your own file or vault folder. It finds impossible dates, possible mix-ups and the places where the proof stops.
 3. Run [02 Cross-Reference Audit](../../prompts/02-cross-reference-audit.md).
 4. Run [05 Source Citation Audit](../../prompts/05-source-citation-audit.md).
 5. Run [15 Weakest Link Audit](../../prompts/15-weakest-link-audit.md) on the first steps in the list.

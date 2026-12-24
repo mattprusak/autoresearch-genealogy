@@ -63,6 +63,19 @@ class WalkTests(unittest.TestCase):
         steps = check.weak_steps(tree)
         self.assertEqual([(s.child, s.parent, s.behind) for s in steps], [("B", "E", ["E", "F"])])
 
+    def test_a_weak_step_beside_a_strong_line_is_still_named(self):
+        tree = graph("ABCD")
+        connect(tree, "A", "B")
+        connect(tree, "A", "C")
+        connect(tree, "B", "D")
+        connect(tree, "C", "D", 2)
+        report = check.analyze(tree)
+        self.assertEqual((report.proved, report.weak_steps), (3, []))
+        self.assertEqual([(s.child, s.parent, s.tier) for s in report.other_weak_steps], [("C", "D", TIERS[2])])
+        text = check.render(tree, report)
+        self.assertIn("Person C (C) to parent Person D (D) (speculative)", text)
+        self.assertNotIn("No recorded step is weak", text)
+
     def test_random_dags_against_every_path(self):
         generator = random.Random(314159)
         for trial in range(300):
@@ -217,7 +230,7 @@ class SpeedTest(unittest.TestCase):
             report = check.analyze(load(source))
             duration = time.perf_counter() - start
         self.assertEqual(report.ancestors, 19999)
-        self.assertEqual(sum(len(step.behind) for step in report.weak_steps) + report.known, 19999)
+        self.assertEqual(sum(len(step.behind) for step in report.weak_steps) + report.known + report.proved, 19999)
         self.assertLess(duration, 10)
 
 
@@ -238,26 +251,27 @@ class KnownStepTests(unittest.TestCase):
     def test_missing_records_of_living_people_are_not_weak(self):
         tree = self.tree()
         report = check.analyze(tree)
-        self.assertEqual((report.ancestors, report.proved, report.known), (3, 2, 2))
+        self.assertEqual((report.ancestors, report.proved, report.known, report.known_steps), (3, 0, 2, 2))
         self.assertEqual([(step.child, step.parent) for step in report.weak_steps], [("C", "D")])
-        self.assertIn("count as known", check.render(tree, report))
+        self.assertIn("2 more are known to your family", check.render(tree, report))
         self.assertTrue(any("no sources" in warning for warning in report.warnings))
 
     def test_a_parent_who_died_still_needs_a_record(self):
         report = check.analyze(self.tree(second="1 DEAT\n2 DATE 2001\n"))
-        self.assertEqual((report.known, report.weak_steps[0].child, len(report.weak_steps[0].behind)), (1, "B", 2))
+        self.assertEqual((report.known_steps, report.weak_steps[0].child, len(report.weak_steps[0].behind)),
+                         (1, "B", 2))
 
     def test_nothing_is_known_when_the_start_has_died(self):
         report = check.analyze(self.tree(first="1 DEAT\n2 DATE 2001\n"))
-        self.assertEqual((report.known, report.proved), (0, 0))
+        self.assertEqual((report.known, report.known_steps, report.proved), (0, 0, 0))
 
     def test_your_own_unrated_birth_record_is_not_the_first_thing_to_fix(self):
         report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Birth index\n"))
-        self.assertEqual((report.known, report.weak_steps[0].child), (2, "C"))
+        self.assertEqual((report.known_steps, report.weak_steps[0].child), (2, "C"))
 
     def test_a_grade_in_the_file_wins(self):
         report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Family tree of a cousin on Geni\n"))
-        self.assertEqual((report.known, report.weak_steps[0].tier), (1, "speculative"))
+        self.assertEqual((report.known_steps, report.weak_steps[0].tier), (1, "speculative"))
 
 
 if __name__ == "__main__":

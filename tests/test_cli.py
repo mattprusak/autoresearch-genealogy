@@ -136,10 +136,26 @@ class CommandTests(unittest.TestCase):
             result = self.run_tool("questions", GED, "--out", path, status=2)
             self.assertIn("already exists", result.stderr)
             self.assertEqual(path.read_text(encoding="utf-8"), "1. She said Tuesday.\n")
-        # A family page holds nothing you typed, so a new one replaces it.
+        # A new page replaces an old one, unless somebody typed into it.
         self.run_tool("page", GED, "--title", "First")
         self.run_tool("page", GED, "--title", "Second")
-        self.assertIn("Second", (self.folder / "family-page.html").read_text(encoding="utf-8"))
+        path = self.folder / "family-page.html"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("Second", text)
+        self.run_tool("questions", GED, "--out", path, status=2)
+        path.write_text(text.replace("<h2>", "<h2>She said Tuesday. ", 1), encoding="utf-8")
+        self.run_tool("page", GED, status=2)
+        self.assertIn("She said Tuesday.", path.read_text(encoding="utf-8"))
+
+    def test_page_says_what_it_left_out(self):
+        result = self.run_tool("page", GED)
+        self.assertIn("read it yourself", result.stderr)
+        self.assertIn("--notes", result.stderr)
+        result = self.run_tool("page", GED, "--notes")
+        self.assertNotIn("--notes", result.stderr)
+        result = self.run_tool("page", GED, "--title", "Jordan Example", "--out", "other.html", status=2)
+        self.assertIn("may be living", result.stderr)
+        self.assertFalse((self.folder / "other.html").exists())
 
     def test_questions_leave_living_relatives_out(self):
         year = date.today().year

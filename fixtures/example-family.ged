@@ -31,6 +31,9 @@
 1 BIRT
 2 DATE 11 FEB 1930
 2 PLAC Harbor Town, Example State
+2 SOUR @S4@
+3 PAGE Household 4
+3 QUAY 3
 1 OCCU Ferry pilot
 1 DEAT
 2 DATE 2009
@@ -68,6 +71,9 @@
 1 BIRT
 2 DATE 1931
 2 PLAC Mooring Hill, Example State
+2 SOUR @S4@
+3 PAGE Household 6
+3 QUAY 3
 1 OCCU Clock repairer
 1 DEAT
 2 DATE 2011
@@ -80,6 +86,9 @@
 1 SEX F
 1 BIRT
 2 DATE 1935
+2 SOUR @S4@
+3 PAGE Household 7
+3 QUAY 3
 1 DEAT
 2 DATE 2018
 1 NOTE Every autumn she sent the family a little envelope of hollyhock seeds.
@@ -92,6 +101,9 @@
 1 BIRT
 2 DATE JUN 1898
 2 PLAC Harbor Town, Example State
+2 SOUR @S4@
+3 PAGE Household 8
+3 QUAY 3
 1 OCCU Boatbuilder
 1 DEAT
 2 DATE 1961
@@ -105,6 +117,9 @@
 1 BIRT
 2 DATE 1901
 2 PLAC North Ferry, Example State
+2 SOUR @S4@
+3 PAGE Household 9
+3 QUAY 3
 1 OCCU School librarian
 1 DEAT
 2 DATE 1989
@@ -149,6 +164,8 @@
 1 BIRT
 2 DATE 1908
 2 PLAC Meadow County, Example State
+2 SOUR @S3@
+3 QUAY 3
 1 OCCU Seed merchant
 1 DEAT
 2 DATE 1995
@@ -166,6 +183,9 @@
 1 BIRT
 2 DATE 1897
 2 PLAC Anchor Green, Example State
+2 SOUR @S4@
+3 PAGE Household 12
+3 QUAY 3
 1 OCCU Railway porter
 1 DEAT
 2 DATE 1973
@@ -178,6 +198,9 @@
 1 BIRT
 2 DATE 1900
 2 PLAC Orchard Quay, Example State
+2 SOUR @S4@
+3 PAGE Household 13
+3 QUAY 3
 1 IMMI
 2 DATE 1911
 2 PLAC North Ferry, Example State
@@ -194,6 +217,9 @@
 1 BIRT
 2 DATE 1903
 2 PLAC Daybreak Bay, Example State
+2 SOUR @S4@
+3 PAGE Household 14
+3 QUAY 3
 1 OCCU Orchard keeper
 1 DEAT
 2 DATE 1981
@@ -205,6 +231,9 @@
 1 SEX F
 1 BIRT
 2 DATE 1909
+2 SOUR @S4@
+3 PAGE Household 15
+3 QUAY 3
 1 OCCU Dressmaker
 1 DEAT
 2 DATE 1992
@@ -260,6 +289,9 @@
 1 BIRT
 2 DATE 1870
 2 PLAC Hill Parish, Example Country
+2 SOUR @S4@
+3 PAGE Household 20
+3 QUAY 3
 1 OCCU Coach painter
 1 DEAT
 2 DATE 1938
@@ -273,6 +305,9 @@
 1 BIRT
 2 DATE BET 1874 AND 1876
 2 PLAC Hill Parish, Example Country
+2 SOUR @S4@
+3 PAGE Household 21
+3 QUAY 3
 1 CENS
 2 DATE 1910
 2 PLAC Hill Parish, Example Country
@@ -320,6 +355,9 @@
 1 BIRT
 2 DATE 12 OCT 1871
 2 PLAC Willow Strait, Example State
+2 SOUR @S4@
+3 PAGE Household 25
+3 QUAY 3
 1 OCCU Seamstress
 1 DEAT
 2 DATE 1949
@@ -342,6 +380,9 @@
 1 BIRT
 2 DATE 8 APR 1875
 2 PLAC Willow Strait, Example State
+2 SOUR @S4@
+3 PAGE Household 25
+3 QUAY 3
 1 OCCU Embroiderer
 1 DEAT
 2 DATE 1959
@@ -395,6 +436,9 @@
 1 BIRT
 2 DATE CAL 1839
 2 PLAC Hill Parish, Example Country
+2 SOUR @S4@
+3 PAGE Household 32
+3 QUAY 3
 1 OCCU Wheelwright
 1 DEAT
 2 DATE 1910
@@ -407,6 +451,9 @@
 1 BIRT
 2 DATE 1844
 2 PLAC Hill Parish, Example Country
+2 SOUR @S4@
+3 PAGE Household 33
+3 QUAY 3
 1 OCCU Basket maker
 1 DEAT
 2 DATE 1920
@@ -480,6 +527,7 @@
 1 BIRT
 2 DATE BEF 1812
 2 PLAC Hill Parish, Example Country
+2 SOUR @S5@
 1 OCCU Cartwright
 1 DEAT
 2 DATE 1877
@@ -596,6 +644,9 @@
 1 BIRT
 2 DATE 1934
 2 PLAC Mooring Hill, Example State
+2 SOUR @S4@
+3 PAGE Household 6
+3 QUAY 3
 1 OCCU Train driver
 1 DEAT
 2 DATE 2007
@@ -627,9 +678,6 @@
 1 CHIL @I4@
 1 MARR
 2 DATE 1927
-1 SOUR @S4@
-2 PAGE Household 4
-2 QUAY 3
 0 @F5@ FAM
 1 HUSB @I10@
 1 WIFE @I11@
@@ -643,36 +691,24 @@
 1 CHIL @I52@
 1 MARR
 2 DATE 1928
-1 SOUR @S4@
-2 PAGE Household 6
-2 QUAY 3
 0 @F7@ FAM
 1 HUSB @I14@
 1 WIFE @I15@
 1 CHIL @I7@
 1 MARR
 2 DATE 1933
-1 SOUR @S4@
-2 PAGE Household 7
-2 QUAY 3
 0 @F8@ FAM
 1 HUSB @I16@
 1 WIFE @I17@
 1 CHIL @I8@
 1 MARR
 2 DATE 1895
-1 SOUR @S4@
-2 PAGE Household 8
-2 QUAY 3
 0 @F9@ FAM
 1 HUSB @I18@
 1 WIFE @I19@
 1 CHIL @I9@
 1 MARR
 2 DATE 1899
-1 SOUR @S4@
-2 PAGE Household 9
-2 QUAY 3
 0 @F10@ FAM
 1 HUSB @I20@
 1 WIFE @I21@
@@ -685,62 +721,42 @@
 1 CHIL @I11@
 1 MARR
 2 DATE 1906
-1 SOUR @S3@
-2 QUAY 3
 0 @F12@ FAM
 1 HUSB @I24@
 1 WIFE @I25@
 1 CHIL @I12@
 1 MARR
 2 DATE 1893
-1 SOUR @S4@
-2 PAGE Household 12
-2 QUAY 3
 0 @F13@ FAM
 1 HUSB @I26@
 1 WIFE @I27@
 1 CHIL @I13@
 1 MARR
 2 DATE 1898
-1 SOUR @S4@
-2 PAGE Household 13
-2 QUAY 3
 0 @F14@ FAM
 1 HUSB @I28@
 1 WIFE @I29@
 1 CHIL @I14@
 1 MARR
 2 DATE 1900
-1 SOUR @S4@
-2 PAGE Household 14
-2 QUAY 3
 0 @F15@ FAM
 1 HUSB @I30@
 1 WIFE @I31@
 1 CHIL @I15@
 1 MARR
 2 DATE 1906
-1 SOUR @S4@
-2 PAGE Household 15
-2 QUAY 3
 0 @F20@ FAM
 1 HUSB @I32@
 1 WIFE @I33@
 1 CHIL @I20@
 1 MARR
 2 DATE 1866
-1 SOUR @S4@
-2 PAGE Household 20
-2 QUAY 3
 0 @F21@ FAM
 1 HUSB @I34@
 1 WIFE @I35@
 1 CHIL @I21@
 1 MARR
 2 DATE 1871
-1 SOUR @S4@
-2 PAGE Household 21
-2 QUAY 3
 0 @F24@ FAM
 1 HUSB @I38@
 1 WIFE @I39@
@@ -754,34 +770,24 @@
 1 CHIL @I27@
 1 MARR
 2 DATE 1868
-1 SOUR @S4@
-2 PAGE Household 25
-2 QUAY 3
 0 @F32@ FAM
 1 HUSB @I40@
 1 WIFE @I41@
 1 CHIL @I32@
 1 MARR
 2 DATE 1836
-1 SOUR @S4@
-2 PAGE Household 32
-2 QUAY 3
 0 @F33@ FAM
 1 HUSB @I42@
 1 WIFE @I43@
 1 CHIL @I33@
 1 MARR
 2 DATE 1840
-1 SOUR @S4@
-2 PAGE Household 33
-2 QUAY 3
 0 @F40@ FAM
 1 HUSB @I44@
 1 WIFE @I45@
 1 CHIL @I40@
 1 MARR
 2 DATE 1801
-1 SOUR @S5@
 0 @F50@ FAM
 1 HUSB @I46@
 1 WIFE @I51@

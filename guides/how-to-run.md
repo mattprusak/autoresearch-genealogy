@@ -6,6 +6,8 @@ This is a toolkit, not an app and not a research service. It is a folder of inst
 
 Pick one of the three ways.
 
+**What leaves your computer:** nothing in Way 3. In Ways 1 and 2 the files stay with you, but everything the AI reads goes to the company that runs it. Before you start, export your tree without living people, or follow [Privacy Mode](privacy-mode.md).
+
 ## Way 1: Claude Code (easiest)
 
 You need a Claude plan that includes Claude Code. The desktop app needs no terminal.
@@ -55,7 +57,7 @@ Three tools work without AI and without the internet. They read your tree and ne
 2. Install [Python](https://www.python.org/downloads/) 3.9 or newer, if you do not have it.
 3. Export your tree as a GEDCOM file. Ancestry, MyHeritage, Gramps, RootsMagic and most other programs can do this. The name of the file ends in `.ged`. Put a copy into the toolkit folder and name it `my-tree.ged`.
 4. Open a terminal in the toolkit folder.
-   - On a Mac: open the Terminal app, type `cd` and a space, drag the toolkit folder onto the window, and press Enter.
+   - On a Mac: press Command and Space, type `Terminal` and press Enter. In the window that opens, type `cd` and a space, drag the toolkit folder onto the window, and press Enter.
    - On Windows: open the toolkit folder, type `cmd` into the address bar at the top, and press Enter.
 5. Type one of these lines and press Enter. On Windows, type `py` instead of `python3`.
 
@@ -65,23 +67,25 @@ python3 scripts/family_tree.py questions my-tree.ged --out questions.md
 python3 scripts/family_tree.py page my-tree.ged --out family-page.html
 ```
 
-The results are saved in the toolkit folder. Open `family-page.html` with a double click. To see how the tools work before you use your own tree, type `fixtures/example-family.ged` instead of `my-tree.ged`. That family is invented.
+`check` prints its answer in the terminal. The other two save a file in the toolkit folder. Open `questions.md` with TextEdit or Notepad, and `family-page.html` with a double click. To see how the tools work before you use your own tree, type `fixtures/example-family.ged` instead of `my-tree.ged`. That family is invented.
 
 If the name of your file has spaces, put quotes around it: `"My Family Tree.ged"`. The tools never write over a file that may hold your notes. If `questions.md` is already there, choose another name after `--out`.
 
 How `check` grades each step from a child to a parent:
 
-- **Strong**: a source with the top quality rating (3 of 3), or a link that your program marks as proven.
-- **Moderate**: a source with no rating or a rating of 2.
+- **Strong**: a source with the top quality rating (3 of 3) on the child's birth or on the link to the parents, or a link that your program marks as proven.
+- **Moderate**: a source with no rating or a rating of 2, or a source for the family as a whole. A marriage entry may not name the child.
 - **Speculative**: a source rated 0 or 1, or a source that is only another family tree.
 - **Unsourced**: no source at all.
-- **Known**: a step from you or your parents while they may be living, when the file does not prove it. Most programs leave out the records of living people.
+- **Known**: a step from you or your parents while they may be living, when the file does not prove it. Most programs leave out the records of living people. `check` counts these apart and does not call them proved.
 
 Many programs, Ancestry among them, never rate a source. In such a file `check` cannot say what is proved. It counts the steps that have a source, and says so. Then open the sources one by one and check that each one names both the child and the parent.
 
 If nearly everything comes out as unsourced, look at the export settings. Many programs leave the sources out unless you ask for them. In a vault, the grades come from the `Parent Links` table in each person's note.
 
-Who counts as living: anybody without a recorded death, unless they were born at least 110 years ago. For people without dates the tools use the dates of their relatives. When in doubt they treat a person as living, and leave them out of the page and the questions.
+Who counts as living: anybody whose death or age the file does not show. A person born at least 110 years ago has died. For people without dates the tools use the dates of their relatives. Everybody else is treated as living and left out of the page and the questions. If somebody on your page is called "Living" but has died, add the death in your family tree program, even without a date, and export again.
+
+What else stays off the page: everything a living person shares with others, such as a marriage or an adoption, sources that name a living person, and all notes. If you have read your notes and they are fine to share, add `--notes`. A program cannot recognize everything, so read the page yourself before you send it to anybody.
 
 ## What About `/autoresearch`?
 

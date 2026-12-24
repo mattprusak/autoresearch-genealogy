@@ -42,7 +42,7 @@ class DateValue:
             return f"before {(last + _DAY).year}"
         if first:
             return f"after {(first - _DAY).year}"
-        return self.raw if len(self.raw) <= 14 else ""
+        return ""  # Words in a date field can name somebody.
 
 
 _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -76,7 +76,7 @@ def _simple(text: str) -> DateValue | None:
             return None
         month = _MONTH[month]
     y, month, day = int(year), int(month or 0), int(day or 0)
-    if not 100 <= y <= 2999:
+    if not 100 <= y <= 2999 or month > 12:
         return None
     label = " ".join(filter(None, [str(day or ""), _MONTHS[month - 1] if month else "", str(y)]))
     if (month, day) == (2, 29) and not calendar.isleap(y):
@@ -89,12 +89,15 @@ def _simple(text: str) -> DateValue | None:
 
 def _numbers(text: str) -> DateValue | None:
     """Read 03/05/1901, where some countries write the day first and some the month."""
+    year_first = re.fullmatch(r"(\d{4})([/.])(\d\d?)\2(\d\d?)", text)
+    if year_first:
+        return _simple(f"{year_first[1]}-{year_first[3]}-{year_first[4]}")
     m = re.fullmatch(r"(\d\d?)([/.-])(\d\d?)\2(\d{4})", text)
     if not m:
         return None
     a, b, year = int(m[1]), int(m[3]), m[4]
     pairs = {(month, day) for month, day in ((a, b), (b, a)) if 1 <= month <= 12}
-    readings = [_simple(f"{year}-{month}-{day}") for month, day in pairs]
+    readings = list(filter(None, (_simple(f"{year}-{month}-{day}") for month, day in pairs)))
     if len(readings) == 1:
         return readings[0]
     if not readings:
@@ -188,13 +191,15 @@ def _read(raw: str, value: str) -> DateValue | None:
     if not item:
         return None
     lo, hi = item.earliest, item.latest
+    # For 03/05/1901 "after" starts from the first reading and "before" ends at the last.
+    first, last = (lo, hi) if item.exact_day else (hi, lo)
     if tag in ("ABT", "EST", "CAL"):
         years = 1 if tag == "CAL" else 2
         lo, hi = _year_shift(lo, -years), _year_shift(hi, years)
     elif tag in ("BEF", "TO"):
-        lo, hi = None, lo - _DAY if tag == "BEF" else hi
+        lo, hi = None, last - _DAY if tag == "BEF" else hi
     elif tag in ("AFT", "FROM"):
-        lo, hi = hi + _DAY if tag == "AFT" else lo, None
+        lo, hi = first + _DAY if tag == "AFT" else lo, None
     label = f"{_LABELS[tag]} {item.display}" if tag else item.display
     return DateValue(raw, lo, hi, item.exact_day and not tag, label)
 

@@ -24,6 +24,7 @@ Your ancestor's own papers may be silent about the parents. A younger brother's 
 **Verify**: In `[VAULT_PATH]/Siblings_of_[ANCESTOR].md`, count the siblings and, for each, the record types with a result or a logged negative search.
 
 **Guard**:
+- **Living people stay out.** Before you choose anybody, leave out everybody who is living or possibly living. Somebody without a recorded death counts as living, unless they were born at least 110 years ago. Never search for them, and never put their names into a search.
 - A shared surname in one place is a reason to look, not proof of a brother or sister.
 - Every sibling link needs its own evidence and its own tier. If the sibling link is a guess, the parents it leads to are a guess too.
 - Half brothers and sisters may share only one parent. Check the marriages.
@@ -34,7 +35,7 @@ Your ancestor's own papers may be silent about the parents. A younger brother's 
 
 **Protocol**:
 
-1. **Collect candidates** from what you already have: households in every census, witnesses and godparents, neighbours with the same surname, people buried in the same plot, heirs in one estate, travel companions, "brother of" in a newspaper.
+1. **Collect candidates who have died** from what you already have: households in every census, witnesses and godparents, neighbours with the same surname, people buried in the same plot, heirs in one estate, travel companions, "brother of" in a newspaper.
 
 2. **Rate each candidate**: what connects this person to `[ANCESTOR]`? Write the record and the tier.
 

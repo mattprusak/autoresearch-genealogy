@@ -2,6 +2,11 @@
 
 Use privacy mode before pasting family history into a public AI tool, opening an issue, sharing a GEDCOM, or contributing examples.
 
+## What Leaves Your Computer
+
+- `scripts/family_tree.py` sends nothing. It works without the internet.
+- An AI helper sends everything it reads to the company that runs it, even when the files lie in a folder on your own computer. That includes a GEDCOM file with living people in it. Check the privacy settings of your AI, and give it an export that leaves out living people.
+
 ## What Never To Paste
 
 Do not paste these for living or possibly living people:
