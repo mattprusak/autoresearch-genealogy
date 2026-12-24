@@ -1,0 +1,12 @@
+{
+  "name": "autoresearch-genealogy",
+  "description": "Tools and prompts for family history research with AI.",
+  "owner": { "name": "mattprusak", "url": "https://github.com/mattprusak" },
+  "plugins": [
+    {
+      "name": "genealogy",
+      "source": "./",
+      "description": "Family history research with AI: check where the proof in your tree stops, search archives, read old records, interview relatives, and share a page with your family."
+    }
+  ]
+}

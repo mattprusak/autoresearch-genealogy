@@ -13,7 +13,7 @@ Canadian genealogical research is split between federal and provincial jurisdict
 ## Key Databases
 
 ### Library and Archives Canada (LAC)
-- **URL**: https://www.bac-lac.gc.ca/
+- **URL**: https://library-archives.canada.ca/eng
 - **Coverage**: Federal records: census (1825 to 1921), immigration and passenger lists (1865 to 1935), military service records, land grants, citizenship records, naturalization indexes.
 - **Cost**: Free
 - **Searchable**: Yes (catalog and indexed collections)

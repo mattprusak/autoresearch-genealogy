@@ -32,19 +32,25 @@ status: "[ready-to-send | sent | response-received | no-response]"
 
 Dear [Title/Name],
 
-I am conducting genealogical research on my family and am writing to request [specific record(s)].
+I am looking for [one record] for [ANCESTOR NAME], [event] in [JURISDICTION] in about [DATE RANGE].
 
-I am looking for: [describe the record clearly]
+What I know:
+- Name, with other spellings: [ANCESTOR NAME], [variant], [variant]
+- Date: [DATE RANGE]
+- Place: [JURISDICTION, parish, street or farm]
+- Husband, wife or parents, if known: [names]
+- Reference, if known: [collection, volume, page, entry or image number]
 
-The following information may help locate the record:
-- Name: [ANCESTOR NAME]
-- Approximate date of event: [DATE RANGE]
-- Location: [JURISDICTION]
-- [Any other identifying information]
+What I already checked: [index or website, and the years searched]
 
-Please let me know the fee for this search and how to submit payment. I am happy to provide additional information if needed.
+Could you please:
+1. Tell me whether this record survives.
+2. Tell me the price of a copy or scan of the full page before you make it. I am glad to pay.
+3. Tell me where else to ask, if you do not hold it.
 
-Thank you for your time and assistance.
+It matters to me because [one sentence, for example: this entry may name the parents].
+
+Thank you for your help.
 
 Sincerely,
 [Your Name]
@@ -52,6 +58,16 @@ Sincerely,
 [Your Email]
 
 ---
+
+## Before You Send It
+
+- [ ] The first sentence says what you want.
+- [ ] It asks for one thing, or for a short numbered list.
+- [ ] The institution really holds this place and these years.
+- [ ] It asks for the price before the copy is made.
+- [ ] It names no living person except you.
+- [ ] It is in the language of the archive, with your own language below it if you are not sure of the translation.
+- [ ] You read it and sent it yourself.
 
 ## Follow-Up
 

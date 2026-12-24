@@ -57,10 +57,11 @@ Find and fix every date, name, and place discrepancy between your family tree an
 
 ## Output
 
-The audit file (`cross_reference_audit.md`) should contain:
+The audit file (`cross_reference_audit.md`) should mark open issues as `DISCREPANCY` (or `MISMATCH`/`CONFLICT`) and change them to `RESOLVED` once fixed, so the `Verify` command counts only remaining discrepancies:
 
 ```
 | Person | Field | Family_Tree Value | Person File Value | Correct Value | Source | Status |
 |---|---|---|---|---|---|---|
 | [ANCESTOR] | birth_date | 1866 | May 10, 1866 | May 10, 1866 | Baptism certificate | RESOLVED |
+| [ANCESTOR] | death_place | County A | County B | Pending primary record | Unresolved | DISCREPANCY |
 ```

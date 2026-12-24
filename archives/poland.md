@@ -17,7 +17,7 @@ Polish genealogical records are extensive but access varies significantly by reg
 - **Coverage**: Indexed parish records (births, marriages, deaths) across Poland. Coverage varies by voivodeship.
 - **Cost**: Free
 - **Searchable**: Yes (by surname, parish, event type, date range)
-- **AI accessibility**: AI-searchable. Results are structured HTML tables.
+- **AI accessibility**: AI-searchable, but slowly. Results are structured HTML tables. The site asks for 120 seconds between pages (`robots.txt`, checked 2026-12-24).
 - **Languages**: Polish (some English interface elements)
 
 **Search tips:**
@@ -36,7 +36,7 @@ Polish genealogical records are extensive but access varies significantly by reg
 - **URL**: https://metryki.genealodzy.pl/
 - **Coverage**: Scanned parish records, complementary to Szukaj w Archiwach
 - **Cost**: Free
-- **AI accessibility**: Browse-only images
+- **AI accessibility**: Browse-only images. The site asks for 60 seconds between pages (`robots.txt`, checked 2026-12-24).
 
 ### Mapa Nazwisk (Surname Map)
 - **URL**: https://www.mapanazwisk.eu/en/

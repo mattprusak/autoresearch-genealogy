@@ -17,7 +17,7 @@ Norwegian genealogical records are among the best-digitized and most accessible 
 - **Coverage**: Census records (1801, 1865, 1875, 1891, 1900, 1910), church records, emigration protocols, military rolls
 - **Cost**: Free
 - **Searchable**: Yes (person search by name, parish, time period)
-- **AI accessibility**: AI-searchable. The person search returns structured results that AI tools can read.
+- **AI accessibility**: Closed to AI tools. The site's `robots.txt` asks AI tools to stay out, including assistants that act for a person (checked 2026-12-24). Let the AI prepare the list, and open the pages yourself. See [Archive Manners](../reference/archive-manners.md).
 - **Languages**: Norwegian and English interface available
 
 **Key collections:**
@@ -35,7 +35,7 @@ Norwegian genealogical records are among the best-digitized and most accessible 
 - **Coverage**: Digitized books including bygdebøker (local history books), newspapers, maps
 - **Cost**: Free
 - **Searchable**: Full-text search on OCR'd books
-- **AI accessibility**: AI-readable. Search results and book pages can be fetched.
+- **AI accessibility**: AI-readable. Search results and book pages can be fetched. The site asks for 4 seconds between pages (checked 2026-12-24).
 
 **Key resource**: Bygdebøker (farm and parish histories) often contain multi-generational farm lineage data going back to the 1600s. Search for your parish name + "bygdebok" or "gard og slekt."
 

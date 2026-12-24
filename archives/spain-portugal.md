@@ -13,7 +13,7 @@ Iberian Peninsula genealogy benefits from centuries of meticulous Catholic recor
 ## Key Databases (Spain)
 
 ### PARES (Portal de Archivos Españoles)
-- **URL**: https://pares.mcu.es/
+- **URL**: https://pares.cultura.gob.es/
 - **Coverage**: Spanish national archives portal. Documents from the Archivo General de Indias (colonial Americas), Archivo Historico Nacional, Archivo General de Simancas, and others. Millions of digitized documents.
 - **Cost**: Free
 - **Searchable**: Yes (browse and keyword search)

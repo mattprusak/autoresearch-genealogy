@@ -13,7 +13,7 @@ Italian genealogical research is defined by decentralization. Civil registration
 ## Key Databases
 
 ### Antenati (Portale Antenati)
-- **URL**: https://www.antenati.san.beniculturali.it/
+- **URL**: https://antenati.cultura.gov.it/
 - **Coverage**: Digitized civil registration images from many Italian provinces. Browse by province, comune, record type, and year.
 - **Cost**: Free
 - **Searchable**: Browse-only (navigate by province and comune)
@@ -33,7 +33,7 @@ Italian genealogical research is defined by decentralization. Civil registration
 - **AI accessibility**: Browser-only (subscription required)
 
 ### Cognome Distribution Maps
-- **URL**: https://www.gens.info/italia/
+- **URL**: http://www.gens.info/italia/
 - **Coverage**: Shows where Italian surnames concentrate by province. Useful for identifying likely regions of origin when you do not know the specific comune.
 - **Cost**: Free
 - **Searchable**: Yes (by surname)
@@ -111,7 +111,7 @@ This pattern is not universal but is extremely common, especially in southern It
 3. **Search FamilySearch** for indexed or browse-only image collections from that comune or province.
 4. **If records are not digitized**, write to the comune's Ufficio Anagrafe (civil registry office). Letters in Italian get faster responses. Many comuni will respond to email.
 5. **For pre-civil registration** (before 1809 in the south, before 1866 in the north), contact the parish church or diocesan archive for church records.
-6. **Use surname distribution maps** (https://www.gens.info/italia/) to confirm or identify the region of origin when the comune is unknown.
+6. **Use surname distribution maps** (http://www.gens.info/italia/) to confirm or identify the region of origin when the comune is unknown.
 
 ## Common Pitfalls
 

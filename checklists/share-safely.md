@@ -17,6 +17,12 @@ Use this before sharing a prompt, GEDCOM, screenshot, issue, pull request, or ex
 - [ ] Replace exact document scans with short excerpts or synthetic examples.
 - [ ] Keep local denylist terms out of public files.
 
+## Keep Two Versions
+
+- [ ] Your private archive keeps the full story, including the painful parts. Do not let an AI leave something out without telling you.
+- [ ] The shared copy is made from it. Take living people out first, and then collect the pictures. A photograph can belong to a dead and a living person at the same time.
+- [ ] Look at every modern scan yourself. Text recognition misses numbers and addresses, so "no private data found" is not a guarantee.
+
 ## Before Publishing
 
 - [ ] Run `scripts/validate-repo` if you are contributing to this repo.

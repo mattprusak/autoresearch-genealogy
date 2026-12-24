@@ -16,7 +16,7 @@ Systematically attack every open question in your research using web sources.
 
 **Direction**: Minimize (lower is better)
 
-**Verify**: `grep -c "OPEN" [VAULT_PATH]/Open_Questions.md` (count lines containing OPEN but not PARTIALLY or RESOLVED)
+**Verify**: `grep -E "\bOPEN\b" [VAULT_PATH]/Open_Questions.md | grep -Ev "PARTIALLY_RESOLVED|RESOLVED" | wc -l`
 
 **Guard**:
 - Respect the confidence tiers. Do not mark a question as RESOLVED unless the evidence meets the Strong Signal standard (two independent sources, or one authoritative primary source).

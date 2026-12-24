@@ -2,7 +2,7 @@
 type: transcription
 source: "~/Files/Genealogy/[path_to_source_image]"
 evidence_crop: "[path to a cropped evidence image of the exact record row, or leave blank]"
-document_type: "[certificate | newspaper | letter | postcard | register | military | diploma | other]"
+document_type: "[certificate | newspaper | letter | postcard | register | military | diploma | oral-history | other]"
 person: "[Name1], [Name2]"
 date: YYYY-MM-DD
 created: YYYY-MM-DD
@@ -25,6 +25,12 @@ ocr_quality: "[good | partial | bad]"
 | [Date mentioned] | [date as written] | High / Moderate / Low |
 | [Place mentioned] | [place as written] | High / Moderate / Low |
 | [Relationship stated] | [relationship] | High / Moderate / Low |
+
+For a family story or an interview (`document_type: oral-history`), use this table instead:
+
+| Claim | Who said it | How they know | Tier | Next record to check |
+|---|---|---|---|---|
+| [what was said, close to the speaker's words] | [speaker] | [saw it / heard it from NAME / family tradition / read it] | speculative | [the record that could confirm it] |
 
 ## Evidence Image
 

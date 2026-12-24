@@ -8,7 +8,7 @@ Use this path if you do not use Git or the command line.
 2. Select **Code**.
 3. Select **Download ZIP**.
 4. Unzip the download.
-5. Open the folder named `autoresearch-genealogy`.
+5. Open the folder named `autoresearch-genealogy-main`.
 
 ## Make Your Working Folder
 

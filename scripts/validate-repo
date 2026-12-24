@@ -27,6 +27,12 @@ REQUIRED_FIXTURES = %w[
 ].freeze
 REQUIRED_NORMIE_FILES = %w[
   START_HERE.md
+  START_HERE.ru.md
+  guides/how-to-run.md
+  guides/bundles/family-gathering-pack.md
+  .claude/skills/family-history/SKILL.md
+  .claude-plugin/plugin.json
+  .claude-plugin/marketplace.json
   guides/download-and-start.md
   guides/prompt-picker.md
   guides/privacy-mode.md
@@ -57,7 +63,8 @@ CANONICAL_CORE_PATHS = {
   "data_inventory.md" => "Data_Inventory.md",
   "genetic_profile.md" => "Genetic_Profile.md",
   "witness_network.md" => "Witness_Network.md",
-  "research_strategy.md" => "Research_Strategy.md"
+  "research_strategy.md" => "Research_Strategy.md",
+  "lookup_queue.md" => "Lookup_Queue.md"
 }.freeze
 PUBLIC_PRIVACY_PATTERNS = [
   {
@@ -136,7 +143,7 @@ end
 
 def check_prompts
   prompt_paths = Dir[File.join(ROOT, "prompts/[0-9]*.md")].sort
-  error("expected 13 numbered prompts, found #{prompt_paths.length}") unless prompt_paths.length == 13
+  error("expected 20 numbered prompts, found #{prompt_paths.length}") unless prompt_paths.length == 20
 
   prompt_paths.each do |path|
     text = File.read(path)

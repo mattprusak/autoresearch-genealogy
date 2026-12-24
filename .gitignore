@@ -6,3 +6,11 @@
 .private/
 .github-triage/
 privacy-audits/
+__pycache__/
+
+# Your own family files, so that they never end up in a public copy
+/*.ged
+/*.GED
+/questions*.md
+/family-page*.html
+/Genealogy/

@@ -41,7 +41,7 @@ France has one of the best-digitized genealogy systems in the world. Each depart
 - **AI accessibility**: Browser-only for records
 
 ### Memoire des Hommes
-- **URL**: https://www.memoiredeshommes.sga.defense.gouv.fr/
+- **URL**: https://www.memoiredeshommes.defense.gouv.fr/
 - **Coverage**: French military records including WWI and WWII casualty databases, Indochina, Algeria, and other conflicts. Indexed by name.
 - **Cost**: Free
 - **Searchable**: Yes (by name, unit, conflict)

@@ -16,6 +16,12 @@ One volunteer misreads a headstone date. It gets transcribed into Find a Grave. 
 ### The "Multiple Sources" Illusion
 Two Ancestry trees that copied the same data are ONE source, not two. Three websites that all cite the same published genealogy are ONE source. Independent means the sources were created separately from different original evidence.
 
+### The Citation That Does Not Say It
+A tree cites an old county history, so the claim looks a hundred years old. The book never mentions the family: a web page had printed a modern recollection next to excerpts from the book. Open the cited page and find the sentence. If it is not there, the citation is worth nothing, however old the book is.
+
+### Official Records With Wrong Facts
+A clerk writes down what somebody says. Marriage entries call living parents dead, death certificates give the grandmother's name as the mother's, and headstones carry wrong years. One wrong field does not disprove a match, and one official field does not prove it. Ask who gave the information and how they knew.
+
 ## Name Pitfalls
 
 ### Patronymic Confusion
@@ -35,7 +41,13 @@ Do not assume the American name resembles the original name.
 ### Maiden Name vs Married Name vs Widowed Name
 Women may appear under different names in different records: maiden name (birth certificate), married name (census), second married name (later records), or "widow of [husband]" (probate). Track all variants.
 
+### The Wrong Mother
+A man married three times, and the tree gives all his children to the wife who is best known. Compare the date of each marriage with the birth of each child before you name a mother. One mistake here replaces a whole branch.
+
 ## Date Pitfalls
+
+### A Date That Marks Something Else
+The day a newspaper appeared becomes the day of death. A burial becomes a death, a baptism or vaccination becomes a birth, and an entry number becomes a year. Before you copy a date, ask what it marks. Write it in the field with that name.
 
 ### Census Age Rounding
 People frequently gave rounded ages on census forms. An age of "40" in the 1900 census does not mean birth year 1860. It could be anywhere from 1855 to 1865. Use census ages as approximations, not facts.
@@ -48,6 +60,9 @@ Before 1752 (in British colonies), the year started on March 25, not January 1. 
 
 ### Tombstone Date Errors
 Headstones are often erected years after death, based on family memory. They may contain errors, especially for older family members whose birth dates were not well documented.
+
+### Things That Could Not Have Happened
+Was the town founded when the ancestor was born there? Did photography exist when the portrait was taken? Does the day exist in the calendar? Was the mother older than twelve? Five simple questions find mistakes that were copied for decades. `python3 scripts/family_tree.py check TREE` asks the ones about dates.
 
 ## DNA Pitfalls
 
@@ -68,8 +83,25 @@ DNA inheritance is random. You do not inherit DNA from every ancestor. Beyond 6 
 ### Not Logging Negative Results
 "I searched and found nothing" is valuable data. Without logging negative results, you (or your AI) will repeat the same fruitless searches. Always log: what you searched, where, when, and that you found nothing.
 
+### Calling A Closed Door An Empty Room
+A site that blocks you, a sign in page, or an index that skips ten years is not a negative result. Write "not searched" and the reason. Otherwise the next session believes that the record does not exist.
+
+### Counting With Words
+An AI that writes a summary also writes numbers, and they can be wrong: the same couple counted twice because cousins married, pages counted as records, a "first" that was not the first. Take every number from the files and not from the text.
+
 ### Single-Source Persons
 Every person in your tree should have at least two independent sources. A person supported by only a single user-contributed family tree is barely better than speculation. Flag single-source persons and prioritize finding corroboration.
 
 ### Ignoring Discrepancies
 When two sources disagree, do not quietly pick one. Document both, note which is more reliable and why, and mark the discrepancy for future resolution. Silent choices become invisible errors.
+
+## Search Strategy Pitfalls
+
+### Skipping the FS Source Citation Check Before Gap-Fill Scans
+When a person's death date (or other event) is unknown, the instinct is to launch register scans across a plausible date window: 1816, 1817, 1818, ... year by year. This can burn days or weeks of scanning if the underlying hypothesis is wrong.
+
+Before launching any gap-fill scan of a known archive (Antenati ARKs, FamilySearch image collections), open the target person's FamilySearch profile (or other community-tree profile), open the Sources tab, toggle Detail View on, and check each attached source for a "Web Page (Link to the Record)" field. Community contributors often paste the direct archive URL to the source image. That image is often part of an adjacent fascicolo (e.g., an Italian matrimoni processetti bundle containing certified extracts of birth, death, and consent records for both spouses and their parents) — drilling 5-10 adjacent pages may surface documents that resolve the question in one pass.
+
+This single check takes minutes; skipping it can cost weeks of scans on the wrong hypothesis. Worked example: one Italian ancestor, born about 1770, had roughly 1,200 negative scans across a death-register window of about 35 years. Then a single source-citation trace on his wife's profile led to a marriage packet from well after that window, which showed that he was still alive. The assumed death window had been wrong from the start.
+
+The pattern generalizes to any record system where contributors attach source images to person profiles: Antenati (via FamilySearch), Geneteka (Polish), ScotlandsPeople (Scottish), etc. Always trace a person's existing source citations before launching a fresh register scan.

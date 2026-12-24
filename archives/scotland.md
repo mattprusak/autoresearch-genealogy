@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Scotland"
-last_verified: 2026-05-19
+last_verified: 2026-12-23
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -14,10 +14,10 @@ Scottish genealogical records are generally considered better organized than Eng
 
 ### ScotlandsPeople
 - **URL**: https://www.scotlandspeople.gov.uk/
-- **Coverage**: Statutory registers of births, marriages, and deaths (1855+); Old Parochial Records (OPRs, some from 1553); census records (1841 to 1921); wills and testaments (1513+); Catholic parish registers; divorce records; coats of arms
-- **Cost**: Pay-per-view credits system (£7 for 30 page credits). Index searches are free; viewing images costs credits.
-- **Searchable**: Yes (by name, date range, parish, event type)
-- **AI accessibility**: Browser-only (requires login and credit purchase to view images)
+- **Coverage**: Statutory registers of births, marriages, and deaths (1855+); Old Parochial Records (OPRs, some from 1553); census records (1841 to 1921); Valuation Rolls (1855 to 1940); wills and testaments (1513+); Catholic parish registers; Kirk Session records (Virtual Volumes); divorce records; coats of arms
+- **Cost**: Pay-per-view credits system (£7.50 for 30 credits, 25p per credit). Index searches are free. Statutory register, OPR, and census images cost 6 credits (£1.50); Valuation Roll images cost 2 credits (50p); Kirk Session Virtual Volumes are free to browse online and 2 credits (50p) to download.
+- **Searchable**: Yes (by name, date range, parish, event type; Kirk Session Virtual Volumes are browse-only by parish)
+- **AI accessibility**: Browser-only (requires login and credit purchase to view paid images)
 - **Note**: This is the single most important resource for Scottish genealogy. Most other platforms have only a subset of what ScotlandsPeople holds.
 
 ### National Records of Scotland (NRS)
@@ -25,6 +25,20 @@ Scottish genealogical records are generally considered better organized than Eng
 - **Coverage**: The government authority behind ScotlandsPeople. Physical archives in Edinburgh hold original records and collections not yet digitized.
 - **Cost**: Free to search catalogs; reading room access is free with registration
 - **AI accessibility**: Catalog is AI-readable
+
+### National Library of Scotland (NLS)
+- **URL**: https://www.nls.uk/
+- **Coverage**: Free digitized historic Ordnance Survey maps (https://maps.nls.uk/) and Scottish Post Office Directories (1773 to 1911), plus historical reference collections
+- **Cost**: Free
+- **Searchable**: Yes (directories are searchable; maps are browsable by place and overlay)
+- **AI accessibility**: Partially AI-readable (directory text and catalog); map viewer is browser-only
+
+### FreeCEN
+- **URL**: https://www.freecen.org.uk/
+- **Coverage**: Volunteer-transcribed Scottish census records (coverage varies by county and year)
+- **Cost**: Free
+- **Searchable**: Yes (by name, county, parish)
+- **AI accessibility**: AI-searchable
 
 ### FamilySearch (Scotland collections)
 - **URL**: https://www.familysearch.org/
@@ -66,7 +80,7 @@ Records become available on ScotlandsPeople after statutory closure periods:
 - Marriages: 75 years
 - Deaths: 50 years
 
-## Old Parochial Records (OPRs)
+## Old Parochial Records (OPRs) and Kirk Sessions
 
 The Old Parochial Records are Church of Scotland (Presbyterian) parish registers predating statutory registration. They record baptisms, proclamations of marriage (banns), and burials.
 
@@ -75,9 +89,9 @@ The Old Parochial Records are Church of Scotland (Presbyterian) parish registers
 - **Content**: Varies widely. Some ministers recorded detailed entries; others wrote minimal information.
 - **Access**: Indexed and available on ScotlandsPeople
 
-OPRs are the primary source for pre-1855 Scottish genealogy. For Catholic families, separate Catholic parish registers (also on ScotlandsPeople) cover some parishes from the late 1700s.
+OPRs are the primary source for pre-1855 Scottish genealogy. For Catholic families, separate Catholic parish registers (also on ScotlandsPeople) cover some parishes from the late 1700s. **Kirk Session records** (local church court minutes, free to browse in ScotlandsPeople's Virtual Volumes) often preserve poor-relief lists, discipline cases, paternity declarations, and burial-cloth (mortcloth) fees when OPRs have gaps.
 
-## Census Records
+## Census Records and Valuation Rolls
 
 Scottish censuses follow the same decennial schedule as England and Wales:
 
@@ -91,7 +105,9 @@ Scottish censuses follow the same decennial schedule as England and Wales:
 | 1891 | Gaelic and English language ability. |
 | 1901 | Similar detail. |
 | 1911 | Original household schedules survive. Fertility data for married women. |
-| 1921 | Released 2022 (via ScotlandsPeople, not FindMyPast as in England). |
+| 1921 | Released November 2022 via ScotlandsPeople (not FindMyPast or Ancestry as in England). |
+
+**Valuation Rolls (1855 to 1940)** on ScotlandsPeople record property owners, tenants, and occupiers between census years (especially valuable for tracking families after 1921 or pinning down exact years of arrival and departure).
 
 ## Wills and Testaments
 
@@ -137,17 +153,18 @@ In the Highlands, clan affiliation could produce clusters of the same surname in
 ## Search Strategy
 
 1. Start with ScotlandsPeople for post-1855 statutory records (births, marriages, deaths)
-2. Search census records (1841 to 1921) on ScotlandsPeople for household composition and birthplace information
-3. For pre-1855, search Old Parochial Records on ScotlandsPeople for the identified parish
-4. Search wills and testaments (1513+) on ScotlandsPeople for family relationships and property details
-5. For Scots-Irish connections, check PRONI for Ulster records
-6. Use FindMyPast for newspaper archives to supplement official records
+2. Search census records (1841 to 1921) and Valuation Rolls (1855 to 1940) on ScotlandsPeople, plus FreeCEN for free census transcriptions
+3. Use National Library of Scotland historic maps and Scottish Post Office Directories to pinpoint addresses and parishes
+4. For pre-1855, search Old Parochial Records, Catholic registers, and Kirk Session Virtual Volumes on ScotlandsPeople for the identified parish
+5. Search wills and testaments (1513+) on ScotlandsPeople for family relationships and property details
+6. For Scots-Irish connections, check PRONI and GRONI for Ulster records
+7. Use FindMyPast for newspaper archives to supplement official records
 
 ## Common Pitfalls
 
-- **ScotlandsPeople costs money.** Unlike the free GRO index (FreeBMD) for England, viewing Scottish records requires purchasing credits. Budget accordingly. Index searches are free, so search the index first to confirm a record exists before spending credits.
-- **Records on ScotlandsPeople may not appear elsewhere.** Many Scottish records digitized on ScotlandsPeople are exclusive to that platform and do not appear on Ancestry or FamilySearch. Do not assume that a negative result on Ancestry means the record does not exist.
+- **ScotlandsPeople costs money.** Unlike the free GRO index (FreeBMD) for England, viewing Scottish statutory, OPR, and census images requires purchasing credits (£7.50 for 30 credits). Index searches are free, so search the index first to confirm a record exists before spending credits.
+- **Records on ScotlandsPeople may not appear elsewhere.** Many Scottish records digitized on ScotlandsPeople (including the 1921 Scottish census) are exclusive to that platform and do not appear on Ancestry or FamilySearch. Do not assume that a negative result on Ancestry means the record does not exist.
 - **The naming pattern is a guide, not a rule.** Predicting a grandfather's name from the naming pattern is a useful hypothesis, but it must be confirmed with documentary evidence. Families deviated from the pattern regularly.
-- **Old Style dates.** Scotland adopted the Gregorian calendar in 1752. Before that, the year began on March 25 (Lady Day), not January 1. A date recorded as "15 February 1740" in the old system is actually February 1741 in modern reckoning. Many OPR transcriptions normalize dates, but some do not.
+- **Calendar differences between Scotland and England (1600 to 1752).** Scotland moved New Year's Day from March 25 (Lady Day) to January 1 in **1600**, more than 150 years before England and Wales did. Between 1600 and 1752, a date between January 1 and March 24 is recorded one year later in Scottish records than in contemporary English records. Scotland adopted the full Gregorian calendar (dropping 11 days in September) in 1752 alongside the rest of Great Britain.
 - **Highland vs. Lowland record survival.** Highland parish records are sparser and begin later than Lowland records. Some Highland parishes have no OPRs before the late 1700s.
 - **Confusing ScotlandsPeople with Scotland's People (possessive).** The official URL is https://www.scotlandspeople.gov.uk/ with no apostrophe.

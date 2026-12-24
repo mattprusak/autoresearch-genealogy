@@ -17,7 +17,7 @@ Swedish church records are extraordinarily detailed, maintained continuously sin
 - **Coverage**: Indexed birth, marriage, death records; census records; military records
 - **Cost**: Free
 - **Searchable**: Yes (person search)
-- **AI accessibility**: Partially AI-searchable. Some searches blocked by CAPTCHA.
+- **AI accessibility**: Closed to Claude tools, and several search addresses are closed to all automated visitors (`robots.txt`, checked 2026-12-24). Some searches show a CAPTCHA. Let the AI prepare the list, and open the pages yourself. See [Archive Manners](../reference/archive-manners.md).
 - **Languages**: Swedish (English option for some tools)
 
 ### Arkiv Digital
@@ -37,9 +37,9 @@ Swedish church records are extraordinarily detailed, maintained continuously sin
 ### Emihamn (Swedish Emigration Database)
 - **URL**: https://emiweb.se/
 - **Coverage**: Port emigration records from 6 Swedish ports, 1869 to 1950 (1.4M names)
-- **Cost**: Free
+- **Cost**: Paid, through EmiWeb or ArkivDigital. Many libraries offer it on site
 - **Searchable**: Yes
-- **AI accessibility**: AI-searchable
+- **AI accessibility**: Browser-only (needs your own account)
 - **Note**: Only covers departures from 1869 onward. Earlier emigration may only appear in church "moving out" records.
 
 ### Swedish Emigrant Institute (Emigrantinstitutet)

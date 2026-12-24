@@ -45,7 +45,7 @@ Each German state (Bundesland) has its own state archive:
 | State | Archive | URL | Notable Collections |
 |---|---|---|---|
 | Bavaria | Bayerisches Hauptstaatsarchiv | https://www.gda.bayern.de/ | Church records, census, military |
-| Prussia (various) | Geheimes Staatsarchiv | https://www.gsta.spk-berlin.de/ | Administrative records |
+| Prussia (various) | Geheimes Staatsarchiv | https://gsta.preussischer-kulturbesitz.de/ | Administrative records |
 | Baden-Württemberg | Landesarchiv | https://www.landesarchiv-bw.de/ | Civil registration from 1810 |
 | Hessen | Hessisches Landesarchiv | https://landesarchiv.hessen.de/ | Various |
 

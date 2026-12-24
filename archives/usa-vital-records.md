@@ -48,6 +48,14 @@ For records predating state registration, the county clerk or recorder of deeds 
 - **Cost**: Varies ($5 to $25 per record)
 - **AI accessibility**: In-person, phone, or mail request
 
+### NYC Historical Vital Records (NYC Municipal Archives / DORIS)
+- **URL**: https://a860-historicalvitalrecords.nyc.gov
+- **Coverage**: Roughly 13.3 million NYC **birth, death, and marriage** certificate images in scope, all five boroughs (Kings/Brooklyn, Bronx, Manhattan, Queens, Richmond/Staten Island). More than three quarters were digitized by mid 2026; the portal shows the current count. The city archive holds **births to 1909, deaths to 1948 and marriages to 1949**. These are fixed dates, not a rolling window: later births and deaths are at the Department of Health, and later marriages are at the City Clerk.
+- **Cost**: **Free** — full certificate images viewable AND downloadable, no account required.
+- **Search**: by **Last Name** (+ certificate type + borough + year) OR directly by **Certificate Number** (if known from a FamilySearch index or another cert). Browse mode also available by type/borough/year.
+- **AI accessibility**: **Browser-only** (the portal refuses automated fetches). Open it in a browser, download the certificate JPG or PDF, then read the image with your AI tool.
+- **Why it matters**: these are the *actual certificate images*, which carry data the FamilySearch *index* omits — e.g. **mother's maiden name on a birth cert**, **the deceased's parents on a death cert**. This is the source that resolves NYC maiden-name disputes and breaks Gen-5 brick walls on NYC immigrant-family lines. Pair it with the FamilySearch index (which gives the certificate number to look up here).
+
 ## Record Types
 
 ### Birth Certificates

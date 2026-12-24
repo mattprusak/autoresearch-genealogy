@@ -2,6 +2,10 @@
 
 This kit helps you use AI for family history without turning guesses into facts.
 
+По-русски: [Как это запустить](START_HERE.ru.md)
+
+**The shortest way:** open this folder in Claude Code and type "Help me start my family tree". It asks what you have and follows the right page for you. [How To Run This](guides/how-to-run.md) shows this step by step, and also how to do it with another AI or with none.
+
 You do not need to understand this repository before you begin. Pick the situation that sounds most like you, follow that path, and stop when the page tells you to review.
 
 ## Before You Use AI
@@ -28,6 +32,16 @@ Start with:
 
 Do not run autonomous tree expansion yet. First write down what you already know, mark living people, and list where each claim came from.
 
+### I Will See My Family Soon
+
+Start with:
+
+1. [Family Gathering Pack](guides/bundles/family-gathering-pack.md)
+2. [Interview A Relative](checklists/interview-a-relative.md)
+3. [19 Family Stories Intake](prompts/19-family-stories-intake.md) after the visit
+
+Do this one first if you can. Archives will still be there next year.
+
 ### I Have Old Documents Or Photos
 
 Start with:
@@ -53,10 +67,10 @@ DNA can point you toward a branch. It usually cannot prove a specific ancestor b
 
 Start with:
 
-1. [Prompt Picker](guides/prompt-picker.md)
-2. [Verification Pack](guides/bundles/verification-pack.md)
-3. [02 Cross-Reference Audit](prompts/02-cross-reference-audit.md)
-4. [05 Source Citation Audit](prompts/05-source-citation-audit.md)
+1. Export it as a GEDCOM file and run `python3 scripts/family_tree.py check my-tree.ged`. It shows how much is proved and what to fix first. It works without AI and without the internet. Never used a terminal? [How To Run This](guides/how-to-run.md#way-3-no-ai-at-all) shows every step.
+2. [15 Weakest Link Audit](prompts/15-weakest-link-audit.md) for the first step in its list
+3. [Verification Pack](guides/bundles/verification-pack.md)
+4. [Prompt Picker](guides/prompt-picker.md) for everything else
 
 Verify before you expand. A bigger wrong tree is harder to fix than a smaller uncertain one.
 
