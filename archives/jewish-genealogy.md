@@ -20,7 +20,7 @@ Jewish genealogy is organized by record type and challenge rather than by countr
 - **AI accessibility**: Partially AI-searchable
 
 ### Yad Vashem Central Database of Shoah Victims' Names
-- **URL**: https://yvng.yadvashem.org/
+- **URL**: https://collections.yadvashem.org/en/names
 - **Coverage**: 4.8 million names of Holocaust victims. Based on Pages of Testimony submitted by survivors and family members, as well as historical documents.
 - **Cost**: Free
 - **Searchable**: Yes (by name, place, date)
@@ -108,7 +108,7 @@ Many have been translated (at least partially) into English on JewishGen. The Ne
 Jewish immigration to the Americas, South Africa, Palestine/Israel, and Australia produced extensive documentation:
 
 - **HIAS (Hebrew Immigrant Aid Society) records**: The primary Jewish immigration assistance organization. Records include arrival information, sponsors, and destination.
-- **Ellis Island / Castle Garden passenger lists**: Standard US immigration records, searchable at https://www.libertyellisfoundation.org/
+- **Ellis Island / Castle Garden passenger lists**: Standard US immigration records, searchable at https://www.statueofliberty.org/arrival-search/
 - **Hamburg emigration lists**: Hamburg was the primary departure port for Eastern European Jews. Passenger lists from 1850 to 1934, indexed on Ancestry.com.
 - **Bremen records**: Another major departure port, though most Bremen records were destroyed in WWII.
 - **Liverpool records**: Transit port for many Eastern European Jewish emigrants heading to North America.

@@ -13,16 +13,17 @@ Immigration and naturalization records are among the most valuable sources for f
 ## Passenger Lists (Ship Manifests)
 
 ### Ellis Island / Statue of Liberty Foundation
-- **URL**: https://www.libertyellisfoundation.org/
+- **URL**: https://www.statueofliberty.org/arrival-search/
 - **Coverage**: New York arrivals, 1892 to 1957 (~65 million records)
 - **Cost**: Free
 - **Searchable**: Yes (by name, year, age, origin)
 - **AI accessibility**: AI-searchable
 
-### Castle Garden (pre-Ellis NY arrivals, 1820–1892)
-- **Status**: castlegarden.org has gone offline. The same New York arrivals (~11 million, 1820–1891) are now on **FamilySearch collection 1849782** ("New York Passenger Lists, 1820–1891"), the practical successor.
+### New York arrivals before Ellis Island (1820 to 1891)
+- **URL**: https://castlegarden.org/search
+- **Coverage**: Index of about 11 million arrivals, 1820 to 1913, without images. For the images use **FamilySearch collection 1849782** ("New York Passenger Lists, 1820-1891"). Castle Garden itself was open from August 1855 to April 1890, then the Barge Office until the end of 1891.
 - **Cost**: Free
-- **Searchable**: Yes — search by name and filter on birth year/place; the arrival-date filter is unreliable.
+- **Searchable**: Yes. On FamilySearch, search by name, birth year and birthplace
 
 ### FamilySearch (Passenger Lists)
 - **Coverage**: Multiple US and Canadian ports
@@ -31,13 +32,13 @@ Immigration and naturalization records are among the most valuable sources for f
 
 ### Steve Morse One-Step
 - **URL**: https://stevemorse.org/
-- **Coverage**: Free search front-ends for the major arrival databases — a "Gold Form" for Ellis Island (1892–1924, querying the JewishGen Enhanced Ellis Island Database) and a "White Form" (1820–1957)
+- **Coverage**: Free search front-ends for the major arrival databases — a "Gold Form" for Ellis Island (1892–1924, querying the JewishGen Enhanced Ellis Island Database) a "White Form" (1892 to 1957), and a separate form for 1820 to 1891
 - **Cost**: Free
 - **Note**: Offers phonetic, missing-manifest, and town/companion filters that the native search interfaces lack; often finds arrivals a plain name search misses.
 
 ### Internet Archive — NARA Microfilm Page Images
 - **URL**: https://archive.org/ (National Archives passenger-microfilm reels, uploaded one item per reel)
-- **Coverage**: The full New York arrival microfilm — M237 (1820–1897) and T715 (1897–1957) — as page images; the Internet Archive reel number matches the NARA roll number
+- **Coverage**: New York arrival microfilm as page images: M237 (1820 to 1897) and T715 reels 1 to 6517 (1897 to the end of 1940). Later reels are not there. The Internet Archive reel number matches the NARA roll number
 - **Cost**: Free
 - **Note**: Gives the actual manifest IMAGES, not just an index — essential when a name was never indexed and you must browse by ship and date. The film carries the same physical damage (torn or cut-off frames) as any other copy of that roll.
 
@@ -64,19 +65,19 @@ US arrival manifests were transcribed from passenger lists prepared at the port 
 - **Hamburg Auswandererlisten** (1850–1934): the primary departure port for Eastern and Central Europe; indexed on subscription sites.
 - **Bremen**: a major departure port, but most lists were destroyed.
 - **Antwerp / Red Star Line**: departures from Belgium.
-- **Stadsarchief Rotterdam** (https://stadsarchief.rotterdam.nl/passagierslijsten): Holland America Line departures from Rotterdam, 1900 onward — free and name-indexed; gives ship, departure date, and the European given name.
-- **Scandinavia**: Norway (Digitalarkivet) and Sweden (Emihamn / EmiWeb) maintain emigration indexes.
+- **Stadsarchief Rotterdam** (https://stadsarchief.rotterdam.nl/passagierslijsten): Holland America Line departures from Rotterdam, May 1900 to 1969, free. Indexed by the person who booked the ticket, often with an initial in place of the given name.
+- **Scandinavia**: Norway has free emigration lists (Digitalarkivet, opened by a person). Sweden's Emihamn index is paid, through EmiWeb or ArkivDigital.
 
 ### Arrivals Outside the US
 
-Not every emigrant went to the United States. For lines whose emigrants went to South America, **CEMLA** (https://search.cemla.com) indexes arrivals at Buenos Aires, Argentina, 1882–1960 (free).
+Not every emigrant went to the United States. For lines whose emigrants went to South America, **CEMLA** (https://cemla.com/buscador/) indexes arrivals at Buenos Aires, Argentina, 1882–1960 (free).
 
 ## Naturalization Records
 
 ### USCIS Genealogy Program
 - **URL**: https://www.uscis.gov/records/genealogy
 - **Coverage**: Naturalization certificate files, 1906 to 1956
-- **Cost**: $65 per request
+- **Cost**: $30 online or $80 by mail. An index search and a record request are separate orders
 - **AI accessibility**: Mail/online request only
 
 ### County and Federal Court Records

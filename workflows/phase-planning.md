@@ -48,7 +48,7 @@ How to plan genealogy research in phases, from free and immediate to expensive a
 - Order vital records from county clerks ($10 to $30 each)
 - Submit written requests to foreign archives (IKG Wien, state archives)
 - Review DNA privacy and consent before any third-party raw DNA upload or transfer
-- Request USCIS naturalization records ($65 each)
+- Request USCIS naturalization records ($30 online or $80 by mail for each request)
 
 **Cost**: $50 to $300 depending on how many records you need
 **Time**: 2 to 8 weeks (waiting for responses)

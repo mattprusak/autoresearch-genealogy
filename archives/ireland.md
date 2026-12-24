@@ -18,7 +18,7 @@ Irish genealogical research requires navigating both historic record losses and 
 - **Cost**: Free
 - **Searchable**: Yes (by name, townland, county, parish)
 - **AI accessibility**: Partially AI-searchable; original form images and interactive viewers are best read in a browser
-- **Note**: The 1901 and 1911 censuses cover all 32 counties (also accessible via https://www.census.nationalarchives.ie/). The 1926 Census covers the 26 counties of the Irish Free State; Northern Ireland's 1926 household returns did not survive (believed destroyed during WWII paper salvage).
+- **Note**: The 1901 and 1911 censuses cover all 32 counties (also accessible via https://nationalarchives.ie/collections/search-the-census/). The 1926 Census covers the 26 counties of the Irish Free State; Northern Ireland's 1926 household returns did not survive (believed destroyed during WWII paper salvage).
 
 ### IrishGenealogy.ie
 - **URL**: https://www.irishgenealogy.ie/

@@ -44,15 +44,15 @@ Each Australian state and territory has its own Births, Deaths, and Marriages re
 
 - **New South Wales**: https://www.bdm.nsw.gov.au/ (indexes from 1788)
 - **Victoria**: https://www.bdm.vic.gov.au/ (indexes from 1836)
-- **Queensland**: https://www.bdm.qld.gov.au/ (from 1829)
+- **Queensland**: https://www.familyhistory.bdm.qld.gov.au/ (from 1829)
 - **South Australia**: https://www.sa.gov.au/topics/family-and-community/births-deaths-and-marriages
-- **Western Australia**: https://www.wa.gov.au/organisation/department-of-justice/births-deaths-and-marriages
+- **Western Australia**: https://www.wa.gov.au/organisation/department-of-justice/the-registry-of-births-deaths-and-marriages
 - **Tasmania**: https://www.justice.tas.gov.au/bdm (from 1803)
 
 Index searches are generally free. Ordering certificates costs a fee (varies by state, typically AUD $30 to $60). Historical certificates contain more detail than the index entries and are worth ordering for key ancestors.
 
 ### LINC Tasmania
-- **URL**: https://www.linc.tas.gov.au/
+- **URL**: https://libraries.tas.gov.au/family-history/
 - **Coverage**: Tasmania's archives including convict records, pioneer records, names indexes, and historical photographs. Tasmania received convicts from 1803 to 1853 and has particularly rich convict documentation.
 - **Cost**: Free
 - **Searchable**: Yes (names index and catalog)

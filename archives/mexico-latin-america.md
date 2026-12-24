@@ -39,7 +39,7 @@ Latin American genealogy benefits from an enormous advantage: FamilySearch has t
 - **AI accessibility**: Partially AI-readable
 
 ### Archivo General de Indias (Spain)
-- **URL**: https://pares.mcu.es/
+- **URL**: https://pares.cultura.gob.es/
 - **Coverage**: Colonial-era records for all of Spanish America. Passenger lists, emigration permits, colonial administration, correspondence, and land grants. Searchable through the PARES portal.
 - **Cost**: Free
 - **Searchable**: Yes (keyword search and browse)
