@@ -43,6 +43,8 @@ Use these checks before accepting changes:
 - `review-cards/09-bygdebok-extraction.md`
 - `review-cards/10-colonial-records-search.md`
 - `review-cards/11-immigration-search.md`
+- `review-cards/18-sibling-sweep.md`
+- `review-cards/16-same-name-separation.md`
 - `review-cards/02-cross-reference-audit.md`
 
 ## Expected Outputs

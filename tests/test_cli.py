@@ -126,6 +126,37 @@ class CommandTests(unittest.TestCase):
         self.run_tool("check", vault, "--out", note, status=2)
         self.assertEqual(note.read_text(encoding="utf-8"), source)
 
+    def test_no_overwriting_other_files(self):
+        notes = self.folder / "questions.md"
+        self.run_tool("questions", GED, "--out", notes)
+        notes.write_text("1. She said Tuesday.\n", encoding="utf-8")
+        for name in ("questions.md", "saved.html"):
+            path = self.folder / name
+            path.write_text("1. She said Tuesday.\n", encoding="utf-8")
+            result = self.run_tool("questions", GED, "--out", path, status=2)
+            self.assertIn("already exists", result.stderr)
+            self.assertEqual(path.read_text(encoding="utf-8"), "1. She said Tuesday.\n")
+        # A family page holds nothing you typed, so a new one replaces it.
+        self.run_tool("page", GED, "--title", "First")
+        self.run_tool("page", GED, "--title", "Second")
+        self.assertIn("Second", (self.folder / "family-page.html").read_text(encoding="utf-8"))
+
+    def test_questions_leave_living_relatives_out(self):
+        year = date.today().year
+        path = self.folder / "tree.ged"
+        path.write_text("0 @A@ INDI\n1 NAME Jo /Example/\n0 @B@ INDI\n1 NAME Kay /Example/\n1 SEX F\n"
+                        "0 @C@ INDI\n1 NAME Ada /Marsh/\n1 SEX F\n1 DEAT\n2 DATE 2001\n"
+                        "0 @D@ INDI\n1 NAME Ivy /Secret/\n1 SEX F\n1 BIRT\n2 DATE " + str(year - 95) + "\n"
+                        "0 @E@ INDI\n1 NAME Bo /Marsh/\n1 SEX M\n1 BIRT\n2 DATE " + str(year - 80) + "\n"
+                        "0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n0 @G@ FAM\n1 HUSB @E@\n1 WIFE @C@\n1 CHIL @B@\n"
+                        "0 @H@ FAM\n1 WIFE @D@\n1 CHIL @C@\n", encoding="utf-8")
+        text = " ".join(questions.questions(model.load(path), 100))
+        self.assertIn("Ada Marsh", text)
+        # The weak step to a living mother, and a surname shared with a living husband, stay out.
+        self.assertNotIn("Ivy", text)
+        self.assertNotIn("Bo Marsh", text)
+        self.assertNotIn("before she married", text)
+
     def test_root_choice_and_bad_input(self):
         result = self.run_tool("questions", GED, "--root", "Samuel Reed", status=2)
         for pid in ("I10", "I48"):

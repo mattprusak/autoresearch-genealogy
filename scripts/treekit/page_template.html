@@ -145,7 +145,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
 </ul>
 <div class="sheet" id="sheet" tabindex="0" aria-label="Family tree. Scroll sideways to go back in time."><div class="tree" id="tree"></div></div>
 <main id="stops-part">
-  <h2>Where the proof stops</h2>
+  <h2 id="stops-title">Where the proof stops</h2>
   <p>One weak step makes everybody behind it uncertain. The steps with the most people behind them come first, so the first one is the best record to look for next.</p>
   <ol class="stops" id="stops"></ol>
 </main>
@@ -249,7 +249,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     var parts = [lines];
     map.places.sort(function (a, b) { return a.depth - b.depth || a.y - b.y; }).forEach(function (p) {
       var who = people[p.id], left = (p.depth - 1) * col, top = p.y * row;
-      var weak = p.id !== root && who.strength !== "strong_signal";
+      var weak = p.id !== root && !who.supported;
       var card = el("button", { type: "button", "class": "card" + (weak ? " behind" : ""), "data-id": p.id,
         "aria-expanded": String(picked === p.id), style: "left:" + left + "px;top:" + top + "px",
         click: function () { lastFocus = p.id; show(p.id); } },
@@ -303,8 +303,8 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     if (who.living) parts.push(el("p", { "class": "dim", text: "This person may be living, so nothing more is shown." }));
     else {
       if (who.years) parts.push(el("p", { text: who.years }));
-      if (id !== root && who.strength !== "strong_signal")
-        parts.push(el("p", { "class": "dim", text: "At least one step between this person and the start of the tree is not proved." }));
+      if (id !== root && !who.supported)
+        parts.push(el("p", { "class": "dim", text: "At least one step between this person and the start of the tree " + (data.rated ? "is not proved." : "has no good source.") }));
       if (who.appearances > 1)
         parts.push(el("p", { "class": "dim", text: "This person is an ancestor on " + who.appearances + " lines, because relatives married." }));
       if (who.events.length) {
@@ -367,7 +367,8 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   var c = data.counts, sum = $("sum");
   if (c.ancestors) {
     sum.append(el("b", { text: c.ancestors + (c.ancestors === 1 ? " ancestor" : " ancestors") }), " over " + c.generations + " generations. ",
-      el("b", { text: String(c.proved) }), c.proved === 1 ? " is connected by proved steps all the way." : " are connected by proved steps all the way.");
+      el("b", { text: String(c.proved) }), (c.proved === 1 ? " is" : " are") + " connected by " +
+        (data.rated ? "proved steps all the way." : "steps that all have a source."));
   } else sum.textContent = "No parents are entered yet.";
 
   data.steps.forEach(function (s) {
@@ -379,6 +380,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
       el("div", { "class": "n" }, el("b", { text: String(s.behind) }), s.behind === 1 ? "person" : "people")));
   });
   if (!data.steps.length) $("stops-part").hidden = true;
+  if (!data.rated) $("stops-title").textContent = "Where the sources stop";
   $("known").hidden = !Object.keys(people).some(function (id) { return people[id].parents.some(function (p) { return p.tier === "known"; }); });
   data.questions.forEach(function (q) { $("asks").append(el("li", { text: q })); });
   if (!data.questions.length) $("ask").hidden = true;

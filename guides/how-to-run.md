@@ -12,7 +12,7 @@ You need a Claude plan that includes Claude Code. The desktop app needs no termi
 
 1. Download this toolkit: on the GitHub page select **Code**, then **Download ZIP**, and unzip it.
 2. Open the Claude desktop app and select the **Code** tab.
-3. Choose **Open folder** and pick the unzipped `autoresearch-genealogy` folder.
+3. Choose **Open folder** and pick the unzipped folder. It is called `autoresearch-genealogy-main`.
 4. Type what you want in normal words. For example:
 
 ```
@@ -49,10 +49,15 @@ If your AI is only a chat page and cannot open files, open one file from [prompt
 
 ## Way 3: No AI at all
 
-Three tools work without AI and without the internet. They read your tree and never change it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
+Three tools work without AI and without the internet. They read your tree and never change it.
 
-1. Export your tree as a GEDCOM file. Ancestry, MyHeritage, Gramps, RootsMagic and most other programs can do this.
-2. Open a terminal in the toolkit folder. On Windows, type `py` instead of `python3`.
+1. Download and unzip the toolkit as in Way 1.
+2. Install [Python](https://www.python.org/downloads/) 3.9 or newer, if you do not have it.
+3. Export your tree as a GEDCOM file. Ancestry, MyHeritage, Gramps, RootsMagic and most other programs can do this. The name of the file ends in `.ged`. Put a copy into the toolkit folder and name it `my-tree.ged`.
+4. Open a terminal in the toolkit folder.
+   - On a Mac: open the Terminal app, type `cd` and a space, drag the toolkit folder onto the window, and press Enter.
+   - On Windows: open the toolkit folder, type `cmd` into the address bar at the top, and press Enter.
+5. Type one of these lines and press Enter. On Windows, type `py` instead of `python3`.
 
 ```
 python3 scripts/family_tree.py check my-tree.ged
@@ -60,7 +65,9 @@ python3 scripts/family_tree.py questions my-tree.ged --out questions.md
 python3 scripts/family_tree.py page my-tree.ged --out family-page.html
 ```
 
-Try them on the invented family first: use `fixtures/example-family.ged`.
+The results are saved in the toolkit folder. Open `family-page.html` with a double click. To see how the tools work before you use your own tree, type `fixtures/example-family.ged` instead of `my-tree.ged`. That family is invented.
+
+If the name of your file has spaces, put quotes around it: `"My Family Tree.ged"`. The tools never write over a file that may hold your notes. If `questions.md` is already there, choose another name after `--out`.
 
 How `check` grades each step from a child to a parent:
 
@@ -68,9 +75,13 @@ How `check` grades each step from a child to a parent:
 - **Moderate**: a source with no rating or a rating of 2.
 - **Speculative**: a source rated 0 or 1, or a source that is only another family tree.
 - **Unsourced**: no source at all.
-- **Known**: you and your parents, when the file has no source for you. Most programs leave out the records of living people.
+- **Known**: a step from you or your parents while they may be living, when the file does not prove it. Most programs leave out the records of living people.
+
+Many programs, Ancestry among them, never rate a source. In such a file `check` cannot say what is proved. It counts the steps that have a source, and says so. Then open the sources one by one and check that each one names both the child and the parent.
 
 If nearly everything comes out as unsourced, look at the export settings. Many programs leave the sources out unless you ask for them. In a vault, the grades come from the `Parent Links` table in each person's note.
+
+Who counts as living: anybody without a recorded death, unless they were born at least 110 years ago. For people without dates the tools use the dates of their relatives. When in doubt they treat a person as living, and leave them out of the page and the questions.
 
 ## What About `/autoresearch`?
 

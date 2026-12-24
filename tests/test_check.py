@@ -247,6 +247,14 @@ class KnownStepTests(unittest.TestCase):
         report = check.analyze(self.tree(second="1 DEAT\n2 DATE 2001\n"))
         self.assertEqual((report.known, report.weak_steps[0].child, len(report.weak_steps[0].behind)), (1, "B", 2))
 
+    def test_nothing_is_known_when_the_start_has_died(self):
+        report = check.analyze(self.tree(first="1 DEAT\n2 DATE 2001\n"))
+        self.assertEqual((report.known, report.proved), (0, 0))
+
+    def test_your_own_unrated_birth_record_is_not_the_first_thing_to_fix(self):
+        report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Birth index\n"))
+        self.assertEqual((report.known, report.weak_steps[0].child), (2, "C"))
+
     def test_a_grade_in_the_file_wins(self):
         report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Family tree of a cousin on Geni\n"))
         self.assertEqual((report.known, report.weak_steps[0].tier), (1, "speculative"))

@@ -86,6 +86,15 @@ class PageTests(unittest.TestCase):
                            "0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n")
         self.assertEqual(data_in(page.render(tree))["people"]["p0"]["parents"][0]["tier"], "known")
 
+    def test_a_file_without_ratings_is_not_called_proved(self):
+        tree = self.gedcom("0 @A@ INDI\n1 NAME Jo /Example/\n1 DEAT Y\n1 BIRT\n2 SOUR Birth index\n"
+                           "0 @B@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n")
+        data = data_in(page.render(tree))
+        self.assertFalse(data["rated"])
+        self.assertTrue(data["people"]["p1"]["supported"])
+        self.assertEqual(data["people"]["p1"]["strength"], "moderate_signal")
+        self.assertTrue(data_in(page.render(model.load(GED)))["rated"])
+
     def test_text_from_the_file_cannot_become_code(self):
         attack = "</script><script>alert(1)</script><!-- & \u2028"
         tree = self.gedcom(

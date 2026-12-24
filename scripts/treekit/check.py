@@ -19,6 +19,7 @@ class Trace:
     strength: str
     via: list[str]
     appearances: int
+    supported: bool = True
 
 
 @dataclass
@@ -50,6 +51,7 @@ class Report:
     ancestors: int
     proved: int
     known: int
+    rated: bool
     weak_steps: list[WeakStep]
     problems: list[Problem]
     mixups: list[tuple[str, str]]
@@ -129,8 +131,9 @@ def _routes(tree):
         for link in tree.people[route.person].parents:
             if link.parent in best or link.parent not in tree.people:
                 continue
-            strength = max(rank, TIERS.index(link.tier))
-            weak = route.first_weak or (link if strength else None)
+            tier = TIERS.index(link.tier)
+            strength = max(rank, tier)
+            weak = route.first_weak or (link if tier > tree.passing else None)
             following = _Route(link.parent, generation + 1, TIERS[strength], route, weak)
             heappush(pending, (strength, generation + 1, next(serial), following))
     return best
@@ -139,7 +142,7 @@ def _routes(tree):
 def trace(tree: Tree, *, max_generation: int | None = None) -> dict[str, Trace]:
     """Return each best line, optionally skipping long paths an interview won't use."""
     counts = _appearances(tree)
-    return {pid: Trace(pid, r.generation, r.strength, r.path(), counts[pid])
+    return {pid: Trace(pid, r.generation, r.strength, r.path(), counts[pid], r.first_weak is None)
             for pid, r in _routes(tree).items()
             if max_generation is None or r.generation <= max_generation}
 
@@ -328,9 +331,9 @@ def _privacy(tree):
 def analyze(tree: Tree) -> Report:
     routes = _routes(tree)
     counts = _appearances(tree)
-    repeated = [Trace(pid, r.generation, r.strength, r.path(), counts[pid])
+    repeated = [Trace(pid, r.generation, r.strength, r.path(), counts[pid], r.first_weak is None)
                 for pid, r in routes.items() if counts[pid] > 1]
-    proved = sum(r.strength == TIERS[0] for r in routes.values()) - 1
+    proved = sum(r.first_weak is None for r in routes.values()) - 1
     steps = _steps(routes)
     for step in steps:
         if tree.people[step.child].living or tree.people[step.parent].living:
@@ -340,7 +343,7 @@ def analyze(tree: Tree) -> Report:
                     if link.kind in ("adopted", "foster", "step") and link.parent in routes]
     known = sum(link.known for pid in routes for link in tree.people[pid].parents)
     return Report(tree.root, tree.people[tree.root].name, tree.root_reason, len(routes) - 1,
-                  proved, known, steps, problems(tree), mixups(tree), repeated, _privacy(tree),
+                  proved, known, tree.rated, steps, problems(tree), mixups(tree), repeated, _privacy(tree),
                   tree.warnings, family_links)
 
 
@@ -350,14 +353,21 @@ def render(tree: Tree, report: Report, max_pairs: int = 10) -> str:
         return f"{tree.people[pid].name} ({pid})"
 
     n, m = report.ancestors, report.proved
-    lines = ["How much of this tree is proved",
+    connect = f"{m} of them {'connects' if m == 1 else 'connect'} to you through steps that"
+    behind = f"The other {n - m} {'stands' if n - m == 1 else 'stand'} behind at least one"
+    lines = ["How much of this tree is proved" if report.rated else "How much of this tree has sources",
              f"You have {n} {'ancestor' if n == 1 else 'ancestors'} in this file.",
-             f"{m} of them {'connects' if m == 1 else 'connect'} to you through steps that are all strong.",
-             f"The other {n - m} {'stands' if n - m == 1 else 'stand'} behind at least one weaker step.",
-             "", "Where the proof stops"]
+             f"{connect} are all strong." if report.rated else f"{connect} all have a source."]
     if report.known:
-        lines.insert(3, f"{report.known} {'step' if report.known == 1 else 'steps'} from you or your parents "
-                        "had no record in this file and count as known. A birth certificate settles each one.")
+        lines.append(f"{report.known} {'step' if report.known == 1 else 'steps'} from you or your parents "
+                     "count as known, even without proof in this file. A birth certificate settles each one.")
+    if report.rated:
+        lines.extend([f"{behind} weaker step.", "", "Where the proof stops"])
+    else:
+        lines.extend([f"{behind} step without a good source.",
+                      "Nobody has rated the sources in this file, so this cannot say what is proved. "
+                      "Open each source and check that it names both the child and the parent.",
+                      "", "Where the sources stop"])
     if report.weak_steps:
         lines.append("Fix this one first")
         for i, step in enumerate(report.weak_steps, 1):
@@ -369,7 +379,8 @@ def render(tree: Tree, report: Report, max_pairs: int = 10) -> str:
             if i == 1:
                 lines.append("   Look for a record that names the child and this parent together.")
     else:
-        lines.append("All the recorded steps are strong." if n else "No parents are linked to this person.")
+        done = "All the recorded steps are strong." if report.rated else "Every recorded step has a source."
+        lines.append(done if n else "No parents are linked to this person.")
     if report.family_links:
         lines.append("These family links count too. Biological age checks do not apply to them.")
         for link in report.family_links:

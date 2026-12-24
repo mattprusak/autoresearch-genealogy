@@ -17,7 +17,7 @@ This is a toolkit, not a research service. Nobody here builds family trees on re
 | Claude desktop app | [Download the ZIP](https://github.com/mattprusak/autoresearch-genealogy/archive/refs/heads/main.zip) and unzip it. Open the folder on the **Code** tab and type "Help me start my family tree" |
 | Claude Code in a terminal | `/plugin marketplace add mattprusak/autoresearch-genealogy`, then `/plugin install genealogy@autoresearch-genealogy`, then `/genealogy:family-history` |
 | Codex, Gemini, Cursor or another AI | Open the folder and type "Read .claude/skills/family-history/SKILL.md and follow it. Help me start my family tree." |
-| No AI | Run the three tools below on a GEDCOM file from Ancestry, MyHeritage, Gramps or another program |
+| No AI | [Download the ZIP](https://github.com/mattprusak/autoresearch-genealogy/archive/refs/heads/main.zip) and run the three tools below on a GEDCOM file from Ancestry, MyHeritage, Gramps or another program. [Every step](guides/how-to-run.md#way-3-no-ai-at-all) |
 
 [How To Run This](guides/how-to-run.md) explains each way step by step. [START_HERE.md](START_HERE.md) shows where to begin with names, documents, DNA results, or a tree you already have.
 

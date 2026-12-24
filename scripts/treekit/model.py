@@ -5,27 +5,34 @@ and disproven steps are reported and left out. Otherwise use the best
 citation on the child's birth, baptism, FAMC or the family itself. QUAY 3
 is strong, 2 or ungraded is moderate, 0 or 1 is speculative. An online
 tree or GEDCOM alone is speculative at best. No citation means unsourced.
-A vault's Parent Links table grades individual steps. Older notes use the
-source on the parent row, never a grade for the person as a whole.
+A vault's Parent Links table grades individual steps. Parents missing from
+the table use the source on their own row, never a grade for the person.
 
 Family programs leave out the records of living people when they export. A
 missing record for the starting person or their parents therefore says
 nothing, and the step is taken as known. Everybody else needs a record.
+
+Many programs never rate a source. In a file without any ratings a step
+passes when it has a source, and the report says so instead of "proved".
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
+from heapq import heapify, heappop, heappush
 from pathlib import Path
 
 from .dates import DateValue, parse_date
 
 TIERS = ("strong_signal", "moderate_signal", "speculative", "unsourced")
 NO_RECORD = "No record is attached to this step."
+ELSEWHERE = "This person has sources, but none is attached to the birth or the family link."
+UNRATED = "A source is attached, but nobody has rated it. Check that it names the parent."
+UNRATED_ROW = "The parent row cites a record without grading this step."
 
 
 @dataclass
@@ -105,6 +112,12 @@ class Tree:
     warnings: list[str] = field(default_factory=list)
     rejected: list[tuple[str, str]] = field(default_factory=list)
     skipped_lines: int = 0
+    rated: bool = True
+
+    @property
+    def passing(self) -> int:
+        """The weakest tier that still counts as support for a step."""
+        return 0 if self.rated else 1
 
 
 def relationship(generation: int, sex: str | None) -> str:
@@ -125,9 +138,19 @@ def normalize(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", "".join(c for c in text if not unicodedata.combining(c))))
 
 
+def _preference(link: ParentLink):
+    kinds = ("birth", "unknown")
+    return kinds.index(link.kind) if link.kind in kinds else len(kinds), TIERS.index(link.tier)
+
+
 def _connect(tree: Tree, link: ParentLink):
     child, parent = tree.people[link.child], tree.people[link.parent]
-    if not any(old.parent == link.parent for old in child.parents):
+    old = next((old for old in child.parents if old.parent == link.parent), None)
+    if old:
+        # The same mother can appear in a birth family and again beside a stepfather.
+        if _preference(link) < _preference(old):
+            child.parents[child.parents.index(old)] = link
+    else:
         child.parents.append(link)
         parent.children.append(child.id)
         if not parent.sex:
@@ -166,67 +189,126 @@ def _choose_root(tree: Tree, who: str | None):
             tree.root_reason = "the first person in the file"
 
 
-def _living(tree: Tree):
-    """Err on the side of privacy when dates are missing or uncertain."""
-    today = date.today()
-    try:
-        cutoff = today.replace(year=today.year - 110)
-    except ValueError:  # leap day
-        cutoff = today.replace(year=today.year - 110, day=28)
-    near = {tree.root}
-    frontier = near
-    for _ in range(3):
-        relatives = set()
-        for pid in frontier:
-            p = tree.people[pid]
-            relatives.update(link.parent for link in p.parents)
-            relatives.update(p.spouses)
-            relatives.update(p.children)
-        frontier = relatives - near
-        near.update(frontier)
+_YEAR = 365.2425
 
-    undated = set()
-    queue = deque()
+
+def _latest_births(tree: Tree) -> tuple[dict[str, float], set[str]]:
+    """The last day each person can have been born, and who has a birth date of their own.
+
+    Without a birth date, use the other dates and the family. A parent is at least
+    12 years older than a child. A mother is at most 60 and a father at most 80 at
+    a birth. A couple is at most 50 years apart. Each limit is generous, so the
+    result leans toward calling somebody living.
+    """
+    latest, own = {}, set()
     for p in tree.people.values():
+        births = [e.date.latest for e in p.events if e.kind == "birth" and e.date and e.date.latest]
+        others = [e.date.latest.toordinal() - (12 * _YEAR if e.kind == "marriage" else 0)
+                  for e in p.events if e.kind != "birth" and e.date and e.date.latest]
+        if births:
+            latest[p.id] = max(births).toordinal()
+            own.add(p.id)
+        elif others:
+            latest[p.id] = min(others)
+
+    # People in a loop of parents, or below one, tell us nothing about each other.
+    waiting = {pid: {link.parent for link in p.parents} for pid, p in tree.people.items()}
+    below = defaultdict(list)
+    for p in tree.people.values():
+        for link in p.parents:
+            below[link.parent].append((p.id, link))
+    ready = [pid for pid, parents in waiting.items() if not parents]
+    sound = set()
+    while ready:
+        pid = ready.pop()
+        sound.add(pid)
+        for child, _ in below[pid]:
+            waiting[child].discard(pid)
+            if not waiting[child] and child not in sound:
+                ready.append(child)
+
+    queue = [(day, pid) for pid, day in latest.items()]
+
+    def limit(pid, day):
+        if pid not in own and day < latest.get(pid, float("inf")):
+            latest[pid] = max(day, 1)
+            heappush(queue, (latest[pid], pid))
+
+    def related(child, link):
+        return child in sound and link.parent in sound
+
+    for p in tree.people.values():
+        ends = [e.date.latest.toordinal() for e in p.events
+                if e.kind in _ENDINGS.values() and e.date and e.date.latest]
+        if ends:
+            for spouse in p.spouses:
+                limit(spouse, min(ends))
+            for child, link in below[p.id]:
+                if link.kind in ("birth", "unknown"):
+                    limit(child, min(ends) + (0 if link.role == "mother" else _YEAR))
+    heapify(queue)
+    while queue:
+        day, pid = heappop(queue)
+        if day > latest[pid]:
+            continue
+        person = tree.people[pid]
+        for link in person.parents:
+            if link.kind != "step" and related(pid, link):
+                limit(link.parent, day - 12 * _YEAR)
+        for child, link in below[pid]:
+            if link.kind in ("birth", "unknown") and related(child, link):
+                limit(child, day + (60 if link.role == "mother" else 80) * _YEAR)
+        for spouse in person.spouses:
+            limit(spouse, day + 50 * _YEAR)
+    return latest, own
+
+
+def _living(tree: Tree):
+    """Anybody without a recorded death may be living, unless born at least 110 years ago."""
+    today = date.today()
+    cutoff = today.replace(year=today.year - 110, day=min(today.day, 28)).toordinal()
+    latest, own = _latest_births(tree)
+    # Great-great-grandparents and earlier, for the lines that have no dates at all.
+    above, distant = {tree.root}, set()
+    seen = {tree.root}
+    generation = 1
+    while above:
+        above = {link.parent for pid in above for link in tree.people[pid].parents} - seen
+        seen |= above
+        generation += 1
+        if generation >= 5:
+            distant |= above
+
+    for p in tree.people.values():
+        day = latest.get(p.id)
+        dates = [e.date for e in p.events if e.date and (e.date.earliest or e.date.latest)]
+        recent = any(end and end.toordinal() > cutoff for d in dates for end in (d.earliest, d.latest))
+        later = any(e.kind == "birth" and e.date and e.date.earliest and e.date.earliest.toordinal() > cutoff
+                    for e in p.events)
         if p.life_status in {"living", "deceased"}:
             p.living = p.life_status == "living"
-            p.living_reason = f"The person note says {p.life_status}."
-        elif p.death or p.burial or p.first("cremation"):
+            p.living_reason = f"The file says {p.life_status}."
+        elif any(p.first(kind) for kind in _ENDINGS.values()):
             p.living_reason = "A death, burial or cremation is recorded."
+        elif day is not None and day <= cutoff and not later:
+            p.living_reason = ("They were born at least 110 years ago." if p.id in own
+                               else "Other dates place their birth at least 110 years ago.")
+        elif p.id in distant and not recent:
+            p.living_reason = "They are at least four generations above the start of the tree."
         else:
-            births = [e.date for e in p.events if e.kind == "birth" and e.date]
-            if births:
-                p.living = any(d.latest is None or d.latest > cutoff for d in births)
-                p.living_reason = ("They could be under 110." if p.living
-                                   else "They were born at least 110 years ago.")
-            elif not any(e.date and (e.date.earliest or e.date.latest) for e in p.events):
-                undated.add(p.id)
-                p.living = p.id in near
-                p.living_reason = ("No dates are known and they are close to the starting person."
-                                   if p.living else "No dates are known.")
-            else:
-                # An undated birth and a recent event give no safe basis for publishing.
-                p.living = not any(e.date and e.date.latest and e.date.latest <= cutoff for e in p.events)
-                p.living_reason = ("There is no birth date and they may still be living." if p.living
-                                   else "A record places them at least 110 years ago.")
-        if p.living:
-            queue.append(p)
-    while queue:
-        p = queue.popleft()
-        for pid in p.spouses + p.children:
-            relative = tree.people[pid]
-            if pid in undated and not relative.living:
-                relative.living = True
-                relative.living_reason = "A spouse or parent may still be living."
-                queue.append(relative)
+            p.living = True
+            p.living_reason = ("They could be under 110." if day is not None or dates
+                               else "Nothing in the file shows when they lived.")
 
 
 def _known(tree: Tree):
-    """Accept the first steps from living people when the file has no record for them."""
+    """Accept the first steps from living people when the file has no proof for them."""
     root = tree.people[tree.root]
+    if not root.living:
+        return
     for person in [root] + [tree.people[link.parent] for link in root.parents]:
         for link in person.parents:
-            if person.living and link.reason == NO_RECORD:
+            if person.living and link.reason in (NO_RECORD, ELSEWHERE, UNRATED, UNRATED_ROW):
                 link.known, link.tier = True, TIERS[0]
                 link.reason = "Taken as known, because this person may be living. A birth certificate settles it."
 
@@ -261,10 +343,12 @@ def _decode(data: bytes, tree: Tree) -> str:
         return data.decode("cp1252", errors="replace")
     if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:ANSI|CP1252|WINDOWS-1252)\b", data):
         return data.decode("cp1252", errors="replace")
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:
+    text = data.decode("utf-8-sig", errors="replace")
+    damaged = text.count("\ufffd")
+    # A few broken letters in a UTF-8 file must not garble every other name.
+    if damaged and damaged > sum(char > "\x7f" and char != "\ufffd" for char in text):
         return data.decode("cp1252", errors="replace")
+    return text
 
 
 _LINE = re.compile(r"(\d{1,2})\s+(?:@([^@\s]+)@\s+)?([A-Za-z0-9_]+)(?:\s(.*))?$")
@@ -272,14 +356,15 @@ _POINTER = re.compile(r"@([^@\s]+)@")
 
 
 def _records(text, tree, references):
-    stack = []
+    stack, damaged = [], 0
     for line in text.splitlines():
         if not line.strip():
             continue
         m = _LINE.fullmatch(line.lstrip())
-        if not m or "\ufffd" in line or "\0" in line:
+        if not m or "\0" in line:
             tree.skipped_lines += 1
             continue
+        damaged += "\ufffd" in line
         level, key, tag, value = int(m[1]), m[2] or "", m[3].upper(), m[4] or ""
         if level > len(stack):
             tree.skipped_lines += 1
@@ -299,7 +384,12 @@ def _records(text, tree, references):
             stack[-1].items.append(node)
             if tag == "SOUR" and (ref := _POINTER.fullmatch(value.strip())):
                 references.add(ref[1])
+            elif tag == "QUAY" and value.strip():
+                tree.rated = True
         stack.append(node)
+    if damaged:
+        tree.warnings.append(f"Some letters could not be read on {damaged} {'line' if damaged == 1 else 'lines'}. "
+                             "Names there may look wrong.")
 
 
 def _id(value):
@@ -326,6 +416,7 @@ _EVENT_TAGS = {
     "MARL": "marriage licence", "MARS": "marriage settlement", "ANUL": "annulment",
     "DIVF": "divorce filing", "PROP": "property record", "FACT": "recorded fact",
 }
+_ENDINGS = {tag: _EVENT_TAGS[tag] for tag in ("DEAT", "BURI", "CREM")}
 _CONTACT_TAGS = {"ADDR": "address", "ADR1": "address", "ADR2": "address", "ADR3": "address",
                  "PHON": "phone", "PHONE": "phone", "EMAIL": "email", "EMAI": "email"}
 
@@ -346,9 +437,31 @@ def _sources(record, titles):
     return [name for item in record.all("SOUR") if (name := _resolve(item.value, titles))]
 
 
+_ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
+_DEAD = re.compile(r"\d|\b(?:dead|deceased|died|stillborn|infant|infancy|childhood|young)\b", re.I)
+_BLANK = {"", "n", "no", "?", "-", "unknown", "unk", "n/a", "na", "none", "not known", "private"}
+
+
+def _fate(words: str, place: str = "", backed: bool = False) -> str:
+    """Read a death, burial or cremation entry. Some files write "Living" there, or nothing at all."""
+    if _ALIVE.search(words) or _ALIVE.fullmatch(place):
+        return "" if re.search(r"\d", words) else "living"
+    return "deceased" if backed or _DEAD.search(words) or place.casefold() not in _BLANK else ""
+
+
+def _ending(item) -> str:
+    value = item.value.strip()
+    if value.upper() == "N":
+        return ""
+    backed = value.casefold() not in _BLANK or any(item.get(tag) for tag in ("SOUR", "CAUS", "AGE"))
+    return _fate(f"{value} {item.text('DATE')}", item.text("PLAC"), backed)
+
+
 def _events(record, titles, notes):
     for item in record.items:
         if item.tag not in _EVENT_TAGS or item.value.upper() == "N":
+            continue
+        if item.tag in _ENDINGS and _ending(item) != "deceased":
             continue
         label = "" if item.value.upper() == "Y" else item.value.strip()
         if item.tag == "EVEN":
@@ -373,6 +486,11 @@ def _individual(record, titles, notes):
     person.notes = [text for n in record.all("NOTE") if (text := _resolve(n.value, notes))]
     person.sources = _sources(record, titles)
     person.contacts = _contacts(record)
+    fates = {_ending(item) for item in record.items if item.tag in _ENDINGS}
+    # Some programs only replace a living person's first name.
+    hidden = parts[0].strip().casefold() in ("living", "private")
+    if "living" in fates or (hidden and "deceased" not in fates):
+        person.life_status = "living"
     return person
 
 
@@ -380,13 +498,14 @@ _TREE_SOURCE = re.compile(
     r"\b(?:ancestry(?:\.com)? (?:family |member )?trees?|(?:public|private) member trees?|"
     r"geni(?:\.com)?|myheritage(?:\.com)? (?:family |member )?trees?|wikitree|"
     r"family\s?search (?:family )?trees?|gedcom|oneworldtree|worldconnect|"
-    r"(?:online|family|member|user submitted) trees?|trees? on (?:ancestry|myheritage))\b", re.I)
+    r"ancestral file|pedigree resource file|"
+    r"(?:online|family|member|community|user submitted) trees?|trees? on (?:ancestry|myheritage))\b", re.I)
 _REASONS = {
     "3": "A source is attached, and this file gives it the top rating (3 of 3).",
     "2": "A source is attached, but this file rates it 2 of 3. Check that it names the parent.",
     "1": "The best source is rated weak in this file (1 of 3).",
     "0": "The best source is rated unreliable in this file (0 of 3).",
-    "": "A source is attached, but nobody has rated it. Check that it names the parent.",
+    "": UNRATED,
 }
 
 
@@ -415,11 +534,12 @@ def _grade(link: ParentLink, records: list[_Record], status: str, titles: dict[s
 
 
 def _kind(value):
-    return {"birth": "birth", "biological": "birth", "adopted": "adopted", "adoptive": "adopted",
+    return {"birth": "birth", "biological": "birth", "natural": "birth", "adopted": "adopted", "adoptive": "adopted",
             "foster": "foster", "step": "step", "stepchild": "step"}.get(value.casefold(), "unknown")
 
 
 def _gedcom(path: Path, tree: Tree):
+    tree.rated = False
     references = set()
     records = list(_records(_decode(path.read_bytes(), tree), tree, references))
     titles, notes, individuals, families = {}, {}, {}, {}
@@ -469,10 +589,12 @@ def _gedcom(path: Path, tree: Tree):
         family = families.get(fid, _Record("FAM"))
         parents = spouse_refs[fid]
         children = child_refs[fid]
+        listed = {}
         for item in family.items:
             key = _id(item.value)
             if item.tag == "CHIL":
                 children.setdefault(key, _Record("FAMC"))
+                listed[key] = item
             elif item.tag in ("HUSB", "WIFE"):
                 parents[key] = "father" if item.tag == "HUSB" else "mother"
         if fid not in families or not parents:
@@ -493,6 +615,7 @@ def _gedcom(path: Path, tree: Tree):
                 missing += 1
                 continue
             status = ref.text("STAT").casefold()
+            tree.rated |= status == "proven"
             evidence = [r for r in individuals[cid].items if r.tag in ("BIRT", "BAPM", "CHR", "CHRA")]
             evidence.extend((ref, family))
             for pid in known:
@@ -500,11 +623,19 @@ def _gedcom(path: Path, tree: Tree):
                     tree.rejected.append((cid, pid))
                     continue
                 role, kind = parents[pid], _kind(ref.text("PEDI"))
+                # Family Tree Maker and Ancestry describe each parent separately.
+                each = {"father": "_FREL", "mother": "_MREL"}.get(role)
+                if each and cid in listed and listed[cid].text(each):
+                    kind = _kind(listed[cid].text(each))
                 adopter = adoptions.get((fid, cid))
                 if adopter and (adopter == "BOTH" or (adopter, role) in (("HUSB", "father"), ("WIFE", "mother"))):
                     kind = "adopted"
+                # HUSB and WIFE are only places in the record. Two mothers fill both.
+                role = {"F": "mother", "M": "father"}.get((tree.people[pid].sex or "").upper()[:1], role)
                 link = ParentLink(cid, pid, role, kind)
                 _grade(link, evidence, status, titles)
+                if link.tier == TIERS[3] and tree.people[cid].sources:
+                    link.reason = ELSEWHERE
                 _connect(tree, link)
     if missing:
         tree.warnings.append(f"{missing} family references were incomplete. Check that all relatives were exported.")
@@ -531,7 +662,7 @@ def _clean(value):
     if len(value) >= 2 and value[0] in "\"'" and value[0] == value[-1]:
         value = value[1:-1].replace("''", "'").replace('\\"', '"').strip()
     if (re.fullmatch(r"\[(?!\[).*\]", value) or re.search(r"\bYYYY\b", value, re.I)
-            or value.casefold() in {"unknown", "none", "null", "~", "?", "-", "p-xxxxxx",
+            or value.casefold() in {"unknown", "none", "null", "n/a", "~", "?", "-", "p-xxxxxx",
                                     "[[father_name]]", "[[mother_name]]", "[[spouse_name]]"}):
         return ""
     return value
@@ -597,6 +728,12 @@ def _vault_person(key, name, data, vital):
     for label, kind, place in (("born", "birth", "birthplace"), ("died", "death", "deathplace"),
                                ("buried", "burial", "burial"), ("married", "marriage", "marriage_place")):
         when, where = parse_date(fact(label)), fact(place)
+        if kind in _ENDINGS.values():
+            fate = _fate(fact(label), where, bool(when))
+            if fate == "living" and person.life_status == "unknown":
+                person.life_status = fate
+            if fate != "deceased":
+                continue
         if when or where:
             sources = [vital[f][1] for f in (label, place) if f in vital and vital[f][1]]
             person.events.append(Event(kind, when, where or None, sources))
@@ -609,6 +746,7 @@ def _vault_person(key, name, data, vital):
 
 
 def _vault(path, tree):
+    tree.rated = False
     notes = {}
     aliases = defaultdict(set)
     missing = 0
@@ -668,6 +806,7 @@ def _vault(path, tree):
             if spouse:
                 _marry(person, tree.people[spouse])
         if links:
+            tree.rated = True
             for ref, role, grade, source, settle in links:
                 pid = resolve(ref)
                 if not pid:
@@ -682,21 +821,23 @@ def _vault(path, tree):
                 reason = f"The Parent Links table grades this step as {tier.replace('_signal', '').replace('_', ' ')}."
                 _connect(tree, ParentLink(key, pid, role, kind, tier, [source] if source else [],
                                           settle or None, reason))
-        else:
-            for role in ("father", "mother"):
-                ref, source = vital.get(role, ("", ""))
-                pid = resolve(ref)
-                if pid:
-                    link = ParentLink(key, pid, role)
-                    if source:
-                        link.sources = [source]
-                        link.tier = TIERS[1]
-                        link.reason = "The parent row cites a record without grading this step."
-                    _connect(tree, link)
-            for ref in data.get("parents", []):
-                pid = resolve(ref)
-                if pid:
-                    _connect(tree, ParentLink(key, pid))
+        # A new table may name only the parent somebody has worked on so far.
+        graded = {link.parent for link in person.parents}
+        roles = {link.role for link in person.parents}
+        for role in ("father", "mother"):
+            ref, source = vital.get(role, ("", ""))
+            pid = resolve(ref)
+            if pid and pid not in graded and role not in roles:
+                link = ParentLink(key, pid, role)
+                if source:
+                    link.sources = [source]
+                    link.tier = TIERS[1]
+                    link.reason = UNRATED_ROW
+                _connect(tree, link)
+        for ref in data.get("parents", []):
+            pid = resolve(ref)
+            if pid and not any(link.parent == pid for link in person.parents) and not (graded and len(person.parents) > 1):
+                _connect(tree, ParentLink(key, pid))
     if missing:
         tree.warnings.append(f"{missing} links could not be matched to one person. Check the note names or IDs.")
 
@@ -720,4 +861,6 @@ def load(path, root=None) -> Tree:
     _choose_root(tree, root)
     _living(tree)
     _known(tree)
+    # Without a single unrated source there is nothing to explain.
+    tree.rated |= not any(link.tier == TIERS[1] for p in tree.people.values() for link in p.parents)
     return tree

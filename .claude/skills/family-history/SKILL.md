@@ -14,7 +14,7 @@ The toolkit is the folder three levels above this file: `${CLAUDE_SKILL_DIR}/../
 ## Before anything else
 
 1. **Find the person's own folder.** Ask where their tree or notes are, unless you can see them. If they have nothing yet, copy `TOOLKIT/vault-template/` to a new folder named `Genealogy` in a place they choose. Work there.
-2. **Protect the living.** Anybody without a death record who was born less than 110 years ago counts as living. Never search for living people, and never put their dates, addresses or contact details into a web search. See `TOOLKIT/guides/privacy-mode.md`.
+2. **Protect the living.** Anybody without a death record counts as living, unless they were born at least 110 years ago. Never search for living people, and never put their dates, addresses or contact details into a web search. See `TOOLKIT/guides/privacy-mode.md`.
 3. **Keep the original safe.** Copy a GEDCOM file before changing it.
 
 ## Choose the job
@@ -50,6 +50,8 @@ python3 TOOLKIT/scripts/family_tree.py page TREE --out family-page.html
 - `check` shows how much of the tree is proved, which weak step has the most people behind it, impossible dates, possible mix-ups, and what to remove before sharing.
 - `questions` makes one page of questions for relatives from the gaps in the tree.
 - `page` makes one web page for the family. Living people are left out.
+
+The tools do not write over notes, so give `--out` a new name if the file is already there. If `check` says that nobody has rated the sources, do not call anything proved: say how many steps have a source, and open the sources with the person.
 
 After `check`, do not paste the whole report. Say how much is proved, name the one step to fix first and why, and offer to work on it.
 

@@ -67,7 +67,7 @@ DNA can point you toward a branch. It usually cannot prove a specific ancestor b
 
 Start with:
 
-1. Export it as a GEDCOM file and run `python3 scripts/family_tree.py check my-tree.ged`. It shows how much is proved and what to fix first. It works without AI and without the internet.
+1. Export it as a GEDCOM file and run `python3 scripts/family_tree.py check my-tree.ged`. It shows how much is proved and what to fix first. It works without AI and without the internet. Never used a terminal? [How To Run This](guides/how-to-run.md#way-3-no-ai-at-all) shows every step.
 2. [15 Weakest Link Audit](prompts/15-weakest-link-audit.md) for the first step in its list
 3. [Verification Pack](guides/bundles/verification-pack.md)
 4. [Prompt Picker](guides/prompt-picker.md) for everything else

@@ -118,6 +118,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide") 
             "generation": spot.generation,
             "relationship": model.relationship(spot.generation, person.sex).capitalize(),
             "strength": spot.strength,
+            "supported": spot.supported,
             "appearances": spot.appearances,
             "parents": [],
         }
@@ -161,9 +162,10 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide") 
         )
 
     ancestors = [pid for pid in traces if pid != tree.root]
-    proved = [pid for pid in ancestors if traces[pid].strength == model.TIERS[0]]
+    proved = [pid for pid in ancestors if traces[pid].supported]
     return {
         "title": title or "Our family tree",
+        "rated": tree.rated,
         "root": alias[tree.root],
         "people": people,
         "steps": steps,

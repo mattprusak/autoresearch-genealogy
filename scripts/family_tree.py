@@ -46,6 +46,13 @@ def _arguments(argv):
     return args
 
 
+def _made_here(path):
+    """A page holds nothing the reader typed, so a new one may replace it."""
+    if path.suffix.casefold() != ".html" or not path.is_file():
+        return False
+    return "Made with autoresearch-genealogy" in path.read_text(encoding="utf-8", errors="replace")
+
+
 def _save(path, source, text):
     if path.exists():
         target = path.resolve()
@@ -56,6 +63,9 @@ def _save(path, source, text):
                 is_input |= any(note.is_file() and target.samefile(note) for note in source.rglob("*.md"))
         if is_input:
             raise ValueError("That would overwrite your tree. Choose a different file with --out.")
+        if not _made_here(path):
+            raise ValueError(f"{path.name} already exists and may hold your notes. "
+                             "Choose a new name with --out, or move the old file first.")
     path.write_text(text, encoding="utf-8")
 
 
