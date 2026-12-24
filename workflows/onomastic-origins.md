@@ -25,7 +25,7 @@ Map the surname's modern geographic distribution to confirm a single localized o
 - **cognomix.it** — Italy, region and comune level (distribution data is in the page text; read it in a browser, not a plain fetch)
 - **nazwiska-polskie.pl** — Poland, locality level (JavaScript-rendered; needs a browser)
 - **forebears.io** — global and Great Britain
-- **GB1881 surname atlas** and UCL's **FaNUK** (Family Names of the United Kingdom) — British lines
+- **GB1881 Surname Atlas** (Steve Archer), **FaNUK** (Family Names of the United Kingdom, UWE Bristol) and UCL's surname maps — British lines
 
 ### Step 4 — Archive-provenance check → which archive holds the NAMED records, and its digitization status
 Find the specific archive, fonds, and unit that holds the records, and whether a finding aid or images are online. Tools:
@@ -52,4 +52,4 @@ If Step 4 lands on in-person or paid-reproduction documents, draft a concise con
 
 ## Applying the method to Anglo lines
 
-The method works the same for British and colonial American surnames, which have unusually rich *free* tooling: forebears.io, the GB1881 surname atlas, UCL's FaNUK, the Guild of One-Name Studies, and the English Place-Name Society. For Scottish names, George F. Black's *The Surnames of Scotland* is the standard reference and resolves many multi-origin names that the lighter secondary sources leave open. As with the continental lines, treat the result as contextual corroboration and keep it clearly separated from primary-record claims.
+The method works the same for British and colonial American surnames, which have unusually rich *free* tooling: forebears.io, the GB1881 Surname Atlas, UWE Bristol's FaNUK, UCL's surname maps, the Guild of One-Name Studies, and the English Place-Name Society. For Scottish names, George F. Black's *The Surnames of Scotland* is the standard reference and resolves many multi-origin names that the lighter secondary sources leave open. As with the continental lines, treat the result as contextual corroboration and keep it clearly separated from primary-record claims.

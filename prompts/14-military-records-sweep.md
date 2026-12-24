@@ -23,7 +23,7 @@ A run that uses only web search/fetch will still produce a valid first iteration
 
 ## Autoresearch Configuration
 
-**Goal**: For every person in `[VAULT_PATH]/Family_Tree.md` with a US residence and a birth year that places them within military age (about 17 to 50) during any AAD-covered conflict — WWII (1938-1946), Korea (1950-1957), Vietnam (1957-1975), peacetime/Gulf/War-on-Terror (1975-2006) — search the relevant AAD database, evaluate matches, and add a source citation to the person's entry when a confident match is found. Log every search, positive and negative.
+**Goal**: For every **deceased** person in `[VAULT_PATH]/Family_Tree.md` with a US residence and a birth year that places them within military age (about 17 to 50) during a period AAD covers, search the matching AAD database, evaluate matches, and add a source citation to the person's entry when a confident match is found. AAD covers WWII Army enlistments (1938 to 1946), casualty and prisoner files for Korea (1950 to 1957) and Vietnam (1956 to 2006), later casualties (1950 to 2006), and Navy and Marine Corps awards (1925 to 2004). Log every search, positive and negative.
 
 **Metric**: Number of US-eligible persons with no checked AAD status (`NEEDS_AAD` or unchecked) in `[AUDIT_FILE]`
 
@@ -44,13 +44,13 @@ A run that uses only web search/fetch will still produce a valid first iteration
 
 **Protocol**:
 
-1. **Build the eligibility list**: Read `Family_Tree.md` (and any shard files). For each person, classify into one AAD eligibility bucket based on US residence and birth year:
+1. **Build the eligibility list**: Read `Family_Tree.md` (and any shard files). Leave out everybody who is living or possibly living before you do anything else. For each deceased person, classify into one AAD eligibility bucket based on US residence and birth year:
    - **WWII (Army Enlistment)**: born 1888-1928, US-resident 1938-1946. The most populated database.
    - **WWII POW**: same age window, captured by Axis powers.
-   - **Korean War**: born 1905-1935, US-resident 1950-1957.
-   - **Vietnam War**: born 1917-1955, US-resident 1957-1975.
-   - **DCAS Public Use (peacetime/Gulf/War-on-Terror)**: born 1925-1985, US-resident 1975-2006.
-   - **AIMS Awards (1925-2004)**: any US-resident in service during this window.
+   - **Korean War (casualties and prisoners only)**: born 1905-1935, US-resident 1950-1957. This is not an enlistment list.
+   - **Vietnam War (casualties, prisoners, missing)**: born 1917-1955. The file covers deaths and incidents from June 1956 to May 2006. It is not an enlistment list.
+   - **DCAS Public Use (military deaths, June 1950 to December 2006)**: Korea, Vietnam, peacetime, the Gulf War and the War on Terrorism. Deaths and casualties only.
+   - **AIMS Awards (about 1925 to 2004)**: Navy and Marine Corps awards. It does not cover the Army or the Air Force.
    - **NOT IN AAD**: pre-1888 birth (skip, reason "pre-WWII"); never lived in the US (skip, reason "non-US"); a WWI-only window with no later eligibility (skip, reason "WWI: not in AAD").
 
 2. **Create the audit file** `[AUDIT_FILE]` with these columns:
@@ -67,8 +67,8 @@ A run that uses only web search/fetch will still produce a valid first iteration
    a. **WWII Army Enlistment Records** ("Electronic Army Serial Number Merged File, ca. 1938-1946", National Archives Identifier 1263923) — searchable by name, state of residence, year of birth, county, race, civilian occupation, education, and marital status. Most likely to yield a match for any US ancestor born 1888-1928.
    b. **DCAS Korean War Extract** and related Korean War casualty/POW files.
    c. **DCAS Vietnam War Extract** and related Vietnam casualty/POW/awards/unit files.
-   d. **DCAS Public Use Files (1950-2006)** for peacetime/Gulf/War-on-Terror deaths.
-   e. **AIMS Awards Information Management System (1925-2004)** for award recipients.
+   d. **DCAS Public Use Files (28 June 1950 to 31 December 2006)** for military deaths in any later conflict and in peacetime.
+   e. **Awards Information Management System (AIMS) Files (about 1925 to 2004)** for Navy and Marine Corps awards.
    f. **WWII POW Records (1942-1947)** if a WWII enlistment is found and POW status is suspected.
 
 4. **Search strategy per person** (per database):
@@ -106,7 +106,7 @@ A run that uses only web search/fetch will still produce a valid first iteration
      ```
 
    - Extract the other available fields (WWII enlistment): serial number, year of birth, place of birth, race, citizenship, civilian occupation, education, marital status, term of enlistment, branch, and (in some records) height/weight. Add them to the person's entry as a "Military Service" note.
-   - If the record reveals a new relationship (a next-of-kin field naming a parent or spouse), cross-check it against existing vault data and flag any discrepancy in `Open_Questions.md`.
+   - Cross-check birth year, state, county and occupation against existing vault data and flag any discrepancy in `Open_Questions.md`. These files do not name next of kin, so they cannot prove a parent or a spouse.
 
 7. **When NO match is found after exhausting variants**:
    - Mark the audit row `NO_MATCH`, listing every database searched and every variant tried.

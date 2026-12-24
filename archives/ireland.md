@@ -22,7 +22,7 @@ Irish genealogical research requires navigating both historic record losses and 
 
 ### IrishGenealogy.ie
 - **URL**: https://www.irishgenealogy.ie/
-- **Coverage**: Historical civil registration records governed by rolling privacy cutoffs: births (1864 to over 100 years ago), marriages (1845+ for non-Catholic, 1864+ for all, to over 75 years ago), and deaths (indexes from 1864, online register images from 1871, to over 50 years ago). Also includes church records for selected areas (such as Dublin, Kerry, Cork and Ross, and Carlow).
+- **Coverage**: Historical civil registration records governed by rolling privacy cutoffs: births (1864 to over 100 years ago), marriages (1845+ for non-Catholic, 1864+ for all, to over 75 years ago), and deaths (1864 to over 50 years ago, now including register images for 1864 to 1870). Also includes church records for selected areas (such as Dublin, Kerry, Cork and Ross, and Carlow).
 - **Cost**: Free
 - **Searchable**: Yes (by name, date range, event type, registration district)
 - **AI accessibility**: Browser-only (enforces CAPTCHA verification to block automated scraping)
@@ -31,13 +31,13 @@ Irish genealogical research requires navigating both historic record losses and 
 ### GRONI (General Register Office of Northern Ireland)
 - **URL**: https://geni.nidirect.gov.uk/
 - **Coverage**: Official civil registration records for the six counties of Northern Ireland (Antrim, Armagh, Down, Fermanagh, Londonderry/Derry, Tyrone) from 1864 (non-Catholic marriages from 1845) through partition and 1922 onward, under the same 100-year birth, 75-year marriage, and 50-year death online closure rules
-- **Cost**: Free basic index search; pay-as-you-go credits at 50p per credit for enhanced index and image views (typically 1 to 5 credits per view)
+- **Cost**: The free name search returns counts only. To see index entries you need an account with credit on it. Credits cost 50p each: about 1 for an enhanced result and 5 (£2.50) for the full record and register image. Check the prices on the site before you buy.
 - **Searchable**: Yes (account required)
 - **AI accessibility**: Browser-only (requires login and credits)
 
 ### PRONI (Public Record Office of Northern Ireland)
 - **URL**: https://www.nidirect.gov.uk/proni
-- **Coverage**: Archives for the six counties of Northern Ireland: free digitized **Valuation Revision Books** (`VAL/12/B`, c. 1864 to 1933), Will Calendars (1858 to 1965), Street Directories, Ulster Covenant (1912), estate papers, and church register microfilms
+- **Coverage**: Archives for the six counties of Northern Ireland. Free online: **Valuation Revision Books** (`VAL/12/B`, c. 1864 to 1933), Will Calendars (1858 to 1965), Street Directories and the Ulster Covenant (1912). Catalogued online but mostly read on site in Belfast: estate papers and church register microfilms
 - **Cost**: Free online access to digitized applications and eCatalogue
 - **Searchable**: Yes (Valuation Revision Books searchable by townland, street, or parish)
 - **AI accessibility**: Partially AI-readable (catalog); image viewers are browser-only
@@ -47,7 +47,7 @@ Irish genealogical research requires navigating both historic record losses and 
 - **URL**: https://registers.nli.ie/
 - **Coverage**: Microfilmed Catholic parish registers, mostly 1740s to 1880s. Baptisms, marriages, and some burials.
 - **Cost**: Free
-- **Searchable**: Browse-only on NLI (navigate by diocese and parish); name indexes linking to NLI images are available on Ancestry, FindMyPast, and RootsIreland
+- **Searchable**: Browse-only on NLI (navigate by diocese and parish); Ancestry and FindMyPast have name indexes that link to the NLI images, and RootsIreland has separate transcriptions made by the county heritage centres
 - **AI accessibility**: Browser-only. Records are scanned microfilm images (good candidates for local cropping under [13 Image Archive Deep Dive](../prompts/13-image-archive-deep-dive.md)).
 
 ### Griffith's Valuation
@@ -104,9 +104,9 @@ Since the 1821 to 1891 censuses do not survive intact (and Northern Ireland's 19
 | Source | Date Range | What It Records |
 |---|---|---|
 | Griffith's Valuation | 1847 to 1864 | Head of household, townland, landlord, property description |
-| Valuation Revision Books | 1864 to 1933+ | Annual occupier changes (free online at PRONI for Northern Ireland; Valuation Office in Dublin for Republic) |
+| Valuation Revision Books | 1864 to 1933+ | Annual occupier changes (free online at PRONI for Northern Ireland; by appointment at the Valuation Archive of Tailte Éireann in Dublin for the Republic) |
 | Tithe Applotment Books | c. 1823 to 1837 | Rural land occupiers liable for church tithes (free on NAI) |
-| 1939 National Register (NI) | 1939 | Wartime population register for Northern Ireland (key substitute for missing 1926 NI census) |
+| 1939 National Register (NI) | 1939 | Wartime population register for Northern Ireland, held by PRONI. It has no online name search. Ask PRONI for the entry of a deceased person |
 | Hearth Money Rolls | 1660s | Households taxed by number of hearths |
 | Flax Growers Lists | 1796 | Farmers who received spinning wheel premiums |
 | Freeholders Lists | Various (1700s to 1800s) | Men eligible to vote based on property |
@@ -146,7 +146,7 @@ In rural Ireland, people were often distinguished by their townland rather than 
 3. Search Griffith's Valuation (1847 to 1864) and, for Northern Ireland, PRONI's free Valuation Revision Books (`VAL/12/B`) for the same townland to bridge generations
 4. Identify the Catholic diocese for that townland, search indexed transcripts on Ancestry, FindMyPast, or RootsIreland, and verify against original microfilm images at https://registers.nli.ie/
 5. Search NAI's free Tithe Applotment Books (c. 1823 to 1837), Calendars of Wills (1858 to 1922), Soldiers' Wills, and the Virtual Record Treasury of Ireland (https://virtualtreasury.ie/)
-6. For Northern Ireland families, check PRONI Will Calendars, church microfilms, and the 1939 National Register in parallel
+6. For Northern Ireland families, check the PRONI Will Calendars and Valuation Revision Books online, and plan a visit or a request for church microfilms and the 1939 National Register
 
 ## Common Pitfalls
 

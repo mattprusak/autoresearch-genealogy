@@ -64,7 +64,7 @@ English and Welsh genealogical records are extensive, well-organized, and increa
 
 ### National Library of Wales (Llyfrgell Genedlaethol Cymru)
 - **URL**: https://www.library.wales/
-- **Coverage**: Essential free repository for Welsh research, including Welsh Newspapers Online (millions of pages up to 1910), pre-1858 Welsh ecclesiastical wills and probate records, and digitized Tithe Maps and Apportionments via Places of Wales (https://places.library.wales/)
+- **Coverage**: Essential free repository for Welsh research, including Welsh Newspapers Online (millions of pages, 1804 to 1919), pre-1858 Welsh ecclesiastical wills and probate records, and digitized Tithe Maps and Apportionments via Places of Wales (https://places.library.wales/)
 - **Cost**: Free
 - **Searchable**: Yes (by name, parish, keyword, or map location)
 - **AI accessibility**: Partially AI-readable (catalog and text views); map viewer is browser-only

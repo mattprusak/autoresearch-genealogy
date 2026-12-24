@@ -21,6 +21,7 @@ The Christmas update: know which ancestors you can trust, and ask your family wh
 - New README and shorter first steps.
 - The pages no longer tell you to type `/autoresearch`, which is not a built in command.
 - The Find a Grave prompt and the guides for Norway, Sweden and Poland follow what those sites ask of AI tools. The US census guide covers the free 1950 census site.
+- Prices, dates and links in the newest archive pages were checked against the archives' own sites, and about 30 entries were corrected. Examples: castlegarden.org works again, the search for Buenos Aires arrivals has moved, and the casualty files at the US National Archives are not lists of everybody who served.
 - The letter template asks for the price first and names what was already checked.
 - Automatic validation also runs the tests for the tools.
 

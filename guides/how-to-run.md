@@ -62,6 +62,16 @@ python3 scripts/family_tree.py page my-tree.ged --out family-page.html
 
 Try them on the invented family first: use `fixtures/example-family.ged`.
 
+How `check` grades each step from a child to a parent:
+
+- **Strong**: a source with the top quality rating (3 of 3), or a link that your program marks as proven.
+- **Moderate**: a source with no rating or a rating of 2.
+- **Speculative**: a source rated 0 or 1, or a source that is only another family tree.
+- **Unsourced**: no source at all.
+- **Known**: you and your parents, when the file has no source for you. Most programs leave out the records of living people.
+
+If nearly everything comes out as unsourced, look at the export settings. Many programs leave the sources out unless you ask for them. In a vault, the grades come from the `Parent Links` table in each person's note.
+
 ## What About `/autoresearch`?
 
 Older versions of these pages told you to type `/autoresearch`. That is not a built in command. It comes from an add on that some people install. You do not need it. "Autoresearch" is the name of the method: the AI does one round, checks its own work, writes down what changed, and starts the next round.

@@ -26,7 +26,7 @@ If the person has no FamilySearch profile, check other community trees (Geni, An
 
 ### Step 2. Open the Sources tab and turn Detail View on
 
-The Sources tab sits between Details and Collaborate in the top tab strip. Switch to it.
+Open the Sources tab. Menu names and places change from time to time, so look for the same words if the page looks different.
 
 In Sources view, find the **Detail View** toggle on the left (next to "+ Add Source") and turn it on. This expands each source row to show all metadata fields, including the source URL. With Detail View off, the link-to-record field is not rendered, so you can miss a populated link entirely.
 

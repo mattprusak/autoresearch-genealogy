@@ -15,7 +15,7 @@ Find source-backed candidate relationships for deceased ancestors without treati
 - `[BIRTH YEAR]`: known or approximate birth year
 - `[SURNAME]`: family surname or historical surname variant
 - `[FS_GROUP_TREE]`: URL of your FamilySearch group/family tree, if you use one (configure in your local project instructions)
-- `[SUBJECT_PID]`: the starting person's FamilySearch PID (configure in your local project instructions)
+- `[SUBJECT_PID]`: the FamilySearch PID of the **first deceased ancestor** to start from (configure in your local project instructions). Never commit the PID of a living person or the address of a private group tree to a public repository, and never search for living people
 - `[SCOPE]` (optional): a subset of shard files / a Region to focus on; leave unset to expand the whole tree
 
 ## Autoresearch Configuration
@@ -61,9 +61,9 @@ Find source-backed candidate relationships for deceased ancestors without treati
 4. **Additional search strategies**: For any line that originates outside your home country, consult the relevant archive guide in `archives/` for country-specific databases, access methods, and AI accessibility notes before searching that line.
 
    **Country-specific archive guides** (read the relevant guide before searching that country's records):
-   a. **Italian ancestors**: Read `archives/italy.md` for a full list of Italian genealogical databases. Key resources: Antenati portal (https://antenati.cultura.gov.it/?lang=en) for civil registration; FamilySearch Italian collections (partially indexed, partially browse-only); diocesan archives for pre-1809 parish records. Note: Antenati coverage varies by province (some provinces have limited digitization).
+   a. **Italian ancestors**: Read `archives/italy.md` for a full list of Italian genealogical databases. Key resources: Antenati portal (https://antenati.cultura.gov.it/?lang=en) for civil registration; FamilySearch Italian collections (partially indexed, partially browse-only); parish and diocesan archives for church registers before civil registration, which began in different years by region (about 1806 in much of the north and center, 1809 in the Kingdom of Naples, 1820 in Sicily, 1866 nationwide, with gaps after 1815 in the north). Note: Antenati coverage varies by province (some provinces have limited digitization).
    b. **Polish ancestors**: Read `archives/poland.md`. Key resources: Geneteka (https://geneteka.genealodzy.pl) for indexed vital record transcriptions; Szukaj w Archiwach (https://szukajwarchiwach.gov.pl) for digitized images; FamilySearch Polish collections. Note: many smaller rural parish records (especially outside the larger provincial towns) are not digitized online.
-   c. **English/Welsh ancestors**: Read `archives/england-wales.md`. Key resources: FreeBMD (https://www.freebmd.org.uk) for civil registration indexes from 1837; FreeREG for parish register transcriptions; GENUKI (https://www.genuki.org.uk/big) for county-level guides; GRO certificates (~11 GBP each).
+   c. **English/Welsh ancestors**: Read `archives/england-wales.md`. Key resources: FreeBMD (https://www.freebmd.org.uk) for civil registration indexes from 1837; FreeREG for parish register transcriptions; GENUKI (https://www.genuki.org.uk/big) for county-level guides; GRO copies (£3 digital image for older births and deaths, £8 PDF, £12.50 paper certificate). The person at the keyboard places and pays for every order.
    d. **Scottish ancestors**: Read `archives/scotland.md`. Key resources: ScotlandsPeople (https://www.scotlandspeople.gov.uk) for OPR, civil registration, and census; NRS (National Records of Scotland).
    e. **Irish ancestors**: Read `archives/ireland.md`. Key resources: IrishGenealogy.ie for civil registration; NLI Catholic Parish Registers; Griffith's Valuation.
    f. **Colonial American ancestors**: Read `archives/usa-colonial.md` for pre-1800 records; `archives/usa-vital-records.md` for state vital records; `archives/usa-immigration.md` for immigration/naturalization. Key resources: FamilySearch, Internet Archive (digitized genealogies), DAR GRS.
@@ -71,7 +71,7 @@ Find source-backed candidate relationships for deceased ancestors without treati
 
    **Cross-cutting resources** (useful for all lines):
    h. FamilySearch signed-in access: use your group tree `[FS_GROUP_TREE]` via a logged-in browser session (read-only)
-   i. Internet Archive / Open Library (https://archive.org, https://openlibrary.org): digitized genealogies, county histories, and GSMD Silver Books available for borrowing. Ask to log in to borrow books.
+   i. Internet Archive / Open Library (https://archive.org, https://openlibrary.org): digitized genealogies, county histories, and early volumes of *The Mayflower Descendant*. The current *Mayflower Families Through Five Generations* books are in copyright: look for them at American Ancestors or a library.
    j. Cyndi's List (https://www.cyndislist.com/categories/): comprehensive categorized genealogy link directory
    k. WikiTree (https://www.wikitree.com): collaborative genealogy with sourcing requirements; search by surname or use Space pages for Mayflower, DAR, etc.
    l. Find a Grave (https://www.findagrave.com): cemetery records with photographs; particularly useful for confirming death dates and family groupings

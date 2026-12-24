@@ -37,9 +37,9 @@ Swedish church records are extraordinarily detailed, maintained continuously sin
 ### Emihamn (Swedish Emigration Database)
 - **URL**: https://emiweb.se/
 - **Coverage**: Port emigration records from 6 Swedish ports, 1869 to 1950 (1.4M names)
-- **Cost**: Free
+- **Cost**: Paid, through EmiWeb or ArkivDigital. Many libraries offer it on site
 - **Searchable**: Yes
-- **AI accessibility**: AI-searchable
+- **AI accessibility**: Browser-only (needs your own account)
 - **Note**: Only covers departures from 1869 onward. Earlier emigration may only appear in church "moving out" records.
 
 ### Swedish Emigrant Institute (Emigrantinstitutet)
