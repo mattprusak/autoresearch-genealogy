@@ -66,6 +66,18 @@ FamilySearch serves film images as DeepZoom tiles, and **cross-origin fetch/canv
 
 ---
 
+## When a family disappears from the records
+
+They usually did not disappear. The records are somewhere else.
+
+- **Across the border.** Look at the nearest parishes and towns on the other side of a state, county or national border. Couples married there, and borders moved.
+- **In a new parish.** A chapel became a parish of its own and started its own books. Find out when the parish was founded and which parish came before it.
+- **Under a translated name.** The same man can be Johann, Jan, János and John in four registers. Search every language that was used in the place.
+- **In the papers of others.** Brothers and sisters, in-laws, neighbours, travel companions, godparents and witnesses. See `prompts/18-sibling-sweep.md`.
+- **In other kinds of records.** When birth, marriage and death entries stop, continue with estates, land sales by heirs, court books, guardianships, pension files, tax lists and notes in the margin of a baptism or marriage entry.
+
+---
+
 ## Account-gated and paid resources — dividing the labor
 
 Several of the most valuable sources require an account, paid credits, or institutional access. An AI assistant **cannot authenticate, pay, or create accounts** — treat those as steps for the person at the keyboard, and **flag every credit or fee spend for explicit approval** before incurring it. Within that boundary, the assistant can drive the searches and read the results. Never store credentials in the repository or in notes.

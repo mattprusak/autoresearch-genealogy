@@ -22,6 +22,7 @@ Locate a Find a Grave memorial for every deceased person in your family tree.
 **Verify**: `grep -c "NO_MEMORIAL_FOUND\|NEEDS_FINDAGRAVE" [VAULT_PATH]/findagrave_audit.md`
 
 **Guard**:
+- Find a Grave asks AI tools to stay off its pages, including assistants that act for a person (`robots.txt`, checked 2026-12-24). Use a general web search to find the address of a memorial. The person opens the page and gives you the text or a screenshot. Do not fetch the pages yourself. See `reference/archive-manners.md`.
 - Do not assume a Find a Grave result is the correct person without verifying name, dates, AND location.
 - If multiple memorials match, document all candidates and flag for human review.
 - Do not create Find a Grave memorials; only search for existing ones.
@@ -50,7 +51,7 @@ Locate a Find a Grave memorial for every deceased person in your family tree.
    c. Try name variations: maiden name, married name, nickname, abbreviated first name
    d. If no results, try searching by cemetery name + surname only
 
-5. **When a memorial IS found**:
+5. **When a memorial IS found** and the person has given you its text or a screenshot (put the others in `Lookup_Queue.md`):
    - Verify: do name, dates, and location all match?
    - Extract: full name as listed, birth/death dates, burial location (cemetery name and city/state), spouse(s), parents, children, linked records (Ancestry, FamilySearch)
    - Compare against vault data. Note any discrepancies.

@@ -30,6 +30,12 @@ Federal census records are the backbone of American genealogy research. Conducte
 - **Cost**: Free for on-site research
 - **AI accessibility**: Some digitized via FamilySearch/Ancestry
 
+### 1950 Census (National Archives)
+- **URL**: https://1950census.archives.gov/
+- **Coverage**: Every page of the 1950 census, with a name index made by handwriting recognition
+- **Cost**: Free, no account
+- **AI accessibility**: AI-searchable (checked 2026-12-24). The index misreads many names, so search by state, county and enumeration district as well, and read the page image.
+
 ## Census Content by Year
 
 | Year | Key Fields Added | Privacy Status |

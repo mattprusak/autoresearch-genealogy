@@ -29,7 +29,7 @@ A run that uses only web search/fetch will still produce a valid first iteration
 
 **Direction**: Minimize (lower is better)
 
-**Verify**: `grep -c "NEEDS_AAD\|NO_MATCH" [VAULT_PATH]/[AUDIT_FILE]` after each iteration; report the delta.
+**Verify**: `grep -c "NEEDS_AAD" [VAULT_PATH]/[AUDIT_FILE]` after each iteration; report the change. Eligible people who are not in the audit file yet count as unchecked too. `NO_MATCH` is a finished search, not an open one.
 
 **Guard**:
 - Do not claim an AAD match without agreement on at least three of: surname, given name, state of residence, year of birth (±2), county of residence. A name-only match is NOT sufficient — common names return dozens of hits.

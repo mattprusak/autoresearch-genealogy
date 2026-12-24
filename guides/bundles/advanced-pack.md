@@ -21,7 +21,10 @@ Use this when you have a sourced tree and want to push into harder record sets.
 2. Run [09 Local History Extraction](../../prompts/09-bygdebok-extraction.md) if you have a local history source.
 3. Run [10 Colonial Records Search](../../prompts/10-colonial-records-search.md) for pre-1800 American lines.
 4. Run [11 Immigration Search](../../prompts/11-immigration-search.md) for migration questions.
-5. Run [02 Cross-Reference Audit](../../prompts/02-cross-reference-audit.md) after any major addition.
+5. Run [18 Sibling Sweep](../../prompts/18-sibling-sweep.md) when the ancestor's own records do not name the parents.
+6. Run [16 Same Name Separation](../../prompts/16-same-name-separation.md) when one name may be two people.
+7. Use [Research Waves](../../workflows/research-waves.md) when you want several AI helpers to search at once.
+8. Run [02 Cross-Reference Audit](../../prompts/02-cross-reference-audit.md) and `python3 scripts/family_tree.py check TREE` after any major addition.
 
 ## Stop And Review
 

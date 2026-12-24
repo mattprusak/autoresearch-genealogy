@@ -8,6 +8,7 @@ Run:
 
 ```bash
 scripts/validate-repo
+python3 -m unittest discover -s tests
 ```
 
 The validator checks:

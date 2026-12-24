@@ -6,3 +6,4 @@
 .private/
 .github-triage/
 privacy-audits/
+__pycache__/

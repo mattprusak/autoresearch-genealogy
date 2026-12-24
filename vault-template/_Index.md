@@ -17,6 +17,7 @@ Master index for family history research, genetic ancestry, and digitized archiv
 | Research Log | [[Research_Log]] | Chronological record of research actions and findings |
 | Open Questions | [[Open_Questions]] | Research gaps ranked by priority |
 | Data Inventory | [[Data_Inventory]] | All source files tagged by type and reliability |
+| Lookup Queue | [[Lookup_Queue]] | What a person has to open, visit or pay for |
 | Timeline | [[Timeline]] | Every dated event, ordered chronologically |
 
 ## Regions (Geographic Deep Dives)

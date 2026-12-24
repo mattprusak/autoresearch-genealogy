@@ -17,7 +17,7 @@ Swedish church records are extraordinarily detailed, maintained continuously sin
 - **Coverage**: Indexed birth, marriage, death records; census records; military records
 - **Cost**: Free
 - **Searchable**: Yes (person search)
-- **AI accessibility**: Partially AI-searchable. Some searches blocked by CAPTCHA.
+- **AI accessibility**: Closed to Claude tools, and several search addresses are closed to all automated visitors (`robots.txt`, checked 2026-12-24). Some searches show a CAPTCHA. Let the AI prepare the list, and open the pages yourself. See [Archive Manners](../reference/archive-manners.md).
 - **Languages**: Swedish (English option for some tools)
 
 ### Arkiv Digital

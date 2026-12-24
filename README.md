@@ -1,53 +1,63 @@
 # autoresearch-genealogy
 
-Structured prompts, vault templates, and research workflows for AI-assisted genealogy research. Built for Claude Code, adaptable to any AI tool or manual workflow.
+A free toolkit for finding your ancestors with AI, and for knowing which of them you can trust.
 
-This project extracts and generalizes methods developed during a real genealogy research effort that produced 105 files spanning 9 generations across 6 family lines, using Claude Code's autonomous research capabilities.
+You open this folder in an AI tool such as Claude Code and say "Help me start my family tree". It contains the research instructions, the checks, the archive guides and the templates. Everything stays on your computer.
 
-## Who This Is For
+This is a toolkit, not a research service. Nobody here builds family trees on request.
 
-- **Genealogy researchers** who want to use AI to accelerate their family history work without sacrificing source rigor
-- **AI/tech enthusiasts** who want a concrete example of autonomous research loops applied to a humanities domain
-- **Anyone** who has a box of old photos, a DNA test, and unanswered questions about their family
+По-русски: [Как это запустить](START_HERE.ru.md)
 
-## Quick Start
+![A family page made from the invented example family: ancestors from left to right, with solid lines where a step is proved and dashed lines where it is not](assets/family-page.png)
 
-If you are new to AI-assisted genealogy, start with [START_HERE.md](START_HERE.md). It routes you by what you already have: names, documents, DNA results, an existing tree, or a finding you need to verify.
+## Start
 
-1. If you do not use Git, follow [Download And Start](guides/download-and-start.md).
-2. Copy the [vault-template](vault-template/) folder into your Obsidian vault or any markdown editor.
-3. Fill in `Family_Tree.md` with what you already know. Mark living or possibly living people clearly and avoid exact birth dates for them.
-4. Use [Privacy Mode](guides/privacy-mode.md) and [First Week Checklist](checklists/first-week-checklist.md).
-5. Use [Prompt Picker](guides/prompt-picker.md) to choose a verification or source-inventory prompt before expansion.
-6. Run [02 Cross-Reference Audit](prompts/02-cross-reference-audit.md) or [05 Source Citation Audit](prompts/05-source-citation-audit.md) before [01 Source-Backed Tree Expansion](prompts/01-tree-expansion.md).
+| You use | Do this |
+|---|---|
+| Claude desktop app | [Download the ZIP](https://github.com/mattprusak/autoresearch-genealogy/archive/refs/heads/main.zip) and unzip it. Open the folder on the **Code** tab and type "Help me start my family tree" |
+| Claude Code in a terminal | `/plugin marketplace add mattprusak/autoresearch-genealogy`, then `/plugin install genealogy@autoresearch-genealogy`, then `/genealogy:family-history` |
+| Codex, Gemini, Cursor or another AI | Open the folder and type "Read .claude/skills/family-history/SKILL.md and follow it. Help me start my family tree." |
+| No AI | Run the three tools below on a GEDCOM file from Ancestry, MyHeritage, Gramps or another program |
 
-See [Getting Started](workflows/getting-started.md) for the full walkthrough.
+[How To Run This](guides/how-to-run.md) explains each way step by step. [START_HERE.md](START_HERE.md) shows where to begin with names, documents, DNA results, or a tree you already have.
+
+## Where Does The Proof Stop?
+
+An ancestor can have perfect papers and still not be yours. What connects you is each step from a child to a parent, and one weak step makes everybody behind it uncertain.
+
+So the toolkit grades every step, counts how many people stand behind each weak one, and tells you which to fix first. Three small tools do this without AI and without the internet. They read your tree and never change it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
+
+```
+python3 scripts/family_tree.py check     my-tree.ged
+python3 scripts/family_tree.py questions my-tree.ged --out questions.md
+python3 scripts/family_tree.py page      my-tree.ged --out family-page.html
+```
+
+- **check** shows how much of the tree is proved, the weak step that matters most, impossible dates, possible mix-ups, and what to remove before you share the file.
+- **questions** makes a page of questions for your relatives from the gaps in your tree.
+- **page** makes one web page for the whole family. It works offline, and living people are left out.
+
+Try them on the invented family in `fixtures/example-family.ged`.
+
+## Seeing Your Family Soon?
+
+Do that first. Archives will still be there next year. The [Family Gathering Pack](guides/bundles/family-gathering-pack.md) has a 15 minute version: one relative, one old photograph, one question.
 
 ## What's Included
 
-### Beginner Guides (`guides/`)
+### Guides (`guides/`)
 
-Start with [Download And Start](guides/download-and-start.md) if you do not use Git. Use [Prompt Picker](guides/prompt-picker.md) when you do not know what to run. The bundle guides package prompts into safer workflows:
-
-- [Beginner Pack](guides/bundles/beginner-pack.md)
-- [Document Pack](guides/bundles/document-pack.md)
-- [DNA Pack](guides/bundles/dna-pack.md)
-- [Verification Pack](guides/bundles/verification-pack.md)
-- [Advanced Pack](guides/bundles/advanced-pack.md)
-
-Printable checklists cover [first-week setup](checklists/first-week-checklist.md), [scanning documents](checklists/scan-your-documents.md), [interviewing relatives](checklists/interview-a-relative.md), [verifying AI findings](checklists/verify-an-ai-finding.md), [adding ancestors](checklists/before-you-add-an-ancestor.md), and [sharing safely](checklists/share-safely.md).
-
-For a privacy-safe dry run, use the [First Run Walkthrough](walkthroughs/first-run.md) with the synthetic fixture.
-
-Plain-language reference pages explain [source grades](guides/plain-language/source-grades.md), [evidence versus clues](guides/plain-language/evidence-vs-clues.md), [why AI can be wrong](guides/plain-language/why-ai-can-be-wrong.md), and [what counts as proof](guides/plain-language/what-counts-as-proof.md).
-
-If you do not use Obsidian, follow [No-Obsidian Setup](guides/no-obsidian-setup.md). The template works as a normal folder of markdown files.
-
-Before using public AI tools or sharing exports, follow [Privacy Mode](guides/privacy-mode.md).
+- [How To Run This](guides/how-to-run.md), [Download And Start](guides/download-and-start.md) and [No-Obsidian Setup](guides/no-obsidian-setup.md)
+- [Prompt Picker](guides/prompt-picker.md), when you do not know what to run
+- [Privacy Mode](guides/privacy-mode.md), before you use a public AI tool or share an export
+- Packs that put prompts into a safe order: [Beginner](guides/bundles/beginner-pack.md), [Family Gathering](guides/bundles/family-gathering-pack.md), [Document](guides/bundles/document-pack.md), [DNA](guides/bundles/dna-pack.md), [Verification](guides/bundles/verification-pack.md), [Advanced](guides/bundles/advanced-pack.md)
+- Plain language pages about [source grades](guides/plain-language/source-grades.md), [evidence versus clues](guides/plain-language/evidence-vs-clues.md), [why AI can be wrong](guides/plain-language/why-ai-can-be-wrong.md) and [what counts as proof](guides/plain-language/what-counts-as-proof.md)
+- Printable checklists for the [first week](checklists/first-week-checklist.md), [scanning documents](checklists/scan-your-documents.md), [interviewing relatives](checklists/interview-a-relative.md), [verifying AI findings](checklists/verify-an-ai-finding.md), [adding ancestors](checklists/before-you-add-an-ancestor.md) and [sharing safely](checklists/share-safely.md)
+- A [First Run Walkthrough](walkthroughs/first-run.md) with invented data
 
 ### Prompts (`prompts/`)
 
-14 autoresearch prompts designed for Claude Code's `/autoresearch` command. Each defines inputs to replace, a Goal, Metric, Direction, Verify condition, Guard rails, Iterations, and Protocol. They run autonomously: searching the web, browsing image archives, updating your vault, and verifying their own work.
+20 autoresearch prompts. Each one has a goal, something to measure, a check, limits and a protocol. The AI does one round, checks its own work, writes down what changed and starts the next round. Every prompt has a [review card](review-cards/01-tree-expansion.md) for you.
 
 | Prompt | Purpose |
 |---|---|
@@ -64,14 +74,13 @@ Before using public AI tools or sharing exports, follow [Privacy Mode](guides/pr
 | 11-immigration-search | Locate passenger manifests and naturalization records |
 | 12-dna-chromosome-analysis | Analyze per-chromosome ancestry data to map genetic segments |
 | 13-image-archive-deep-dive | Browse image-only archives, read entries, and save cropped evidence images |
-| 14-military-records-sweep | Add NARA AAD military service citations for US-resident ancestors |
-
-### Vault Template (`vault-template/`)
-
-19 files: a complete Obsidian vault starter kit with YAML frontmatter, plain markdown, readable anywhere.
-
-- **Core files**: Family tree, research log, open questions, data inventory, timeline, genetic profile, chromosome painting, witness network, unresolved persons, research strategy
-- **Templates**: Person, transcription, certificate, postcard, region, surname, hypothesis, draft letter
+| 14-military-records-sweep | Add service citations from the US National Archives for American ancestors |
+| 15-weakest-link-audit | Settle the uncertain step that the most ancestors depend on |
+| 16-same-name-separation | Decide whether one name is one person or two |
+| 17-blind-record-check | Let a fresh reader test your best records without knowing the answer |
+| 18-sibling-sweep | Break a dead end with the records of brothers and sisters |
+| 19-family-stories-intake | Turn a family conversation into clues that can be checked |
+| 20-life-story | Write two pages about one ancestor that the family will want to read, with a record behind every fact |
 
 ### Archive Guides (`archives/`)
 
@@ -85,38 +94,47 @@ Before using public AI tools or sharing exports, follow [Privacy Mode](guides/pr
 
 **Cross-national**: Jewish genealogy
 
-### Reference Guides (`reference/`)
+### Vault Template (`vault-template/`)
 
-12 methodology documents: confidence tiers, source hierarchy, vault file manifest, DNA interpretation guardrails, naming conventions (patronymics, farm names, przydomki), GEDCOM format guide, common pitfalls, glossary, AI capabilities assessment, GitHub triage lane, research techniques and tool pipelines, and the case for autoresearch in genealogy.
+20 files: a folder of plain markdown notes for your research. It works in Obsidian and in any text editor.
+
+- **Core files**: Family tree, research log, open questions, data inventory, timeline, genetic profile, chromosome painting, witness network, unresolved persons, research strategy, lookup queue
+- **Templates**: Person, transcription, certificate, postcard, region, surname, hypothesis, draft letter
 
 ### Workflows (`workflows/`)
 
-10 step-by-step guides: getting started, OCR pipeline, image archive navigation, new ancestor intake, document triage, oral history protocol, discrepancy resolution, phase planning, source citation trace, onomastic origins.
+11 step-by-step guides: getting started, OCR pipeline, image archive navigation, new ancestor intake, document triage, oral history protocol, discrepancy resolution, phase planning, source citation trace, onomastic origins, and [research waves](workflows/research-waves.md) for several AI helpers at once.
+
+### Reference Guides (`reference/`)
+
+14 methodology documents: [lessons from the field](reference/lessons-from-the-field.md), [archive manners](reference/archive-manners.md), confidence tiers, source hierarchy, vault file manifest, DNA interpretation guardrails, naming conventions (patronymics, farm names, przydomki), GEDCOM format guide, common pitfalls, glossary, AI capabilities assessment, GitHub triage lane, research techniques and tool pipelines, and the case for autoresearch in genealogy.
 
 ### Examples (`examples/`)
 
-5 anonymized worked examples showing autoresearch in action: tree expansion session, cross-reference audit, DNA-to-genealogy mapping, name resolution, colonial deep dive.
+5 anonymized worked examples: tree expansion session, cross-reference audit, DNA-to-genealogy mapping, name resolution, colonial deep dive.
 
-## Philosophy
+## Where This Comes From
 
-**Structured autonomous research with mechanical verification, not AI guessing.**
+These methods come from real research on one family. In December 2026 that tree grew from 64 direct ancestors to more than 400 in three days, with several AI helpers working at once. The check that came afterwards was worth more than the growth. [Lessons From The Field](reference/lessons-from-the-field.md) says what went wrong, what worked and what changed here because of it.
 
-Genealogy is different from most AI tasks. There is no compiler. Sources disagree with each other. Confidence is probabilistic, not binary. A name that appears as "Sakkarias" in one record and "Zacharias" in another might both be correct. A date listed as 1820 in one source and 1925 in another is almost certainly wrong somewhere.
+The method follows Andrej Karpathy's autoresearch idea: a loop with a goal, in which the AI changes something, checks it, keeps or discards it, and repeats. Genealogy has no compiler, so the checks are other records, a fresh reader, and the tools above.
 
-The autoresearch approach adapts to this by:
+- **Clues are not proof.** Online trees, hints and family stories tell you where to look.
+- **Say how sure you are.** Every step is `strong_signal`, `moderate_signal`, `speculative` or `unsourced`.
+- **Write down what you did not find.** It saves the next search.
+- **Protect the living.** They stay out of searches and out of what you share.
+- **You decide.** The AI does not sign in, pay, send or publish for you.
 
-- **Defining measurable metrics** (count of sourced claims, count of resolved questions, count of remaining discrepancies)
-- **Requiring verification after every iteration** (cross-reference audit, not just accumulation)
-- **Logging negative results** (what you searched for and did not find is as important as what you found)
-- **Maintaining confidence tiers** (Strong Signal / Moderate Signal / Speculative) rather than treating all claims as equal
-- **Protecting living-person privacy** (autonomous prompts skip living people and redact exact private details)
+## Thanks
 
-This is inspired by Andrej Karpathy's autoresearch concept: autonomous goal-directed loops where the AI modifies, verifies, keeps or discards, and repeats. Applied to genealogy, the "compiler" is replaced by cross-referencing independent sources.
+- [Dominic Delmolino](https://github.com/ddelmoli) wrote the military sweep, the citation tracing and name origin workflows, the research techniques, and better versions of several prompts. [His fork](https://github.com/ddelmoli/autoresearch-genealogy) goes much further and is the place to go for large trees.
+- [Omar Sarhan](https://github.com/OmarSarhan) corrected the UK and Ireland guides and made the prompt checks more reliable.
+- [Steve Ruiz](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914) shared a genealogy skill that the December research used. It is separate from this toolkit and worth reading.
+
+## Contributing
+
+Contributions are welcome: prompts, workflows, and archive guides that worked for you. Use invented names in every example, and never real family data. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 MIT. See `LICENSE`.
-
-## Contributing
-
-Contributions welcome. If you have prompts, workflows, or archive guides that worked for your research, open a PR. Please ensure all examples use placeholder names (no real family data).

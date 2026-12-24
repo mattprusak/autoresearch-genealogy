@@ -75,6 +75,8 @@ Do not worry about completeness. Gaps are what the research will fill.
 
 ## Step 3: Scan Your Documents
 
+Look at home before you look on the internet. The answer to an expensive search is often in a drawer or in an old folder on your own computer: a baby book, a passport, a diploma, a military discharge, the back of a photograph, a funeral card. Read the original again even if somebody in the family has already typed it up. Typed notes contain copying mistakes.
+
 If you have physical documents (old photos, certificates, letters, postcards, military papers), scan or photograph them.
 
 **Recommended setup:**
@@ -109,13 +111,19 @@ Do not run source-backed tree expansion until living people are protected and th
 
 ## Step 5: Run A Verification Prompt
 
-1. Open Claude Code in your genealogy vault directory, or use another AI tool that can read your files.
-2. Type `/autoresearch` if your tool supports it, or paste the prompt contents directly.
-3. Paste [05 Source Citation Audit](../prompts/05-source-citation-audit.md) or [02 Cross-Reference Audit](../prompts/02-cross-reference-audit.md).
-2. Replace placeholders
-3. Let it run
+1. Open the toolkit folder in Claude Code, or in another AI tool that can read your files. See [How To Run This](../guides/how-to-run.md).
+2. Say what you want and where your vault is, for example: "Check the sources of my family tree in the Genealogy folder." Claude picks the right prompt by itself.
+3. In another tool, ask it to read and follow [05 Source Citation Audit](../prompts/05-source-citation-audit.md) or [02 Cross-Reference Audit](../prompts/02-cross-reference-audit.md), and to fill in the `[PLACEHOLDERS]` from your files.
 
 This gives you a source map and discrepancy list before the AI tries to add new ancestors.
+
+If you have a GEDCOM file or person files, also run the check. It needs no AI:
+
+```
+python3 scripts/family_tree.py check my-tree.ged
+```
+
+It shows how much of the tree is proved and which step to work on first.
 
 ## Step 6: Review Before Expansion
 
@@ -130,6 +138,8 @@ Use [Tree Expansion Review Card](../review-cards/01-tree-expansion.md) before ac
 
 ## What to Do Next
 
+- **Want to make the tree more certain?** Run [15 Weakest Link Audit](../prompts/15-weakest-link-audit.md)
+- **Seeing the family soon?** Use the [Family Gathering Pack](../guides/bundles/family-gathering-pack.md)
 - **Want to find burial records?** Run [03 Find a Grave Sweep](../prompts/03-findagrave-sweep.md)
 - **Want to export your tree?** Run [04 GEDCOM Completeness](../prompts/04-gedcom-completeness.md)
 - **Have scanned documents to process?** See [OCR Pipeline](ocr-pipeline.md)

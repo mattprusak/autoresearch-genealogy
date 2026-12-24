@@ -4,6 +4,19 @@ A framework for classifying genealogical claims by the strength of their evidenc
 
 For a beginner-friendly translation, see [Source Grades In Plain Language](../guides/plain-language/source-grades.md).
 
+## Grade The Step, Not Only The Person
+
+An ancestor can be very well documented and still not be yours. What connects you is the step from each child to each parent, so give every step its own tier. Use the `Parent Links` table in `templates/person.md`.
+
+| Tier for a step | What it means |
+|---|---|
+| `strong_signal` | A record made close to the event names this parent for this child, or several independent records together leave no other candidate |
+| `moderate_signal` | The records fit and nothing speaks against it, but none of them names the parent |
+| `speculative` | A clue: an online tree, a family story, a name, a place or DNA alone |
+| `unsourced` | Nobody wrote down why |
+
+A line is only as strong as its weakest step. If one step is `speculative`, everybody behind it is `speculative` for you, whatever records they have. `python3 scripts/family_tree.py check TREE` does this calculation and shows which step to work on first.
+
 ## The Three Tiers
 
 ### Strong Signal

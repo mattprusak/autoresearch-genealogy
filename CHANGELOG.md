@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-24
+
+The Christmas update: know which ancestors you can trust, and ask your family while you are together.
+
+### Added
+- `scripts/family_tree.py` with three offline tools for GEDCOM files and vaults. `check` shows where the proof stops and which step to fix first. `questions` makes questions for relatives. `page` makes a family page without living people.
+- `family-history` skill, so that you can say what you want in normal words. Also available as a Claude Code plugin.
+- `guides/how-to-run.md` and a Russian start page, `START_HERE.ru.md`.
+- Family Gathering Pack with a 15 minute version.
+- Prompts and review cards `15-weakest-link-audit`, `16-same-name-separation`, `17-blind-record-check`, `18-sibling-sweep`, `19-family-stories-intake` and `20-life-story`.
+- Workflow `research-waves` for several AI helpers at once, and `reference/lessons-from-the-field.md`.
+- `reference/archive-manners.md` with the rules that archives set for AI tools, and `Lookup_Queue.md` for everything a person has to open, visit or pay for.
+- `Parent Links` table in the person template: a tier for each step instead of one for the whole person.
+- `fixtures/example-family.ged`, an invented family, and tests for the tools.
+- From Dominic Delmolino: prompt `14-military-records-sweep`, workflows `source-citation-trace` and `onomastic-origins`, `reference/research-techniques.md`, New York City vital records, optional identity fields in the person template, a validation step for OCR, and better versions of prompts 01 and 11.
+- From Omar Sarhan: corrected UK and Ireland archive guides, more reliable prompt checks, and a manifest for sharded trees.
+
+### Changed
+- New README and shorter first steps.
+- The pages no longer tell you to type `/autoresearch`, which is not a built in command.
+- The Find a Grave prompt and the guides for Norway, Sweden and Poland follow what those sites ask of AI tools. The US census guide covers the free 1950 census site.
+- The letter template asks for the price first and names what was already checked.
+- Automatic validation also runs the tests for the tools.
+
 ## 2026-06-18
 
 Image-only archive support.

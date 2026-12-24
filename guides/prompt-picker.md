@@ -72,6 +72,14 @@ Next action: use `guides/bundles/document-pack.md`.
 
 Next action: use `guides/bundles/verification-pack.md`.
 
+### I want to know how much of my tree is proved
+
+Next action: run `python3 scripts/family_tree.py check my-tree.ged`, then use `prompts/15-weakest-link-audit.md` on the first step in its list.
+
+### I will see my family soon
+
+Next action: use `guides/bundles/family-gathering-pack.md`.
+
 ### I want to understand DNA results
 
 Next action: use `guides/bundles/dna-pack.md`.
@@ -99,6 +107,13 @@ Next action: use `guides/bundles/advanced-pack.md`.
 | [11 Immigration Search](../prompts/11-immigration-search.md) | You need passenger lists, border crossings, naturalization records, or origin clues | [review card](../review-cards/11-immigration-search.md) |
 | [12 DNA Chromosome Analysis](../prompts/12-dna-chromosome-analysis.md) | You have segment data and want leads that stay separate from documentary proof | [review card](../review-cards/12-dna-chromosome-analysis.md) |
 | [13 Image Archive Deep Dive](../prompts/13-image-archive-deep-dive.md) | The records you need are scanned page images with no searchable index, so you must browse, read, and crop the entry yourself | [review card](../review-cards/13-image-archive-deep-dive.md) |
+| [14 Military Records Sweep](../prompts/14-military-records-sweep.md) | You have American ancestors who may have served, and want service records from the National Archives databases | [review card](../review-cards/14-military-records-sweep.md) |
+| [15 Weakest Link Audit](../prompts/15-weakest-link-audit.md) | You want to settle the uncertain parent step that the most ancestors depend on | [review card](../review-cards/15-weakest-link-audit.md) |
+| [16 Same Name Separation](../prompts/16-same-name-separation.md) | One name in one place may be two people | [review card](../review-cards/16-same-name-separation.md) |
+| [17 Blind Record Check](../prompts/17-blind-record-check.md) | You want a fresh reader to test the steps you are most sure of | [review card](../review-cards/17-blind-record-check.md) |
+| [18 Sibling Sweep](../prompts/18-sibling-sweep.md) | Your ancestor's own records do not name the parents | [review card](../review-cards/18-sibling-sweep.md) |
+| [19 Family Stories Intake](../prompts/19-family-stories-intake.md) | You have notes or a recording of a relative | [review card](../review-cards/19-family-stories-intake.md) |
+| [20 Life Story](../prompts/20-life-story.md) | You want to turn one ancestor's records into a story for the family | [review card](../review-cards/20-life-story.md) |
 
 ## Risky States
 

@@ -35,6 +35,15 @@ tags: [genealogy, surname, person]
 | Spouse | [[Spouse_Name]] (m. [date], [place]) | [source] |
 | Children | [[Child_1]], [[Child_2]] | [source] |
 
+## Parent Links
+
+[One row for each parent. Grade the step, not the person: how sure is it that this child belongs to this parent?]
+
+| Parent | Role | Tier | Record that names the parent | What would settle it |
+|---|---|---|---|---|
+| [[Father_Name]] | father | [strong_signal / moderate_signal / speculative / unsourced] | [[record_note]] | [the record to look for next, or none needed] |
+| [[Mother_Name]] | mother | [strong_signal / moderate_signal / speculative / unsourced] | [[record_note]] | [the record to look for next, or none needed] |
+
 ## Biography
 
 [Narrative biography drawn from sources. Cite inline.]
