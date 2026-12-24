@@ -41,6 +41,8 @@ class DateTests(unittest.TestCase):
             # The spellings that Ancestry, MyHeritage and older programs write.
             ("Abt. 1850", "1848-01-01", "1852-12-31", "about 1850"),
             ("about 1850", "1848-01-01", "1852-12-31", "about 1850"),
+            ("approx. 1850", "1848-01-01", "1852-12-31", "about 1850"),
+            ("Around May 1850", "1848-05-01", "1852-05-31", "about May 1850"),
             ("1850?", "1848-01-01", "1852-12-31", "about 1850"),
             ("Bef. 3 May 1901", None, "1901-05-02", "before 3 May 1901"),
             ("Aft. 1890", "1891-01-01", None, "after 1890"),
@@ -249,6 +251,19 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual({link.parent: link.tier for link in tree.people["K"].parents},
                          {"S": "unsourced", "M": "strong_signal"})
 
+    def test_which_record_speaks_for_which_parent(self):
+        ged = ("0 @K@ INDI\n1 NAME Kit /Example/\n1 DEAT Y\n1 {}\n2 FAMC @F@\n2 SOUR Entry\n3 QUAY 3\n"
+               "0 @M@ INDI\n1 NAME Mary /Example/\n0 @S@ INDI\n1 NAME Bob /Example/\n"
+               "0 @F@ FAM\n1 HUSB @S@\n1 WIFE @M@\n1 CHIL @K@\n{}")
+        for tag, father, mother, tiers in (
+                ("BIRT", "Step", "", (3, 0)), ("BIRT", "Step", "Natural", (3, 0)), ("BIRT", "Foster", "Foster", (3, 3)),
+                ("BIRT", "Adopted", "Natural", (3, 0)), ("BIRT", "Adopted", "Adopted", (0, 0)), ("BIRT", "", "", (0, 0)),
+                ("CHR", "Adopted", "Natural", (0, 0))):
+            with self.subTest(tag=tag, father=father, mother=mother):
+                kinds = "".join(f"2 {name} {kind}\n" for name, kind in (("_FREL", father), ("_MREL", mother)) if kind)
+                tiers_now = {link.parent: link.tier for link in self.read(ged.format(tag, kinds)).people["K"].parents}
+                self.assertEqual(tiers_now, {"S": model.TIERS[tiers[0]], "M": model.TIERS[tiers[1]]})
+
     def test_each_parent_has_a_relationship_in_family_tree_maker_files(self):
         tree = self.read("0 @K@ INDI\n1 NAME Kit /Example/\n1 DEAT Y\n0 @M@ INDI\n1 NAME Mary /Example/\n1 SEX F\n"
                          "0 @S@ INDI\n1 NAME Bob /Example/\n1 SEX M\n0 @F@ FAM\n1 HUSB @S@\n1 WIFE @M@\n"
@@ -385,6 +400,7 @@ class ReaderTests(unittest.TestCase):
         for died, living in (("living", True), ("no", True), ("not yet", True), ("ask Aunt Jo", True), ("0", True),
                              ("not deceased", True), ("not known to be dead", True),
                              ('"No, checked in 2024"', True), ("asked in 2024", True), ("in 2021, in Boston", False),
+                             ("approx. 2020", False), ("probably 2020", False), ("around 2020", False),
                              ("yes", False), ("1990", False), ("in childhood", False)):
             with self.subTest(died=died):
                 self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")

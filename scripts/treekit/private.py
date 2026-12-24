@@ -31,17 +31,25 @@ _HOME = r"(?:home|house|place|flat|apartment|room|residence|address)"
 # Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
 _REMARK = re.compile(rf"\b(?:living|alive|cell|phone|call|email|informant|by|{_KIN})s?\b", re.I)
-# "Kay Example, grandmother of Robin" keeps the name and loses the remark.
+# "Kay Example, grandmother of Robin" keeps the name and loses the remark. Mi-son is a name.
 _TAIL = re.compile(
-    rf"(?<=\w)\W+(?:(?:the )?(?:{_KIN})s? (?:of|to)\b|(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
+    rf"(?<=\w)\W+(?:the )?(?:{_KIN})s? (?:of|to)\b.*"
+    rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
 # A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
 _VISIT = re.compile(
     rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
     rf"|\b(?:paid|bought|purchased|given|owned) (?:for )?by\b|\bcare of\b"
-    rf"|\b{_HOME} of (?!peace|the |refuge|correction|mercy|good|god|detention)"
+    rf"|(?:(?-i:\b{_HOME})|(?:^|,|\b(?:at|in|the)\b)\W*{_HOME}) of "
+    r"(?!peace|the |refuge|correction|mercy|good|god|detention)"
     rf"|['\u2019]s? (?:[\w.]+ )?{_HOME}\b|\b(?:my|his|her|their) {_HOME}\b"
     rf"|(?-i:\b(?:my|our|his|her|their|cell|phone|call|email|(?:{_KIN})s?)\b)"
     rf"|^(?:son|daughter|niece|nephew|cousin|wife|husband|widow|aunt|uncle)\b", re.I)
+# St. Joseph's Nursing Home and the Children's Home are not somebody's home.
+_INSTITUTION = re.compile(
+    r"\b(?:(?:st|ste|saint)\b\.? (?:[\w-]+ )?[\w-]+['\u2019]s?(?: [\w-]+)?"
+    r"|(?-i:Children|Girls?|Boys?|Wom[ae]n|M[ae]n|Ladies|Orphans?|Soldiers?|Sailors?|Seam[ae]n|Veterans?|Masons?)['\u2019]s?(?: [\w-]+)?"
+    r"|(?P<owner>[\w-]+)['\u2019]s? (?:nursing|care|rest|retirement|convalescent|funeral|memorial|boarding|meeting))"
+    r" (?:home|house|residence)\b(?: of\b)?", re.I)
 _TITLES = {"mr", "mrs", "ms", "miss", "dr", "rev", "sir", "living", "private"}
 # Nicknames that are also ordinary words in the title of a record.
 _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
@@ -122,10 +130,16 @@ class Living:
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
         text = " ".join((text or "").split())
-        owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", text)}
+        owners = {normalize(word) for saint, word in
+                  re.findall(r"(\b(?:st|ste|saint)\b\.? )?(\w+)['\u2019]s\b", text, re.I) if not saint}
         parts = [part.strip() for part in text.split(",")]
+
+        def institution(found):
+            owner = normalize(found["owner"] or "")
+            return found[0] if owner in self._surnames or re.fullmatch(rf"(?:{_KIN})s?", owner) else " "
+
         # Each part alone, because St. Mary's in King County is not Mary King.
-        if (len(text) > 150 or _VISIT.search(text) or owners & self._single
+        if (len(text) > 150 or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
                 or any(self.named_in(part, names_only=True) for part in parts)):
             return ""
         return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))

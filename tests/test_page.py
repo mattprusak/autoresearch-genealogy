@@ -168,6 +168,37 @@ class PageTests(unittest.TestCase):
                        "Ivy's apartment, Reno", "My house, Reno", "Plot paid for by Ivy"):
             self.assertEqual(private.place(remark), "", remark)
 
+    def test_a_name_or_an_institution_with_a_family_word_in_it_stays(self):
+        private = page.Living(self.gedcom("0 @A@ INDI\n1 NAME Robin /Example/\n1 BIRT\n2 DATE 1990\n"))
+        for name, shown in (("Mi-son Park", "Mi-son Park"), ("Kay Example - mother", "Kay Example"), ("Kay Example- mother", "Kay Example"),
+                            ("Kay Example-mother of Robin", "Kay Example")):
+            self.assertEqual(private.name(model.Person("X", name, name.split()[1])), shown)
+        for place in ("St. Joseph's Nursing Home, Dublin", "St Mary's Home, Leeds", "Soldiers' Home, Dayton, Ohio",
+                      "Children's Home of Riga", "Masonic Home of Kentucky", "Smith's Funeral Home, Austin"):
+            self.assertEqual(private.place(place), place)
+        for place in ("Robin's Nursing Home, Riga", "Mother's Care Home, Riga", "Kay's home, Riga", "Kay's Residence, Riga",
+                      "home of Kay, Riga", "Home of Kay, Riga", "Riga, at the Home of Kay", "nursing home of Kay, Riga"):
+            self.assertEqual(private.place(place), "", place)
+        private = page.Living(self.gedcom("0 @A@ INDI\n1 NAME Mary\n1 BIRT\n2 DATE 1990\n"))
+        self.assertEqual(private.place("St. Mary's Church, Riga"), "St. Mary's Church, Riga")
+        self.assertEqual(private.place("Mary's farm, Riga"), "")
+
+    def test_a_family_event_belongs_to_the_people_of_that_family(self):
+        ged = ("0 @A@ INDI\n1 NAME Lee /Example/\n1 DEAT Y\n0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n"
+               "0 @D@ INDI\n1 NAME Al /Example/\n1 DEAT Y\n0 @H@ INDI\n1 NAME Bo /Example/\n"
+               "0 @C@ INDI\n1 NAME Robin /Example/\n1 BIRT\n2 DATE 1990\n"
+               "0 @F@ FAM\n1 HUSB @D@\n1 WIFE @M@\n1 CHIL @A@\n1 MARR\n2 DATE 1938\n1 CENS\n2 DATE 1940\n2 SOUR Census\n"
+               "0 @G@ FAM\n1 HUSB @H@\n1 WIFE @M@\n1 CHIL @C@\n1 MARR\n2 DATE 1989\n1 CENS\n2 DATE 1991\n")
+        people = data_in(page.render(self.gedcom(ged)))["people"].values()
+        for name in ("Al Example", "Kay Example"):
+            card = next(card for card in people if card["name"] == name)
+            self.assertEqual([event["when"] for event in card["events"]], ["1938", "1940"], name)
+            self.assertEqual(card["cited"], 1)
+        # Words that --details would not show either are not counted.
+        both = self.gedcom("0 @C@ INDI\n1 NAME Robin /Example/\n0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n"
+                           "0 @F@ FAM\n1 WIFE @M@\n1 CHIL @C@\n1 CENS\n2 DATE 1991\n2 SOUR Census\n")
+        self.assertEqual(page.details_left_out(both), 0)
+
     def test_a_family_census_belongs_to_the_living_children_too(self):
         census = "1 CENS\n2 DATE 1 APR 2020\n2 PLAC Blueglen\n2 SOUR Census\n1 HUSB @H@\n1 MARR\n2 DATE 1990\n"
         tree = self.two_dead("1 NAME Sona /Rain/\n1 DEAT Y\n0 @H@ INDI\n1 NAME Jan /Lune/\n1 DEAT Y\n", family=census)

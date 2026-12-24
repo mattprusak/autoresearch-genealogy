@@ -59,12 +59,6 @@ PLAIN_EVENTS = {
     "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
     "immigration", "emigration", "naturalization", "census", "military",
 }
-# These belong to both partners, so they stay off the page while one may be living.
-# Anything else a file records for a family, such as a census, belongs to the children too.
-SHARED_EVENTS = {
-    "marriage", "divorce", "engagement", "marriage banns", "marriage contract",
-    "marriage licence", "marriage settlement", "annulment", "divorce filing",
-}
 
 
 def _in_order(event: model.Event):
@@ -82,9 +76,13 @@ def _own_events(tree: model.Tree, person: model.Person) -> list[model.Event]:
     """Leave out what this person shares with somebody who may be living."""
     partner = _any_living(tree, person.spouses)
     parent = _any_living(tree, (link.parent for link in person.parents))
-    household = partner or _any_living(tree, person.children)
-    return [event for event in person.events if not (
-        parent if event.kind == "adoption" else partner if event.kind in SHARED_EVENTS else household and event.shared)]
+
+    def shared(event):
+        if event.people:
+            return _any_living(tree, event.people)
+        return parent if event.kind == "adoption" else partner and event.kind in model.COUPLE_EVENTS
+
+    return [event for event in person.events if not shared(event)]
 
 
 def _events(tree: model.Tree, person: model.Person, private: Living, details: bool) -> list[dict]:
@@ -116,7 +114,7 @@ def details_left_out(tree: model.Tree) -> int:
     """How many people on the page have words in the file that only ``details=True`` shows."""
     return sum(1 for pid in check.trace(tree) if not (person := tree.people[pid]).living
                and (person.notes or person.sources
-                    or any(event.note or event.detail or event.sources for event in person.events)))
+                    or any(event.note or event.detail or event.sources for event in _own_events(tree, person))))
 
 
 def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False) -> dict:

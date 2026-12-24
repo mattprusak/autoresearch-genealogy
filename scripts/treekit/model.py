@@ -5,8 +5,9 @@ and disproven steps are reported and left out. Otherwise use the best
 citation on the child's birth, baptism, FAMC or the family itself. QUAY 3
 is strong, 2 or ungraded is moderate, 0 or 1 is speculative. A citation on
 the family is moderate at best, because it may be a marriage entry that names
-no children. A birth record says nothing about adoptive, foster or step parents,
-unless the file ties it to that family. An online tree or GEDCOM alone is
+no children. A birth record says nothing about foster or step parents. It counts
+for adoptive parents only if the file ties it to that family, and never beside
+a birth parent there. An online tree or GEDCOM alone is
 speculative at best. No citation means unsourced.
 A vault's Parent Links table grades individual steps. Parents missing from
 the table use the source on their own row, never a grade for the person.
@@ -47,7 +48,7 @@ class Event:
     sources: list[str] = field(default_factory=list)
     note: str | None = None
     detail: str | None = None
-    shared: bool = False
+    people: list[str] = field(default_factory=list)  # Who shares it, if a family record holds it.
 
 
 @dataclass
@@ -414,6 +415,11 @@ _EVENT_TAGS = {
     "MARL": "marriage licence", "MARS": "marriage settlement", "ANUL": "annulment",
     "DIVF": "divorce filing", "PROP": "property record", "FACT": "recorded fact",
 }
+# These belong to both partners. Anything else a family record holds, such as a census, belongs to the children too.
+COUPLE_EVENTS = {
+    "marriage", "divorce", "engagement", "marriage banns", "marriage contract",
+    "marriage licence", "marriage settlement", "annulment", "divorce filing",
+}
 _ENDINGS = {tag: _EVENT_TAGS[tag] for tag in ("DEAT", "BURI", "CREM")}
 _CONTACT_TAGS = {"ADDR": "address", "ADR1": "address", "ADR2": "address", "ADR3": "address",
                  "PHON": "phone", "PHONE": "phone", "EMAIL": "email", "EMAI": "email"}
@@ -441,11 +447,12 @@ _ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\
 # "Not deceased", "Deceased: No", "no, asked in 2024" and "dead?" are no evidence of a death.
 _DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether|may|might)\s+(?:(?:known to be|yet|been|be|he|she|they|is|are|was|has|"
                     r"have|actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
-                    r"|(?:^|\b(?:dead|deceased|died|death|buried)\b|[:=?/])\W*(?:no|n|never|false|not yet)\W*(?:$|[,;.()])"
-                    r"|^\D*[^\W\d_]\D*\?\W*$", re.I)
+                    r"|(?:(?:^|\b(?:dead|deceased|died|death|buried)\b)\W*|[:=?/][^\w:=?/]*)(?:no|n|never|false|not yet)\W*(?:$|[,;.()])"
+                    r"|^(?=\D*[^\W\d_])\D*\?[^\w?]*$", re.I)
 _DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true)\b", re.I)
 # A text that begins with a date, although no program would write it that way.
-_WHEN = re.compile(r"\W*(?:(?:in|on|about|around|early|mid|late|spring|summer|autumn|fall|winter|before|after|between|circa|ca|c)\W+)*"
+_WHEN = re.compile(r"\W*(?:(?:in|on|about|around|approx|approximately|probably|possibly|early|mid|late|spring|summer|"
+                   r"autumn|fall|winter|before|after|between|circa|ca|c)\W+)*"
                    r"(?:0?[1-9]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W+\d)", re.I)
 _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
                     r"|(?:no|not|never)\b.*", re.I)
@@ -487,7 +494,7 @@ def _events(record, titles, notes):
             detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
         note = "\n".join(filter(None, (_resolve(n.value, notes) for n in item.all("NOTE"))))
         yield Event(_EVENT_TAGS[item.tag], parse_date(item.text("DATE")), item.text("PLAC") or None,
-                    _sources(item, titles), note or None, detail or None, record.tag == "FAM")
+                    _sources(item, titles), note or None, detail or None)
 
 
 _ALSO_CALLED = ("NICK", "_AKA", "_AKAN")
@@ -641,6 +648,8 @@ def _gedcom(path: Path, tree: Tree):
         known = [pid for pid in parents if pid in tree.people]
         missing += len(parents) - len(known)
         shared = list(_events(family, titles, notes))
+        for event in shared:
+            event.people = known + [cid for cid in children if cid in tree.people and event.kind not in COUPLE_EVENTS]
         contacts = _contacts(family)
         for index, pid in enumerate(known):
             p = tree.people[pid]
@@ -679,12 +688,12 @@ def _gedcom(path: Path, tree: Tree):
                 role = {"F": "mother", "M": "father"}.get((tree.people[pid].sex or "").upper()[:1], role)
                 links.append(ParentLink(cid, pid, role, kind))
             for link in links:
-                # A new birth certificate can name two adoptive parents, but not a mother and her new husband.
-                evidence = [ref]
-                if link.kind in ("birth", "unknown"):
-                    evidence = [*tied, *births, ref]
-                elif not any(other.kind == "birth" for other in links):
-                    evidence = [*tied, ref]
+                evidence = [*tied, *births, ref]
+                if link.kind not in ("birth", "unknown"):
+                    # A new birth certificate can name two adoptive parents, but not a mother and her new husband.
+                    # A christening in that family can name anybody.
+                    renewed = link.kind == "adopted" and not any(other.kind == "birth" for other in links)
+                    evidence = [*(r for r in tied if renewed or r.tag != "BIRT"), ref]
                 _grade(link, evidence, family, status, titles)
                 if link.tier == TIERS[3] and tree.people[cid].sources:
                     link.reason = ELSEWHERE

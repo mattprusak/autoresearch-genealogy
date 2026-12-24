@@ -50,8 +50,9 @@ _MONTH = {name.upper(): i for i, name in enumerate(_MONTHS, 1)}
 _MONTH.update({name.upper(): i for i, name in enumerate(calendar.month_name) if i}, SEPT=9)
 _LABELS = {"ABT": "about", "EST": "estimated", "CAL": "calculated", "INT": "interpreted as",
            "BEF": "before", "AFT": "after", "FROM": "from", "TO": "to"}
-_WORDS = {"ABOUT": "ABT", "CIRCA": "ABT", "CA": "ABT", "C": "ABT", "ESTIMATED": "EST", "CALC": "CAL",
-          "CALCULATED": "CAL", "BEFORE": "BEF", "AFTER": "AFT", "BETWEEN": "BET", "BTW": "BET"}
+_WORDS = {"ABOUT": "ABT", "APPROX": "ABT", "APPROXIMATELY": "ABT", "AROUND": "ABT",
+          "CIRCA": "ABT", "CA": "ABT", "C": "ABT", "ESTIMATED": "EST", "CALC": "CAL", "CALCULATED": "CAL",
+          "BEFORE": "BEF", "AFTER": "AFT", "BETWEEN": "BET", "BTW": "BET"}
 
 
 def _year_shift(day: date, years: int) -> date:
