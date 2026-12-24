@@ -135,6 +135,48 @@ class PageTests(unittest.TestCase):
                 self.assertNotIn(secret, html)
         self.assertNotIn("example.test", " ".join(questions.questions(tree, 50)))
 
+    def two_dead(self, first, second="1 NAME Ren /Glim/\n1 DEAT Y\n", child="Livia /Moss/", family=""):
+        """A living child, a parent and a grandparent who have died."""
+        return self.gedcom(f"0 @A@ INDI\n1 NAME {child}\n0 @B@ INDI\n{second}0 @C@ INDI\n{first}"
+                           f"0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n{family}0 @G@ FAM\n1 WIFE @C@\n1 CHIL @B@\n")
+
+    def test_a_remark_behind_a_name_goes_and_the_name_stays(self):
+        for written, shown in (
+                ("Sona /Rain/ grandmother of Livia Moss", "Sona Rain"), ("Sona /Rain/, Mother of Livia Moss", "Sona Rain"),
+                ("Sona Rain and Livia Moss", "Sona Rain"), ("Sona /Rain/ & Livia", "Sona Rain"),
+                ("Sona /Rain/, Livia Moss", "Name unknown"), ("Mother of Livia /Moss/", "Name unknown"),
+                ("Mother of Ren /Glim/", "Mother of Ren Glim"), ("Livia /Moss/ Sr.", "Livia Moss Sr."), ("Livia Moss Sr.", "Livia Moss Sr."),
+                ("Julia /Child/", "Julia Child"), ("Mary (Jones) /Smith/", "Mary (Jones) Smith"), ("Ann /With/", "Ann With"),
+                ("Li\u00e8vre /d\u2019Aub\u00e9/", "Li\u00e8vre d\u2019Aub\u00e9"), ("Mary of /Modena/", "Mary of Modena"),
+                ("\u0417\u043b\u0430\u0442\u0430 /\u0412\u0435\u0440\u0435\u0441\u043a/", "\u0417\u043b\u0430\u0442\u0430 \u0412\u0435\u0440\u0435\u0441\u043a")):
+            with self.subTest(written=written):
+                tree = self.two_dead(f"1 NAME {written}\n1 DEAT Y\n")
+                html = page.render(tree)
+                self.assertEqual(data_in(html)["people"]["p2"]["name"], shown)
+                if "Livia" not in shown:
+                    self.assertNotIn("Livia", html)
+
+    def test_ordinary_places_stay_and_remarks_go(self):
+        private = page.Living(self.two_dead("1 NAME Mary /King/\n", child="Zorali"))
+        for place in ("St. Mary's Hospital, King County, Washington", "Assisted Living Center, Harbor Town",
+                      "Sons of Jacob Cemetery, Chicago, Illinois", "Our Lady of Sorrows, Boston", "Home of Peace Cemetery, Colma",
+                      "Children's Hospital, Denver", "Sister Bay, Wisconsin", "\u00c5lesund, M\u00f8re og Romsdal, Norge", "Rose Hill",
+                      "King's Lynn, Norfolk", "Father Point, Quebec", "\u041a\u0438\u0435\u0432", "Somerset House, London"):
+            self.assertEqual(private.place(place), place)
+        for remark in ("At Zorali's home, Moonridge", "At the home of Kira Vane", "Home of Kira Vane, Reno", "her daughter Ivy, Reno",
+                       "Daughter Ivy Vane, Reno", "c/o Ivy Vane, Reno", "with her niece, Reno", "Living in Reno", "Mary King, Reno",
+                       "Ivy's apartment, Reno", "My house, Reno", "Plot paid for by Ivy"):
+            self.assertEqual(private.place(remark), "", remark)
+
+    def test_a_family_census_belongs_to_the_living_children_too(self):
+        census = "1 CENS\n2 DATE 1 APR 2020\n2 PLAC Blueglen\n2 SOUR Census\n1 HUSB @H@\n1 MARR\n2 DATE 1990\n"
+        tree = self.two_dead("1 NAME Sona /Rain/\n1 DEAT Y\n0 @H@ INDI\n1 NAME Jan /Lune/\n1 DEAT Y\n", family=census)
+        for details in (False, True):
+            html = page.render(tree, details=details)
+            for secret in ("2020", "Blueglen", "Census"):
+                self.assertNotIn(secret, html)
+            self.assertIn("1990", html)
+
     def test_short_foreign_and_single_names_of_living_people(self):
         people = "".join(f"0 @L{n}@ INDI\n1 NAME {name}\n" for n, name in enumerate(
             ("Zorali", "T /Quill/", "Li /Li/", "\u0417\u043b\u0430\u0442\u0430 /\u0412\u0435\u0440\u0435\u0441\u043a/")))

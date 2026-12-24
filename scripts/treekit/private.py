@@ -25,15 +25,27 @@ CONTACT = re.compile(
     r"|(?<!\w)0\d{2,4} \d{3,4} \d{3,4}(?!\w)"
     r"|(?<!\w)\d{10,11}(?!\w)")
 _ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
-# Words that turn a place or a name into a remark about somebody.
-_REMARK = re.compile(
-    r"\b(?:living|alive|(?:grand|step)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
-    r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|cell|phone|call|email|"
-    r"informant|(?:paid|bought|purchased|given|told|owned) (?:for )?by|(?:home|house|flat|apartment|care) of|c/o)s?\b", re.I)
+_KIN = (r"(?:great[- ]?)*(?:grand|step|god)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
+        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa")
+_HOME = r"(?:home|house|place|flat|apartment|room|residence|address)"
+# Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
+_REMARK = re.compile(rf"\b(?:living|alive|cell|phone|call|email|informant|by|{_KIN})s?\b", re.I)
+# "Kay Example, grandmother of Robin" keeps the name and loses the remark.
+_TAIL = re.compile(
+    rf"(?<=\w)\W+(?:(?:the )?(?:{_KIN})s? (?:of|to)\b|(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
+# A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
+_VISIT = re.compile(
+    rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
+    rf"|\b(?:paid|bought|purchased|given|owned) (?:for )?by\b|\bcare of\b"
+    rf"|\b{_HOME} of (?!peace|the |refuge|correction|mercy|good|god|detention)"
+    rf"|['\u2019]s? (?:[\w.]+ )?{_HOME}\b|\b(?:my|his|her|their) {_HOME}\b"
+    rf"|(?-i:\b(?:my|our|his|her|their|cell|phone|call|email|(?:{_KIN})s?)\b)"
+    rf"|^(?:son|daughter|niece|nephew|cousin|wife|husband|widow|aunt|uncle)\b", re.I)
 _TITLES = {"mr", "mrs", "ms", "miss", "dr", "rev", "sir", "living", "private"}
 # Nicknames that are also ordinary words in the title of a record.
 _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
+_SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
 
 
 def _pairs(tree: Tree, person: Person):
@@ -62,25 +74,22 @@ class Living:
     """Knows the names of the living people in one tree."""
 
     def __init__(self, tree: Tree):
-        self._names = {}
         self._surnames = defaultdict(set)
         self._single = set()
-        for pid, person in tree.people.items():
-            self._names[pid], single = _pairs(tree, person)
+        for person in tree.people.values():
             if person.living:
+                pairs, single = _pairs(tree, person)
                 self._single |= single
-                for first, surname in self._names[pid]:
+                for first, surname in pairs:
                     self._surnames[first].add(surname)
 
-    def named_in(self, text: str | None, about: str = "", names_only: bool = False) -> bool:
+    def named_in(self, text: str | None, allowed=(), names_only: bool = False) -> bool:
         """Whether a text names a living person.
 
-        A father and a son often share a name. ``about`` is the person whose own
-        name this is, so that the father keeps his. ``names_only`` skips names of
-        one word, because Rose can also be a hill.
+        ``allowed`` holds pairs of names that may stand here. ``names_only`` skips
+        names of one word, because Rose can also be a hill.
         """
         words = normalize(text or "").split()
-        allowed = self._names.get(about, ())
         for i, word in enumerate(words):
             if word in self._single and not names_only:
                 return True
@@ -98,17 +107,28 @@ class Living:
             return " " if remark else found[0]
 
         words = _ASIDE.sub(aside, person.name).split()
-        text = " ".join(word for word in words if not re.search(r"[\d@]", word))
-        # "Mother of Robin" can stand where a name should be.
-        remark = normalize(text).split()[1:2] == ["of"]
-        return "" if self.named_in(text, person.id, names_only=not remark) else text.strip(" ,;:-")
+        text = _TAIL.sub("", " ".join(word for word in words if not re.search(r"[\d@]", word))).strip(" ,;:-")
+        words = normalize(text).split()
+        # A father and a son often share a name. The father keeps his.
+        last = [word for word in normalize(person.surname or "").split() + words if word not in _SUFFIXES]
+        surname = normalize(person.surname or "").split()[-1:] or last[-1:]
+        if surname and surname[0] in _SUFFIXES:
+            surname = last[-1:]
+        # "Mother of Robin" can stand where a name should be. That is not her own name.
+        remark = words[1:2] == ["of"]
+        own = {(word, surname[0]) for word in words} if surname and not remark else ()
+        return "" if self.named_in(text, own, names_only=not remark) else text
 
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
         text = " ".join((text or "").split())
-        if len(text) > 150 or _REMARK.search(text) or self.named_in(text, names_only=True):
+        owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", text)}
+        parts = [part.strip() for part in text.split(",")]
+        # Each part alone, because St. Mary's in King County is not Mary King.
+        if (len(text) > 150 or _VISIT.search(text) or owners & self._single
+                or any(self.named_in(part, names_only=True) for part in parts)):
             return ""
-        return ", ".join(part for part in map(str.strip, text.split(",")) if part and not re.search(r"[\d@]", part))
+        return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))
 
     def clean(self, text: str | None, instead: str = "") -> str:
         """Leave out a text that seems to name a living person, and any contact details."""

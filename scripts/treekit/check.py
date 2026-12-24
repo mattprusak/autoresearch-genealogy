@@ -105,7 +105,7 @@ class _Route:
     strength: str
     previous: _Route | None
     first_weak: ParentLink | None
-    documented: bool
+    documented: bool = False
 
     def path(self):
         route, ids = self, []
@@ -125,7 +125,7 @@ def _routes(tree):
     """
     best = {}
     serial = count()
-    start = _Route(tree.root, 1, TIERS[0], None, None, False)
+    start = _Route(tree.root, 1, TIERS[0], None, None)
     pending = [(0, 1, next(serial), start)]
     while pending:
         rank, generation, _, route = heappop(pending)
@@ -138,8 +138,14 @@ def _routes(tree):
             tier = TIERS.index(link.tier)
             strength = max(rank, tier)
             weak = route.first_weak or (link if tier > tree.passing else None)
-            following = _Route(link.parent, generation + 1, TIERS[strength], route, weak, not link.known)
+            following = _Route(link.parent, generation + 1, TIERS[strength], route, weak)
             heappush(pending, (strength, generation + 1, next(serial), following))
+    # A record on any good line counts, whichever family comes first in the file.
+    for route in best.values():
+        if route.first_weak is None:
+            for link in tree.people[route.person].parents:
+                if link.parent in best and not link.known and TIERS.index(link.tier) <= tree.passing:
+                    best[link.parent].documented = True
     return best
 
 

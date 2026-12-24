@@ -435,32 +435,45 @@ def _sources(record, titles):
     return [name for item in record.all("SOUR") if (name := _resolve(item.value, titles))]
 
 
-_ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
+_ALIVE = re.compile(r"\b(?:living|alive|still with us)\b", re.I)
 # People die in an assisted living center, so a place counts only if it says nothing else.
 _ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\W*", re.I)
-# "Not deceased", "unknown if dead" and "dead?" are no evidence of a death.
-_DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether)\s+(?:(?:known to be|yet|been|he|she|they|is|are|was|has|have|"
-                    r"actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
-                    r"|^\D*\?\W*$", re.I)
-_DEAD = re.compile(r"[1-9]|\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|true)\b", re.I)
+# "Not deceased", "Deceased: No", "no, asked in 2024" and "dead?" are no evidence of a death.
+_DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether|may|might)\s+(?:(?:known to be|yet|been|be|he|she|they|is|are|was|has|"
+                    r"have|actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
+                    r"|(?:^|\b(?:dead|deceased|died|death|buried)\b|[:=?/])\W*(?:no|n|never|false|not yet)\W*(?:$|[,;.()])"
+                    r"|^\D*[^\W\d_]\D*\?\W*$", re.I)
+_DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true)\b", re.I)
+# A text that begins with a date, although no program would write it that way.
+_WHEN = re.compile(r"\W*(?:(?:in|on|about|around|early|mid|late|spring|summer|autumn|fall|winter|before|after|between|circa|ca|c)\W+)*"
+                   r"(?:0?[1-9]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W+\d)", re.I)
 _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
                     r"|(?:no|not|never)\b.*", re.I)
 
 
-def _fate(words: str, place: str = "", backed: bool = False) -> str:
+def _fate(entries: list[str], place: str = "", backed: bool = False) -> str:
     """Read a death, burial or cremation entry. Some files write "Living" there, or nothing at all."""
-    if _DOUBT.search(words):
+    if any(_DOUBT.search(entry) for entry in entries):
         return ""
+    words = " ".join(entries)
     if _ALIVE.search(words) or _ALIVE_PLACE.fullmatch(place):
         return "" if re.search(r"[1-9]", words) else "living"
-    return "deceased" if backed or _DEAD.search(words) or not _BLANK.fullmatch(place) else ""
+    backed = backed or not _BLANK.fullmatch(place) or _DEAD.search(words) or any(map(_WHEN.match, entries))
+    return "deceased" if backed or _old_year(words) else ""
+
+
+def _old_year(words: str) -> bool:
+    """A year in other words counts as a death only if it is long ago, because "asked in 2024" is none."""
+    found = parse_date(words)
+    return bool(found and (found.earliest or found.latest)) or any(
+        int(year) < date.today().year - 30 for year in re.findall(r"\b1\d{3}\b|\b20\d\d\b", words))
 
 
 def _ending(item) -> str:
     value = item.value.strip()
-    backed = not _BLANK.fullmatch(value) or _DEAD.search(item.text("AGE"))
+    backed = not _BLANK.fullmatch(value) or re.search(r"[1-9]", item.text("AGE")) or _DEAD.search(item.text("AGE"))
     backed = backed or any(not _BLANK.fullmatch(item.text(tag)) for tag in ("SOUR", "CAUS"))
-    return _fate(f"{value} {item.text('DATE')}", item.text("PLAC"), bool(backed))
+    return _fate([value, item.text("DATE")], item.text("PLAC"), bool(backed))
 
 
 def _events(record, titles, notes):
@@ -649,6 +662,7 @@ def _gedcom(path: Path, tree: Tree):
                         births.append(r)
                     elif _id(r.text("FAMC")) == fid:
                         tied.append(r)
+            links = []
             for pid in known:
                 if status == "disproven":
                     tree.rejected.append((cid, pid))
@@ -663,8 +677,14 @@ def _gedcom(path: Path, tree: Tree):
                     kind = "adopted"
                 # HUSB and WIFE are only places in the record. Two mothers fill both.
                 role = {"F": "mother", "M": "father"}.get((tree.people[pid].sex or "").upper()[:1], role)
-                link = ParentLink(cid, pid, role, kind)
-                evidence = [*tied, *(births if kind in ("birth", "unknown") else []), ref]
+                links.append(ParentLink(cid, pid, role, kind))
+            for link in links:
+                # A new birth certificate can name two adoptive parents, but not a mother and her new husband.
+                evidence = [ref]
+                if link.kind in ("birth", "unknown"):
+                    evidence = [*tied, *births, ref]
+                elif not any(other.kind == "birth" for other in links):
+                    evidence = [*tied, ref]
                 _grade(link, evidence, family, status, titles)
                 if link.tier == TIERS[3] and tree.people[cid].sources:
                     link.reason = ELSEWHERE
@@ -761,7 +781,7 @@ def _vault_person(key, name, data, vital):
                                ("buried", "burial", "burial"), ("married", "marriage", "marriage_place")):
         when, where = parse_date(fact(label)), fact(place)
         if kind in _ENDINGS.values():
-            fate = _fate(fact(label), where)
+            fate = _fate([fact(label)], where)
             if fate == "living" and person.life_status == "unknown":
                 person.life_status = fate
             if fate != "deceased":

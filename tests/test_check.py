@@ -260,6 +260,20 @@ class KnownStepTests(unittest.TestCase):
         report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Birth certificate\n3 QUAY 3\n"))
         self.assertEqual((report.proved, report.known, report.known_steps), (1, 1, 1))
 
+    def test_the_order_of_families_does_not_change_the_count(self):
+        people = ("0 @K@ INDI\n1 NAME Nira /Pearl/\n1 BIRT\n2 DATE 2000\n1 FAMC @F@\n2 STAT proven\n1 FAMC @A@\n"
+                  "2 PEDI adopted\n2 STAT proven\n0 @M@ INDI\n1 NAME Elle /Pearl/\n1 BIRT\n2 DATE 1973\n"
+                  "0 @T@ INDI\n1 NAME Jo /Pearl/\n1 BIRT\n2 DATE 1975\n2 SOUR Birth register\n3 QUAY 3\n"
+                  "0 @G@ INDI\n1 NAME Mabel /Pearl/\n1 DEAT Y\n")
+        families = ["0 @F@ FAM\n1 WIFE @M@\n1 CHIL @K@\n", "0 @A@ FAM\n1 WIFE @T@\n1 CHIL @K@\n"]
+        for order in (families, families[::-1]):
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "tree.ged"
+                path.write_text(people + "".join(order) + "0 @S@ FAM\n1 WIFE @G@\n1 CHIL @M@\n1 CHIL @T@\n", encoding="utf-8")
+                report = check.analyze(model.load(path))
+            # The grandmother has a proved line through one of the two mothers.
+            self.assertEqual((report.proved, report.known), (3, 0))
+
     def test_a_parent_who_died_still_needs_a_record(self):
         report = check.analyze(self.tree(second="1 DEAT\n2 DATE 2001\n"))
         self.assertEqual((report.known_steps, report.weak_steps[0].child, len(report.weak_steps[0].behind)),

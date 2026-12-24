@@ -60,6 +60,7 @@ PLAIN_EVENTS = {
     "immigration", "emigration", "naturalization", "census", "military",
 }
 # These belong to both partners, so they stay off the page while one may be living.
+# Anything else a file records for a family, such as a census, belongs to the children too.
 SHARED_EVENTS = {
     "marriage", "divorce", "engagement", "marriage banns", "marriage contract",
     "marriage licence", "marriage settlement", "annulment", "divorce filing",
@@ -77,14 +78,19 @@ def _any_living(tree: model.Tree, people) -> bool:
     return any(tree.people[pid].living for pid in people if pid in tree.people)
 
 
+def _own_events(tree: model.Tree, person: model.Person) -> list[model.Event]:
+    """Leave out what this person shares with somebody who may be living."""
+    partner = _any_living(tree, person.spouses)
+    parent = _any_living(tree, (link.parent for link in person.parents))
+    household = partner or _any_living(tree, person.children)
+    return [event for event in person.events if not (
+        parent if event.kind == "adoption" else partner if event.kind in SHARED_EVENTS else household and event.shared)]
+
+
 def _events(tree: model.Tree, person: model.Person, private: Living, details: bool) -> list[dict]:
-    partner_living = _any_living(tree, person.spouses)
-    parent_living = _any_living(tree, (link.parent for link in person.parents))
     rows = []
-    for event in sorted(person.events, key=_in_order):
-        if partner_living and (event.shared or event.kind in SHARED_EVENTS):
-            continue
-        if (parent_living and event.kind == "adoption") or not (details or event.kind in PLAIN_EVENTS):
+    for event in sorted(_own_events(tree, person), key=_in_order):
+        if not (details or event.kind in PLAIN_EVENTS):
             continue
         # Words that are not a date can say anything.
         dated = event.date and (event.date.earliest or event.date.latest)
@@ -100,11 +106,10 @@ def _events(tree: model.Tree, person: model.Person, private: Living, details: bo
     return rows
 
 
-def _cited(person: model.Person, partner_living: bool) -> list[str]:
+def _cited(tree: model.Tree, person: model.Person) -> list[str]:
     """The titles of all sources on this person's own card, each one once."""
-    events = [event for event in person.events
-              if not (partner_living and (event.shared or event.kind in SHARED_EVENTS)) and event.kind != "adoption"]
-    return list(dict.fromkeys([*person.sources, *(source for event in events for source in event.sources)]))
+    events = [source for event in _own_events(tree, person) for source in event.sources]
+    return list(dict.fromkeys([*person.sources, *events]))
 
 
 def details_left_out(tree: model.Tree) -> int:
@@ -163,7 +168,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
                     step.update(sources=titles(link.sources), settle=private.clean(link.settle))
             card["parents"].append(step)
         if not person.living:
-            cited = _cited(person, _any_living(tree, person.spouses))
+            cited = _cited(tree, person)
             card.update(
                 years=person.years,
                 events=_events(tree, person, private, details),

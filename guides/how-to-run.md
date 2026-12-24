@@ -85,7 +85,7 @@ If nearly everything comes out as unsourced, look at the export settings. Many p
 
 Who counts as living: anybody whose death or age the file does not show. A person born at least 110 years ago has died. For people without dates the tools use the dates of their relatives. Everybody else is treated as living and left out of the page and the questions. If somebody on your page is called "Living" but has died, add the death in your family tree program, even without a date, and export again.
 
-What the page shows about people who have died: names, dates, places, relatives and the grade of each step. House numbers are left out. Everything they share with a living person stays off, such as a marriage or an adoption.
+What the page shows about people who have died: names, dates, places, relatives and the grade of each step. House numbers are left out. Everything they share with a living person stays off, such as a marriage, an adoption or a census of the whole family.
 
 Free text stays off too: notes, jobs, and the titles of sources. A title like "Letter from my son, 12 Mill Lane" gives away a living person, and no program can recognize every case. The page only says how many sources there are. If you have read all of it and it is fine to share, add `--details`. The tool then still leaves out texts that name a living person from your file. Read the page yourself before you send it to anybody.
 
