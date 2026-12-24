@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{TITLE}}</title>
+<style>
+:root {
+  --ground: #eef1ee; --card: #fbfcfb; --ink: #17231f; --soft: #56645e; --rule: #cbd3ce;
+  --proved: #1d6348; --likely: #8a6310; --guess: #a43d2b; --none: #6d7873; --pick: #dcebe3;
+  --name: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --col: 268px; --cardw: 214px; --row: 76px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #121b18; --card: #1b2622; --ink: #e8eeea; --soft: #a3b0aa; --rule: #34433d;
+    --proved: #74c6a0; --likely: #dcb255; --guess: #ec8d78; --none: #93a09a; --pick: #24392f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--text); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--proved); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+header { padding: 28px clamp(16px, 4vw, 44px) 16px; display: grid; gap: 14px 40px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+h1 { font: 500 clamp(30px, 5vw, 50px)/1.08 var(--name); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sum { margin: 8px 0 0; color: var(--soft); max-width: 60ch; }
+.sum b { color: var(--ink); font-weight: 600; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.find { position: relative; }
+.find input { width: 230px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); }
+.find ul { position: absolute; z-index: 5; right: 0; left: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); max-height: 320px; overflow: auto; }
+.find li button { width: 100%; text-align: left; padding: 7px 9px; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+.find li button:hover, .find li button:focus-visible { background: var(--pick); }
+.find li small { display: block; color: var(--soft); }
+.btn { padding: 9px 13px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); cursor: pointer; }
+.btn:hover { border-color: var(--soft); }
+
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0 clamp(16px, 4vw, 44px) 14px; list-style: none; color: var(--soft); font-size: 14px; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key svg { width: 38px; height: 8px; flex: none; }
+
+line, path.step { fill: none; stroke-linecap: round; }
+.strong_signal { stroke: var(--proved); stroke-width: 2.6; }
+.moderate_signal { stroke: var(--likely); stroke-width: 2.4; stroke-dasharray: 11 7; }
+.speculative { stroke: var(--guess); stroke-width: 2.8; stroke-dasharray: 1 7; }
+.unsourced { stroke: var(--none); stroke-width: 1.6; stroke-dasharray: 1 5; }
+.known { stroke: var(--soft); stroke-width: 1.4; }
+
+.sheet { overflow: auto; border-block: 1px solid var(--rule); max-height: 74vh; overscroll-behavior: contain; }
+.tree { position: relative; margin: 22px clamp(16px, 4vw, 44px); }
+.tree svg { position: absolute; inset: 0; pointer-events: none; }
+.card { position: absolute; width: var(--cardw); min-height: 56px; padding: 7px 11px 8px; text-align: left; border: 1px solid var(--rule); border-radius: 5px; background: var(--card); cursor: pointer; }
+.card:hover { border-color: var(--soft); }
+.card.behind { background: none; border-style: dashed; }
+.card[aria-expanded="true"] { background: var(--pick); border-color: var(--proved); border-style: solid; }
+.card b { display: block; font: 600 16.5px/1.2 var(--name); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card small { display: block; color: var(--soft); font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more { position: absolute; height: 28px; padding: 0 9px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.more:hover { border-color: var(--soft); }
+
+main { padding: 30px clamp(16px, 4vw, 44px) 56px; max-width: 940px; }
+h2 { font: 500 27px/1.15 var(--name); margin: 0 0 6px; }
+main > p { margin: 0 0 14px; max-width: 64ch; color: var(--soft); }
+.ask { padding: 30px clamp(16px, 4vw, 44px) 44px; border-top: 1px solid var(--rule); }
+.ask p { margin: 0 0 14px; max-width: 64ch; color: var(--soft); }
+.ask ol { margin: 0; padding: 0 0 0 26px; max-width: 760px; font: 19px/1.45 var(--name); }
+.ask li { padding: 5px 0 5px 6px; }
+.ask li::marker { color: var(--soft); font: 15px var(--text); }
+.stops { margin: 0; padding: 0; list-style: none; }
+.stops li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 13px 0; border-top: 1px solid var(--rule); }
+.stops svg { width: 44px; height: 8px; margin-top: 9px; }
+.stops p { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
+.stops .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); font-size: 14px; }
+.stops .n b { display: block; font: 500 24px/1.1 var(--name); color: var(--ink); }
+.link { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule); cursor: pointer; text-align: left; }
+.link:hover { text-decoration-color: currentColor; }
+
+aside { overscroll-behavior: contain; position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(430px, 100vw); overflow: auto; background: var(--card); border-left: 1px solid var(--rule); box-shadow: -14px 0 40px rgb(0 0 0 / .16); padding: 20px 24px 48px; }
+aside .close { float: right; margin: -4px -8px 0 12px; }
+aside .rel { color: var(--soft); margin: 0 0 2px; }
+aside h2 { font-size: 30px; margin-bottom: 2px; overflow-wrap: anywhere; }
+aside h3 { font: 600 15px/1.3 var(--text); margin: 24px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); }
+aside p { margin: 0 0 8px; overflow-wrap: anywhere; }
+aside dl { margin: 0; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 12px; }
+aside dt { color: var(--soft); }
+aside dd { margin: 0; overflow-wrap: anywhere; }
+aside ul { margin: 0; padding-left: 18px; }
+aside li { margin-bottom: 4px; overflow-wrap: anywhere; }
+.how { padding: 10px 0 2px; }
+.how svg { width: 38px; height: 8px; margin-right: 8px; vertical-align: 2px; }
+.dim { color: var(--soft); font-size: 14.5px; }
+
+footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-size: 14px; border-top: 1px solid var(--rule); }
+
+@media (max-width: 720px) {
+  :root { --col: 218px; --cardw: 176px; }
+  header { grid-template-columns: minmax(0, 1fr); }
+  .tools { justify-content: flex-start; }
+  .find, .find input { width: 100%; }
+  .stops li { grid-template-columns: 30px minmax(0, 1fr) auto; }
+}
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  :root { --ground: #fff; --card: #fff; --ink: #000; --soft: #444; --rule: #aaa; --proved: #14523a; --likely: #7a560a; --guess: #8f2f1f; --none: #666; }
+  .tools, aside, .more, main, footer { display: none !important; }
+  header, .key { padding-inline: 0; }
+  .sheet { overflow: visible; max-height: none; border: 0; }
+  .tree { margin: 6mm 0 0; zoom: var(--fit, .6); }
+  .card { break-inside: avoid; }
+  .ask { break-before: page; padding: 0; border: 0; }
+  .ask p, .ask ol { max-width: none; }
+  .ask li { padding-bottom: 8.5mm; font-size: 17px; break-inside: avoid; }
+  h1 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: no-preference) { .sheet { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>{{TITLE}}</h1>
+    <p class="sum" id="sum"></p>
+  </div>
+  <div class="tools">
+    <div class="find">
+      <input id="find" type="search" placeholder="Find a person" aria-label="Find a person" autocomplete="off">
+      <ul id="hits" hidden></ul>
+    </div>
+    <button class="btn" id="all" type="button">Open every line</button>
+    <button class="btn" id="print" type="button">Print</button>
+  </div>
+</header>
+<ul class="key" aria-label="What the lines mean">
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="strong_signal" x1="2" y1="4" x2="36" y2="4"/></svg>A record supports it</li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="moderate_signal" x1="2" y1="4" x2="36" y2="4"/></svg>Likely</li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="speculative" x1="2" y1="4" x2="36" y2="4"/></svg>A guess</li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="unsourced" x1="2" y1="4" x2="36" y2="4"/></svg>No source yet</li>
+  <li id="known" hidden><svg viewBox="0 0 38 8" aria-hidden="true"><line class="known" x1="2" y1="4" x2="36" y2="4"/></svg>Known to the family</li>
+  <li>Dashed cards stand behind a weaker step</li>
+</ul>
+<div class="sheet" id="sheet" tabindex="0" aria-label="Family tree. Scroll sideways to go back in time."><div class="tree" id="tree"></div></div>
+<main id="stops-part">
+  <h2>Where the proof stops</h2>
+  <p>One weak step makes everybody behind it uncertain. The steps with the most people behind them come first, so the first one is the best record to look for next.</p>
+  <ol class="stops" id="stops"></ol>
+</main>
+<section class="ask" id="ask">
+  <h2>What do you remember?</h2>
+  <p>These questions come from the gaps in this tree. Ask before you record. Write down who said it and when, because a memory is a clue and not yet proof. The words in brackets say who the person is to the start of this tree.</p>
+  <ol id="asks"></ol>
+</section>
+<footer>Details of living people are left out of this page. Made with autoresearch-genealogy.</footer>
+<aside id="panel" role="dialog" aria-labelledby="who" hidden></aside>
+<noscript><p style="padding:24px">This page needs JavaScript to draw the tree.</p></noscript>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("data").textContent);
+  var people = data.people, root = data.root;
+  var WORDS = { strong_signal: "A record supports this", moderate_signal: "Likely", speculative: "A guess", unsourced: "No source yet", known: "Known to the family" };
+  var START_DEPTH = 5, MOST = 3000, SVG = "http://www.w3.org/2000/svg";
+  var open = new Set(), openAll = false, picked = null, lastFocus = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Everything from the file goes in as text, never as markup.
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "click") node.addEventListener("click", attrs[k]);
+      else node.setAttribute(k, attrs[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) node.append(arguments[i]);
+    return node;
+  }
+  function svgEl(tag, attrs) {
+    var node = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+  function sample(tier, width) {
+    var s = svgEl("svg", { viewBox: "0 0 " + width + " 8", "aria-hidden": "true" });
+    s.append(svgEl("line", { "class": tier, x1: 2, y1: 4, x2: width - 2, y2: 4 }));
+    return s;
+  }
+  function size(name) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)); }
+
+  // Father above mother, then everybody else, in a steady order.
+  function parentsOf(id) {
+    var rank = { father: 0, mother: 1 };
+    return people[id].parents.slice().sort(function (a, b) {
+      var x = rank[a.role], y = rank[b.role];
+      return (x === undefined ? 2 : x) - (y === undefined ? 2 : y);
+    });
+  }
+  function countBehind(id, seen) {
+    people[id].parents.forEach(function (p) {
+      if (!seen.has(p.id)) { seen.add(p.id); countBehind(p.id, seen); }
+    });
+    return seen;
+  }
+
+  // Each place in the drawing is a path from the root, because cousins who
+  // married put the same person in two places.
+  function layout() {
+    var rows = 0, places = [], links = [], drawn = 0;
+    function place(id, depth, key, trail) {
+      var kids = [], ups = parentsOf(id).filter(function (p) { return trail.indexOf(p.id) < 0; });
+      // Cousins who married again and again could fill the page without end.
+      var shown = ups.length && drawn++ < MOST && (openAll || depth < START_DEPTH || open.has(key));
+      if (shown) ups.forEach(function (p) {
+        var up = place(p.id, depth + 1, key + " " + p.id, trail.concat(p.id));
+        kids.push(up);
+        links.push({ from: null, to: up, tier: p.tier, owner: key });
+      });
+      var y = kids.length ? (kids[0].y + kids[kids.length - 1].y) / 2 : rows++;
+      var spot = { id: id, key: key, depth: depth, y: y, more: ups.length > 0, shown: !!shown };
+      links.forEach(function (l) { if (l.owner === key && !l.from) l.from = spot; });
+      places.push(spot);
+      return spot;
+    }
+    place(root, 1, root, [root]);
+    return { places: places, links: links, rows: rows };
+  }
+
+  function draw() {
+    var col = size("--col"), cardw = size("--cardw"), row = size("--row"), tree = $("tree");
+    var map = layout(), deepest = 1;
+    map.places.forEach(function (p) { deepest = Math.max(deepest, p.depth); });
+    var wide = deepest * col + 130, high = map.rows * row;
+    tree.style.width = wide + "px"; tree.style.height = high + "px";
+    tree.style.setProperty("--fit", Math.max(.3, Math.min(1, 1030 / (wide - 130), 480 / high)).toFixed(3));
+    var lines = svgEl("svg", { width: wide, height: high, "aria-hidden": "true" });
+    map.links.forEach(function (l) {
+      var x1 = (l.from.depth - 1) * col + cardw, y1 = l.from.y * row + 28;
+      var x2 = (l.to.depth - 1) * col, y2 = l.to.y * row + 28, mid = (x1 + x2) / 2;
+      var bend = Math.min(9, Math.abs(y2 - y1) / 2), way = y2 > y1 ? 1 : -1;
+      var d = Math.abs(y2 - y1) < 1 ? "M" + x1 + " " + y1 + "H" + x2
+        : "M" + x1 + " " + y1 + "H" + (mid - bend) + "Q" + mid + " " + y1 + " " + mid + " " + (y1 + way * bend) +
+          "V" + (y2 - way * bend) + "Q" + mid + " " + y2 + " " + (mid + bend) + " " + y2 + "H" + x2;
+      lines.append(svgEl("path", { "class": "step " + l.tier, d: d }));
+    });
+    var parts = [lines];
+    map.places.sort(function (a, b) { return a.depth - b.depth || a.y - b.y; }).forEach(function (p) {
+      var who = people[p.id], left = (p.depth - 1) * col, top = p.y * row;
+      var weak = p.id !== root && who.strength !== "strong_signal";
+      var card = el("button", { type: "button", "class": "card" + (weak ? " behind" : ""), "data-id": p.id,
+        "aria-expanded": String(picked === p.id), style: "left:" + left + "px;top:" + top + "px",
+        click: function () { lastFocus = p.id; show(p.id); } },
+        el("b", { text: who.name }),
+        el("small", { text: who.living ? who.relationship : who.years || "No dates yet" }));
+      parts.push(card);
+      if (p.more && !p.shown) {
+        parts.push(el("button", { type: "button", "class": "more", text: countBehind(p.id, new Set([p.id])).size - 1 + " more",
+          "aria-label": "Show the ancestors of " + who.name, style: "left:" + (left + cardw + 8) + "px;top:" + (top + 14) + "px",
+          click: function () { open.add(p.key); draw(); reveal(p.id, true); } }));
+      }
+    });
+    tree.replaceChildren.apply(tree, parts);
+  }
+  function reveal(id, focus, now) {
+    var card = document.querySelector('.card[data-id="' + CSS.escape(id) + '"]');
+    if (!card) return;
+    var sheet = $("sheet"), room = $("panel").hidden || innerWidth < 900 ? 0 : 430;
+    sheet.scrollTo({ left: card.offsetLeft - (sheet.clientWidth - room) / 2 + 90, top: card.offsetTop - sheet.clientHeight / 2 + 40, behavior: now ? "instant" : "auto" });
+    if (focus) card.focus({ preventScroll: true });
+  }
+  // Open the shortest way from the root to this person.
+  function openTo(id) {
+    var queue = [[root]], seen = new Set([root]);
+    while (queue.length) {
+      var way = queue.shift(), last = way[way.length - 1];
+      if (last === id) {
+        for (var i = 1; i < way.length; i++) open.add(way.slice(0, i).join(" "));
+        return;
+      }
+      people[last].parents.forEach(function (p) {
+        if (!seen.has(p.id)) { seen.add(p.id); queue.push(way.concat(p.id)); }
+      });
+    }
+  }
+  function goTo(id) { openTo(id); show(id); reveal(id, false); }
+
+  function list(title, items, make) {
+    if (!items || !items.length) return null;
+    var ul = el("ul");
+    items.forEach(function (i) { ul.append(el("li", {}, make ? make(i) : document.createTextNode(i))); });
+    var box = document.createDocumentFragment();
+    box.append(el("h3", { text: title }), ul);
+    return box;
+  }
+  function show(id) {
+    var who = people[id], panel = $("panel");
+    picked = id;
+    var parts = [el("button", { type: "button", "class": "btn close", text: "Close", click: hide }),
+      el("p", { "class": "rel", text: who.relationship }), el("h2", { id: "who", text: who.name, tabindex: "-1" })];
+    if (who.living) parts.push(el("p", { "class": "dim", text: "This person may be living, so nothing more is shown." }));
+    else {
+      if (who.years) parts.push(el("p", { text: who.years }));
+      if (id !== root && who.strength !== "strong_signal")
+        parts.push(el("p", { "class": "dim", text: "At least one step between this person and the start of the tree is not proved." }));
+      if (who.appearances > 1)
+        parts.push(el("p", { "class": "dim", text: "This person is an ancestor on " + who.appearances + " lines, because relatives married." }));
+      if (who.events.length) {
+        var dl = el("dl");
+        who.events.forEach(function (e) {
+          dl.append(el("dt", { text: e.what }), el("dd", { text: [e.when, e.where, e.note].filter(Boolean).join(", ") }));
+        });
+        parts.push(el("h3", { text: "Life" }), dl);
+      }
+    }
+    var ups = parentsOf(id);
+    if (ups.length) {
+      parts.push(el("h3", { text: "Parents, and how we know" }));
+      ups.forEach(function (p) {
+        var kind = p.kind && p.kind !== "birth" && p.kind !== "unknown" ? " (" + p.kind + ")" : "";
+        var line = el("p", {}, sample(p.tier, 38), el("button", { type: "button", "class": "link", text: people[p.id].name, click: function () { goTo(p.id); } }));
+        line.append(kind + ". " + WORDS[p.tier] + ".");
+        var box = el("div", { "class": "how" }, line);
+        if (p.reason) box.append(el("p", { "class": "dim", text: p.reason }));
+        if (p.sources && p.sources.length) box.append(el("p", { "class": "dim", text: "Source: " + p.sources.join("; ") }));
+        if (p.settle && p.tier !== "strong_signal") box.append(el("p", { "class": "dim", text: "What would settle it: " + p.settle }));
+        parts.push(box);
+      });
+    } else if (!who.living) parts.push(el("h3", { text: "Parents" }), el("p", { "class": "dim", text: "Not known yet." }));
+    if (!who.living) {
+      parts.push(list("Married to", who.spouses), list("Children", who.children));
+      if (who.notes.length) { parts.push(el("h3", { text: "Notes" })); who.notes.forEach(function (n) { parts.push(el("p", { text: n })); }); }
+      var cited = new Set(who.sources);
+      who.events.forEach(function (e) { e.sources.forEach(function (s) { cited.add(s); }); });
+      parts.push(list("Sources", Array.from(cited)));
+    }
+    panel.replaceChildren.apply(panel, parts.filter(Boolean));
+    panel.hidden = false; panel.scrollTop = 0;
+    draw(); $("who").focus({ preventScroll: true });
+  }
+  function hide() {
+    var back = lastFocus || picked;
+    $("panel").hidden = true; picked = null; draw();
+    var card = back && document.querySelector('.card[data-id="' + CSS.escape(back) + '"]');
+    if (card) card.focus({ preventScroll: true });
+  }
+
+  // Search ignores accents and case, so "Muller" finds "Müller".
+  function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function search() {
+    var words = plain($("find").value).split(/\s+/).filter(Boolean), hits = $("hits");
+    if (!words.length) { hits.hidden = true; return; }
+    var found = Object.keys(people).filter(function (id) {
+      var name = plain(people[id].name + " " + (people[id].years || ""));
+      return !people[id].living && words.every(function (w) { return name.indexOf(w) >= 0; });
+    }).sort(function (a, b) { return people[a].generation - people[b].generation; });
+    hits.replaceChildren.apply(hits, found.slice(0, 12).map(function (id) {
+      return el("li", {}, el("button", { type: "button", click: function () { hits.hidden = true; $("find").value = ""; lastFocus = id; goTo(id); } },
+        document.createTextNode(people[id].name), el("small", { text: [people[id].years, people[id].relationship].filter(Boolean).join(", ") })));
+    }));
+    if (!found.length) hits.append(el("li", { text: "Nobody by that name", style: "padding:7px 9px" }));
+    hits.hidden = false;
+  }
+
+  var c = data.counts, sum = $("sum");
+  if (c.ancestors) {
+    sum.append(el("b", { text: c.ancestors + (c.ancestors === 1 ? " ancestor" : " ancestors") }), " over " + c.generations + " generations. ",
+      el("b", { text: String(c.proved) }), c.proved === 1 ? " is connected by proved steps all the way." : " are connected by proved steps all the way.");
+  } else sum.textContent = "No parents are entered yet.";
+
+  data.steps.forEach(function (s) {
+    var line = el("div", {}, el("button", { type: "button", "class": "link", text: people[s.child].name, click: function () { goTo(s.child); } }), " to ",
+      el("button", { type: "button", "class": "link", text: people[s.parent].name, click: function () { goTo(s.parent); } }), " (" + WORDS[s.tier].toLowerCase() + ")");
+    if (s.reason) line.append(el("p", { text: s.reason }));
+    if (s.settle) line.append(el("p", { text: "What would settle it: " + s.settle }));
+    $("stops").append(el("li", {}, sample(s.tier, 44), line,
+      el("div", { "class": "n" }, el("b", { text: String(s.behind) }), s.behind === 1 ? "person" : "people")));
+  });
+  if (!data.steps.length) $("stops-part").hidden = true;
+  $("known").hidden = !Object.keys(people).some(function (id) { return people[id].parents.some(function (p) { return p.tier === "known"; }); });
+  data.questions.forEach(function (q) { $("asks").append(el("li", { text: q })); });
+  if (!data.questions.length) $("ask").hidden = true;
+
+  $("find").addEventListener("input", search);
+  document.addEventListener("click", function (e) { if (!e.target.closest(".find")) $("hits").hidden = true; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("hits").hidden) $("hits").hidden = true; else if (!$("panel").hidden) hide();
+  });
+  $("all").addEventListener("click", function () {
+    openAll = !openAll; if (!openAll) open.clear();
+    this.textContent = openAll ? "Close older lines" : "Open every line";
+    draw(); reveal(root, false);
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+  addEventListener("resize", draw);
+  draw(); reveal(root, false, true);
+}());
+</script>
+</body>
+</html>

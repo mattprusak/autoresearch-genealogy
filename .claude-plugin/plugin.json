@@ -1,0 +1,11 @@
+{
+  "name": "genealogy",
+  "version": "2026.12.24",
+  "description": "Family history research with AI: check where the proof in your tree stops, search archives, read old records, interview relatives, and share a page with your family.",
+  "author": { "name": "mattprusak", "url": "https://github.com/mattprusak" },
+  "homepage": "https://github.com/mattprusak/autoresearch-genealogy",
+  "repository": "https://github.com/mattprusak/autoresearch-genealogy",
+  "license": "MIT",
+  "keywords": ["genealogy", "family-history", "family-tree", "gedcom", "archives"],
+  "skills": "./.claude/skills/"
+}

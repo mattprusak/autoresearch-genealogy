@@ -1,0 +1,803 @@
+0 HEAD
+1 SOUR TRE_KIT
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 NOTE This whole family is fictional. All names, towns, stories and records are invented.
+2 CONT The burial date for Quincy Lark is deliberately wrong. Can you spot it?
+0 @I1@ INDI
+1 NAME Jordan /Example/
+1 FAMC @F1@
+2 PEDI birth
+2 STAT proven
+0 @I2@ INDI
+1 NAME Alex /Example/
+1 SEX M
+1 FAMS @F1@
+1 FAMC @F2@
+2 PEDI birth
+2 STAT proven
+0 @I3@ INDI
+1 NAME Robin /Vale/
+1 SEX F
+1 FAMS @F1@
+1 FAMC @F3@
+2 PEDI birth
+2 STAT proven
+0 @I4@ INDI
+1 NAME Daniel /Mercer/
+1 SEX M
+1 BIRT
+2 DATE 11 FEB 1930
+2 PLAC Harbor Town, Example State
+1 OCCU Ferry pilot
+1 DEAT
+2 DATE 2009
+2 PLAC Harbor Town, Example State
+1 NOTE He carried a sack of library books across the lake on the last boat every Friday.
+1 SOUR @S6@
+1 FAMS @F2@
+1 FAMC @F4@
+2 PEDI birth
+0 @I5@ INDI
+1 NAME Eleanor /Reed/
+1 SEX F
+1 BIRT
+2 DATE 7 SEP 1932
+2 PLAC Lake County, Example State
+2 SOUR @S1@
+3 QUAY 3
+1 EDUC Bookbinding apprenticeship
+2 DATE 1949
+2 PLAC North Ferry, Example State
+1 OCCU Bookbinder
+1 DEAT
+2 DATE 4 MAY 2014
+2 PLAC Harbor Town, Example State
+1 BURI
+2 PLAC Lighthouse Hill, Harbor Town, Example State
+1 NOTE Eleanor saved the blue endpapers from damaged books. She used them to line the drawers in her kitchen.
+1 SOUR @S6@
+1 FAMS @F2@
+1 FAMC @F5@
+2 PEDI birth
+0 @I6@ INDI
+1 NAME Jules /Vale/
+1 SEX M
+1 BIRT
+2 DATE 1931
+2 PLAC Mooring Hill, Example State
+1 OCCU Clock repairer
+1 DEAT
+2 DATE 2011
+1 NOTE He wound the town hall clock on his way to open the shop.
+1 FAMS @F3@
+1 FAMC @F6@
+2 PEDI birth
+0 @I7@ INDI
+1 NAME Marisol //
+1 SEX F
+1 BIRT
+2 DATE 1935
+1 DEAT
+2 DATE 2018
+1 NOTE Every autumn she sent the family a little envelope of hollyhock seeds.
+1 FAMS @F3@
+1 FAMC @F7@
+2 PEDI birth
+0 @I8@ INDI
+1 NAME Walter /Mercer/
+1 SEX M
+1 BIRT
+2 DATE JUN 1898
+2 PLAC Harbor Town, Example State
+1 OCCU Boatbuilder
+1 DEAT
+2 DATE 1961
+1 SOUR @S6@
+1 FAMS @F4@
+1 FAMC @F8@
+2 PEDI birth
+0 @I9@ INDI
+1 NAME Ada /Lark/
+1 SEX F
+1 BIRT
+2 DATE 1901
+2 PLAC North Ferry, Example State
+1 OCCU School librarian
+1 DEAT
+2 DATE 1989
+1 NOTE The first books on the ferry came from a cupboard in her classroom.
+1 FAMS @F4@
+1 FAMC @F9@
+2 PEDI birth
+0 @I10@ INDI
+1 NAME Samuel /Reed/
+1 SEX M
+1 BIRT
+2 DATE 3 MAY 1904
+2 PLAC Hill Parish, Example Country
+1 BIRT
+2 DATE 1905
+2 SOUR @S7@
+3 QUAY 1
+1 EMIG
+2 DATE 1922
+2 PLAC Hill Parish, Example Country
+1 IMMI
+2 DATE 4 JUN 1922
+2 PLAC Harbor Town, Example State
+1 RESI
+2 DATE FROM 1924 TO 1978
+2 PLAC Lake County, Example State
+1 OCCU Sign painter
+1 DEAT
+2 DATE 1978
+2 PLAC Harbor Town, Example State
+1 BURI
+2 PLAC Lighthouse Hill, Harbor Town, Example State
+1 NOTE A second painter in Lake County also signed his work S. Reed. Samuel always put a tiny bird inside the R.
+1 FAMS @F5@
+1 FAMC @F10@
+2 PEDI birth
+2 SOUR @S2@
+3 QUAY 2
+0 @I11@ INDI
+1 NAME Clara /Whitfield/
+1 SEX F
+1 BIRT
+2 DATE 1908
+2 PLAC Meadow County, Example State
+1 OCCU Seed merchant
+1 DEAT
+2 DATE 1995
+2 PLAC Harbor Town, Example State
+1 BURI
+2 PLAC Lighthouse Hill, Harbor Town, Example State
+1 NOTE Her seed catalogues doubled as a family address book.
+1 SOUR @S6@
+1 FAMS @F5@
+1 FAMC @F11@
+2 PEDI birth
+0 @I12@ INDI
+1 NAME Bennett /Vale/
+1 SEX M
+1 BIRT
+2 DATE 1897
+2 PLAC Anchor Green, Example State
+1 OCCU Railway porter
+1 DEAT
+2 DATE 1973
+1 FAMS @F6@
+1 FAMC @F12@
+2 PEDI birth
+0 @I13@ INDI
+1 NAME Noélia /Serra/
+1 SEX F
+1 BIRT
+2 DATE 1900
+2 PLAC Orchard Quay, Example State
+1 IMMI
+2 DATE 1911
+2 PLAC North Ferry, Example State
+1 OCCU Piano tuner
+1 DEAT
+2 DATE 1986
+1 NOTE She kept a tuning fork in a red felt sleeve stitched by her mother.
+1 FAMS @F6@
+1 FAMC @F13@
+2 PEDI birth
+0 @I14@ INDI
+1 NAME Andrés /Nolla/
+1 SEX M
+1 BIRT
+2 DATE 1903
+2 PLAC Daybreak Bay, Example State
+1 OCCU Orchard keeper
+1 DEAT
+2 DATE 1981
+1 FAMS @F7@
+1 FAMC @F14@
+2 PEDI birth
+0 @I15@ INDI
+1 NAME Éva /Bellmont/
+1 SEX F
+1 BIRT
+2 DATE 1909
+1 OCCU Dressmaker
+1 DEAT
+2 DATE 1992
+1 FAMS @F7@
+1 FAMC @F15@
+2 PEDI birth
+0 @I16@ INDI
+1 NAME Otis /Mercer/
+1 SEX M
+1 BIRT
+2 DATE ABT 1868
+2 PLAC Lake County, Example State
+1 OCCU Caulker
+1 DEAT
+2 DATE 1933
+1 FAMS @F8@
+0 @I17@ INDI
+1 NAME Liddy /Brook/
+1 SEX F
+1 BIRT
+2 DATE 1872
+2 PLAC Harbor Town, Example State
+1 OCCU Laundress
+1 DEAT
+2 DATE 1953
+1 FAMS @F8@
+0 @I18@ INDI
+1 NAME Quincy /Lark/
+1 SEX M
+1 BIRT
+2 DATE 1869
+2 PLAC North Ferry, Example State
+1 OCCU Mill clerk
+1 DEAT
+2 DATE 1942
+1 BURI
+2 DATE 1932
+2 PLAC North Ferry, Example State
+1 FAMS @F9@
+0 @I19@ INDI
+1 NAME Estelle /Loom/
+1 SEX F
+1 BIRT
+2 DATE 1873
+2 PLAC Grainbridge, Example State
+1 OCCU Milliner
+1 DEAT
+2 DATE 1956
+1 FAMS @F9@
+0 @I20@ INDI
+1 NAME Martin /Reed/
+1 SEX M
+1 BIRT
+2 DATE 1870
+2 PLAC Hill Parish, Example Country
+1 OCCU Coach painter
+1 DEAT
+2 DATE 1938
+1 NOTE A small tin of gold leaf appears in the inventory of his shop.
+1 FAMS @F10@
+1 FAMC @F20@
+2 PEDI birth
+0 @I21@ INDI
+1 NAME Helen /Carter/
+1 SEX F
+1 BIRT
+2 DATE BET 1874 AND 1876
+2 PLAC Hill Parish, Example Country
+1 CENS
+2 DATE 1910
+2 PLAC Hill Parish, Example Country
+1 OCCU Postmistress
+1 DEAT
+2 DATE 1951
+1 FAMS @F10@
+1 FAMC @F21@
+2 PEDI birth
+0 @I22@ INDI
+1 NAME Otto /Whitfield/
+1 SEX M
+1 BIRT
+2 DATE 1873
+2 PLAC Meadow County, Example State
+1 OCCU Market gardener
+1 DEAT
+2 DATE 1944
+1 FAMS @F11@
+0 @I23@ INDI
+1 NAME Agnes /Bram/
+1 SEX F
+1 BIRT
+2 DATE 1879
+2 PLAC Reedwater, Example State
+1 OCCU Weaver
+1 DEAT
+2 DATE 1964
+1 FAMS @F11@
+0 @I24@ INDI
+1 NAME Glen /Vale/
+1 SEX M
+1 BIRT
+2 DATE 1866
+2 PLAC Anchor Green, Example State
+1 OCCU Stationmaster
+1 DEAT
+2 DATE 1934
+1 FAMS @F12@
+1 FAMC @F24@
+2 PEDI birth
+0 @I25@ INDI
+1 NAME Lottie /Pine/
+1 SEX F
+1 BIRT
+2 DATE 12 OCT 1871
+2 PLAC Willow Strait, Example State
+1 OCCU Seamstress
+1 DEAT
+2 DATE 1949
+1 FAMS @F12@
+1 FAMC @F25@
+2 PEDI birth
+0 @I26@ INDI
+1 NAME João /Serra/
+1 SEX M
+1 BIRT
+2 DATE 1869
+2 PLAC Orchard Quay, Example State
+1 OCCU Piano maker
+1 DEAT
+2 DATE 1947
+1 FAMS @F13@
+0 @I27@ INDI
+1 NAME Inês /Pine/
+1 SEX F
+1 BIRT
+2 DATE 8 APR 1875
+2 PLAC Willow Strait, Example State
+1 OCCU Embroiderer
+1 DEAT
+2 DATE 1959
+1 NOTE She and her sister Lottie stitched their initials in the same corner of every handkerchief.
+1 FAMS @F13@
+1 FAMC @F25@
+2 PEDI birth
+0 @I28@ INDI
+1 NAME Elio /Nolla/
+1 SEX M
+1 BIRT
+2 DATE EST 1870
+2 PLAC Daybreak Bay, Example State
+1 OCCU Grafting specialist
+1 DEAT
+2 DATE 1938
+1 FAMS @F14@
+0 @I29@ INDI
+1 NAME Adèle /Crow/
+1 SEX F
+1 BIRT
+2 DATE 1876
+2 PLAC Marble Landing, Example State
+1 OCCU Market gardener
+1 DEAT
+2 DATE 1962
+1 FAMS @F14@
+0 @I30@ INDI
+1 NAME Silas /Bellmont/
+1 SEX M
+1 BIRT
+2 DATE 1877
+2 PLAC Mill Ford, Example State
+1 OCCU Surveyor
+1 DEAT
+2 DATE 1967
+1 FAMS @F15@
+0 @I31@ INDI
+1 NAME May /Loom/
+1 SEX F
+1 BIRT
+2 DATE 1880
+2 PLAC Grainbridge, Example State
+1 OCCU Dressmaker
+1 DEAT
+2 DATE 1966
+1 FAMS @F15@
+0 @I32@ INDI
+1 NAME Elias /Reed/
+1 SEX M
+1 BIRT
+2 DATE CAL 1839
+2 PLAC Hill Parish, Example Country
+1 OCCU Wheelwright
+1 DEAT
+2 DATE 1910
+1 FAMS @F20@
+1 FAMC @F32@
+2 PEDI birth
+0 @I33@ INDI
+1 NAME Alma /Quill/
+1 SEX F
+1 BIRT
+2 DATE 1844
+2 PLAC Hill Parish, Example Country
+1 OCCU Basket maker
+1 DEAT
+2 DATE 1920
+1 FAMS @F20@
+1 FAMC @F33@
+2 PEDI birth
+0 @I34@ INDI
+1 NAME Irving /Carter/
+1 SEX M
+1 BIRT
+2 DATE 1842
+2 PLAC Hill Parish, Example Country
+1 OCCU Rural post carrier
+1 DEAT
+2 DATE 1911
+1 FAMS @F21@
+0 @I35@ INDI
+1 NAME Minnie /Dell/
+1 SEX F
+1 BIRT
+2 DATE 1849
+2 PLAC Quartz Hollow, Example State
+1 OCCU Lacemaker
+1 DEAT
+2 DATE 1918
+1 FAMS @F21@
+0 @I36@ INDI
+1 NAME Asa /Pine/
+1 SEX M
+1 BIRT
+2 DATE 1836
+2 PLAC Willow Strait, Example State
+1 OCCU Light keeper
+1 DEAT
+2 DATE 1908
+1 NOTE He painted the back door white so the children could find the house in fog.
+1 FAMS @F25@
+0 @I37@ INDI
+1 NAME Violette /Mire/
+1 SEX F
+1 BIRT
+2 DATE 1843
+2 PLAC Boulder Reach, Example State
+1 OCCU Ferry clerk
+1 DEAT
+2 DATE 1923
+1 FAMS @F25@
+0 @I38@ INDI
+1 NAME Owen /Vale/
+1 SEX M
+1 BIRT
+2 DATE 1830
+2 PLAC Anchor Green, Example State
+1 OCCU Railway guard
+1 DEAT
+2 DATE 1898
+1 FAMS @F24@
+0 @I39@ INDI
+1 NAME Nell /Currant/
+1 SEX F
+1 BIRT
+2 DATE 1837
+2 PLAC New Cut, Example State
+1 OCCU Housekeeper
+1 DEAT
+2 DATE 1914
+1 FAMS @F24@
+0 @I40@ INDI
+1 NAME Hugo /Reed/
+1 SEX M
+1 BIRT
+2 DATE BEF 1812
+2 PLAC Hill Parish, Example Country
+1 OCCU Cartwright
+1 DEAT
+2 DATE 1877
+1 FAMS @F32@
+1 FAMC @F40@
+2 PEDI birth
+0 @I41@ INDI
+1 NAME Mabel /Dune/
+1 SEX F
+1 BIRT
+2 DATE 1814
+2 PLAC Mosswell, Example State
+1 OCCU Flax spinner
+1 DEAT
+2 DATE 1890
+1 FAMS @F32@
+0 @I42@ INDI
+1 NAME Owen /Quill/
+1 SEX M
+1 BIRT
+2 DATE 1809
+2 PLAC Sparrow Locks, Example State
+1 OCCU Lock keeper
+1 DEAT
+2 DATE 1872
+1 FAMS @F33@
+0 @I43@ INDI
+1 NAME Sybil /Bell/
+1 SEX F
+1 BIRT
+2 DATE 1818
+2 PLAC Sparrow Locks, Example State
+1 OCCU Basket maker
+1 DEAT
+2 DATE AFT 1881
+1 FAMS @F33@
+0 @I44@ INDI
+1 NAME Louis /Reed/
+1 SEX M
+1 BIRT
+2 DATE FROM 1772 TO 1775
+2 PLAC Hill Parish, Example Country
+1 OCCU Cooper
+1 DEAT
+2 DATE 1832
+1 FAMS @F40@
+0 @I45@ INDI
+1 NAME Ana /Blush/
+1 SEX F
+1 BIRT
+2 DATE 1779
+2 PLAC Mosswell, Example State
+1 OCCU Dyer
+1 DEAT
+2 DATE 1858
+1 NOTE Her recipe for blue wool called for rainwater caught in a wooden pail.
+1 FAMS @F40@
+0 @I46@ INDI
+1 NAME Morgan /Example/
+1 SEX M
+1 FAMC @F1@
+2 PEDI birth
+2 STAT proven
+1 FAMS @F50@
+0 @I47@ INDI
+1 NAME Rae /Vale/
+1 SEX F
+1 BIRT
+2 DATE 1958
+2 PLAC Anchor Green, Example State
+1 OCCU Cabinetmaker
+1 DEAT
+2 DATE 2020
+1 FAMC @F3@
+2 PEDI adopted
+2 STAT proven
+0 @I48@ INDI
+1 NAME Samuel /Reed/
+1 SEX M
+1 BIRT
+2 DATE 1908
+2 PLAC Lake County, Example State
+1 OCCU House painter
+1 DEAT
+2 DATE 1984
+2 PLAC Harbor Town, Example State
+1 NOTE He painted green shutters on the cottages around the lake.
+0 @I49@ INDI
+1 NAME Tess /Mercer/
+1 SEX F
+1 BIRT
+2 DATE 1956
+2 PLAC Harbor Town, Example State
+1 OCCU Archivist
+1 DEAT
+2 DATE 2017
+1 NOTE She sorted the ferry tickets by the colour of the paper.
+1 FAMC @F2@
+2 PEDI birth
+2 STAT proven
+0 @I50@ INDI
+1 NAME Remy /Example/
+1 SEX M
+1 FAMC @F50@
+2 PEDI birth
+2 STAT proven
+0 @I51@ INDI
+1 NAME Casey /Mere/
+1 SEX F
+1 FAMS @F50@
+0 @I52@ INDI
+1 NAME Kit /Vale/
+1 SEX M
+1 BIRT
+2 DATE 1934
+2 PLAC Mooring Hill, Example State
+1 OCCU Train driver
+1 DEAT
+2 DATE 2007
+1 FAMC @F6@
+2 PEDI birth
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+1 CHIL @I46@
+0 @F2@ FAM
+1 HUSB @I4@
+1 WIFE @I5@
+1 CHIL @I2@
+1 CHIL @I49@
+1 MARR
+2 DATE 1954
+2 PLAC Harbor Town, Example State
+0 @F3@ FAM
+1 HUSB @I6@
+1 WIFE @I7@
+1 CHIL @I3@
+1 CHIL @I47@
+1 MARR
+2 DATE 1956
+0 @F4@ FAM
+1 HUSB @I8@
+1 WIFE @I9@
+1 CHIL @I4@
+1 MARR
+2 DATE 1927
+1 SOUR @S4@
+2 PAGE Household 4
+2 QUAY 3
+0 @F5@ FAM
+1 HUSB @I10@
+1 WIFE @I11@
+1 CHIL @I5@
+1 MARR
+2 DATE 1929
+0 @F6@ FAM
+1 HUSB @I12@
+1 WIFE @I13@
+1 CHIL @I6@
+1 CHIL @I52@
+1 MARR
+2 DATE 1928
+1 SOUR @S4@
+2 PAGE Household 6
+2 QUAY 3
+0 @F7@ FAM
+1 HUSB @I14@
+1 WIFE @I15@
+1 CHIL @I7@
+1 MARR
+2 DATE 1933
+1 SOUR @S4@
+2 PAGE Household 7
+2 QUAY 3
+0 @F8@ FAM
+1 HUSB @I16@
+1 WIFE @I17@
+1 CHIL @I8@
+1 MARR
+2 DATE 1895
+1 SOUR @S4@
+2 PAGE Household 8
+2 QUAY 3
+0 @F9@ FAM
+1 HUSB @I18@
+1 WIFE @I19@
+1 CHIL @I9@
+1 MARR
+2 DATE 1899
+1 SOUR @S4@
+2 PAGE Household 9
+2 QUAY 3
+0 @F10@ FAM
+1 HUSB @I20@
+1 WIFE @I21@
+1 CHIL @I10@
+1 MARR
+2 DATE 1899
+0 @F11@ FAM
+1 HUSB @I22@
+1 WIFE @I23@
+1 CHIL @I11@
+1 MARR
+2 DATE 1906
+1 SOUR @S3@
+2 QUAY 3
+0 @F12@ FAM
+1 HUSB @I24@
+1 WIFE @I25@
+1 CHIL @I12@
+1 MARR
+2 DATE 1893
+1 SOUR @S4@
+2 PAGE Household 12
+2 QUAY 3
+0 @F13@ FAM
+1 HUSB @I26@
+1 WIFE @I27@
+1 CHIL @I13@
+1 MARR
+2 DATE 1898
+1 SOUR @S4@
+2 PAGE Household 13
+2 QUAY 3
+0 @F14@ FAM
+1 HUSB @I28@
+1 WIFE @I29@
+1 CHIL @I14@
+1 MARR
+2 DATE 1900
+1 SOUR @S4@
+2 PAGE Household 14
+2 QUAY 3
+0 @F15@ FAM
+1 HUSB @I30@
+1 WIFE @I31@
+1 CHIL @I15@
+1 MARR
+2 DATE 1906
+1 SOUR @S4@
+2 PAGE Household 15
+2 QUAY 3
+0 @F20@ FAM
+1 HUSB @I32@
+1 WIFE @I33@
+1 CHIL @I20@
+1 MARR
+2 DATE 1866
+1 SOUR @S4@
+2 PAGE Household 20
+2 QUAY 3
+0 @F21@ FAM
+1 HUSB @I34@
+1 WIFE @I35@
+1 CHIL @I21@
+1 MARR
+2 DATE 1871
+1 SOUR @S4@
+2 PAGE Household 21
+2 QUAY 3
+0 @F24@ FAM
+1 HUSB @I38@
+1 WIFE @I39@
+1 CHIL @I24@
+1 MARR
+2 DATE 1862
+0 @F25@ FAM
+1 HUSB @I36@
+1 WIFE @I37@
+1 CHIL @I25@
+1 CHIL @I27@
+1 MARR
+2 DATE 1868
+1 SOUR @S4@
+2 PAGE Household 25
+2 QUAY 3
+0 @F32@ FAM
+1 HUSB @I40@
+1 WIFE @I41@
+1 CHIL @I32@
+1 MARR
+2 DATE 1836
+1 SOUR @S4@
+2 PAGE Household 32
+2 QUAY 3
+0 @F33@ FAM
+1 HUSB @I42@
+1 WIFE @I43@
+1 CHIL @I33@
+1 MARR
+2 DATE 1840
+1 SOUR @S4@
+2 PAGE Household 33
+2 QUAY 3
+0 @F40@ FAM
+1 HUSB @I44@
+1 WIFE @I45@
+1 CHIL @I40@
+1 MARR
+2 DATE 1801
+1 SOUR @S5@
+0 @F50@ FAM
+1 HUSB @I46@
+1 WIFE @I51@
+1 CHIL @I50@
+0 @S1@ SOUR
+1 TITL Lake County birth register
+0 @S2@ SOUR
+1 TITL Obituary of Samuel Reed in the Harbor Town Gazette
+0 @S3@ SOUR
+1 TITL Ancestry Family Trees, Whitfield branch
+0 @S4@ SOUR
+1 TITL Household registers in the fictional family archive
+0 @S5@ SOUR
+1 TITL Transcribed list of the first families of Hill Parish
+0 @S6@ SOUR
+1 TITL Harbor Town memorial cards
+0 @S7@ SOUR
+1 TITL Unlabelled birthday list on the back of a ferry ticket
+0 TRLR
