@@ -21,8 +21,10 @@ jobs:
 
   tools:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Newer Ubuntu images have no Python 3.9.
+        os: [ubuntu-24.04, windows-latest]
         python: ["3.9", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
