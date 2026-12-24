@@ -448,6 +448,8 @@ _ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\
 _DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether|may|might)\s+(?:(?:known to be|yet|been|be|he|she|they|is|are|was|has|"
                     r"have|actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
                     r"|(?:(?:^|\b(?:dead|deceased|died|death|buried)\b)\W*|[:=?/][^\w:=?/]*)(?:no|n|never|false|not yet)\W*(?:$|[,;.()])"
+                    r"|\b(?:dead|deceased|died|death)\W+(?:(?:is|was) )?(?:un|not )(?:confirmed|verified|proven|certain|sure)\b"
+                    r"|\b(?:unconfirmed|unverified|rumou?red|alleged) (?:to be |to have |report of )?(?:dead|deceased|died|death)\b"
                     r"|^(?=\D*[^\W\d_])\D*\?[^\w?]*$", re.I)
 _DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true)\b", re.I)
 # A text that begins with a date, although no program would write it that way.
@@ -648,9 +650,10 @@ def _gedcom(path: Path, tree: Tree):
         known = [pid for pid in parents if pid in tree.people]
         missing += len(parents) - len(known)
         shared = list(_events(family, titles, notes))
-        household = [*parents, *(cid for cid, ref in children.items() if ref.text("STAT").casefold() != "disproven")]
+        partners = [*parents, "", ""][:max(2, len(parents))]  # An empty place is a partner nobody named.
+        household = [*partners, *(cid for cid, ref in children.items() if ref.text("STAT").casefold() != "disproven")]
         for event in shared:
-            event.people = list(parents) if event.kind in COUPLE_EVENTS else household
+            event.people = partners if event.kind in COUPLE_EVENTS else household
         contacts = _contacts(family)
         for index, pid in enumerate(known):
             p = tree.people[pid]

@@ -85,10 +85,12 @@ class Living:
     def __init__(self, tree: Tree):
         self._surnames = defaultdict(set)
         self._single = set()
+        self._first = set()
         for person in tree.people.values():
             if person.living:
                 pairs, single = _pairs(tree, person)
                 self._single |= single
+                self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
 
@@ -135,7 +137,7 @@ class Living:
         others = _SAINT.sub("", text)
         owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", others)}
         # "Nursing Home of Robin". The first name is enough beside a home, but Martin's Ferry is a town.
-        guest = any(len(word) > 1 and word in self._surnames for part in others.split(",")
+        guest = any(len(word) > 1 and (word in self._surnames or word in self._first) for part in others.split(",")
                     if re.search(rf"\b{_HOME}\b", part, re.I) for word in normalize(part).split())
 
         def institution(found):

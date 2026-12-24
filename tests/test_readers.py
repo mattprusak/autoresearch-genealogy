@@ -381,6 +381,7 @@ class ReaderTests(unittest.TestCase):
                       ("1 DEAT", "2 DATE (not deceased)"), ("1 DEAT Y", "2 DATE (hasn't died)"), ("1 DEAT", "2 DATE Dead?"),
                       ("1 DEAT", "2 DATE unknown if he is dead"),
                       ("1 DEAT", "2 DATE (Deceased: No)"), ("1 DEAT Deceased - no",), ("1 DEAT", "2 DATE may be dead"),
+                      ("1 DEAT", "2 DATE Approx. 2020 (death unconfirmed)"), ("1 DEAT", "2 DATE about 2020, unconfirmed death"),
                       ("1 DEAT", "2 DATE (asked in 2024)"), ("1 DEAT", "2 DATE 2024, still with us"), ("1 BURI", "2 DATE never been buried")):
             with self.subTest(entry=entry):
                 person = self.person(*birth, *entry)
@@ -391,7 +392,7 @@ class ReaderTests(unittest.TestCase):
                       ("1 DEAT", "2 CAUS Fever"), ("1 DEAT Killed in action",), ("1 DEAT", "2 DATE died young"),
                       ("1 DEAT", "2 AGE 71y"), ("1 DEAT", "2 DATE died, year not known"),
                       ("1 DEAT Y", "2 DATE ?"), ("1 DEAT Y", "2 DATE unknown"), ("1 DEAT", "2 DATE no date, died young"),
-                      ("1 DEAT", "2 DATE spring 2021"), ("1 DEAT", "2 DATE (2021 in Boston)"), ("1 DEAT", "2 DATE flu of 1968"),
+                      ("1 DEAT", "2 DATE spring 2021"), ("1 DEAT", "2 DATE about 2020 (date unconfirmed)"), ("1 DEAT", "2 DATE (2021 in Boston)"), ("1 DEAT", "2 DATE flu of 1968"),
                       ("1 DEAT", "2 PLAC Boston", "2 DATE not known"), ("1 DEAT", "2 PLAC Assisted Living Center, Harbor Town")):
             with self.subTest(entry=entry):
                 self.assertFalse(self.person(*birth, *entry).living)

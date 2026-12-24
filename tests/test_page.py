@@ -183,6 +183,9 @@ class PageTests(unittest.TestCase):
         private = page.Living(self.gedcom("0 @A@ INDI\n1 NAME Mary\n1 BIRT\n2 DATE 1990\n"))
         self.assertEqual(private.place("St. Mary's Church, Riga"), "St. Mary's Church, Riga")
         self.assertEqual(private.place("Mary's farm, Riga"), "")
+        self.assertEqual(private.place("Nursing Home of Mary, Riga"), "")
+        private = page.Living(self.gedcom("0 @A@ INDI\n1 NAME Li\n1 BIRT\n2 DATE 1990\n"))
+        self.assertEqual(private.place("Li's Nursing Home, Riga"), "")
 
     def test_a_family_event_belongs_to_the_people_of_that_family(self):
         ged = ("0 @A@ INDI\n1 NAME Lee /Example/\n1 DEAT Y\n0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n"
@@ -200,10 +203,11 @@ class PageTests(unittest.TestCase):
             tree = self.gedcom("0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n0 @F@ FAM\n1 WIFE @M@\n"
                                f"{relative}1 MARR\n2 DATE {year}\n")
             self.assertEqual([event["when"] for event in data_in(page.render(tree))["people"]["p0"]["events"]], shown)
-        for child, shown in (("1 CHIL @GONE@\n", []), ("1 CHIL @C@\n", ["1920"])):
+        year = str(date.today().year - 100)
+        for child, shown in (("1 CHIL @GONE@\n1 HUSB @D@\n", []), ("1 CHIL @C@\n1 HUSB @D@\n", [year]), ("", [])):
             tree = self.gedcom("0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n0 @C@ INDI\n1 NAME Robin /Example/\n1 BIRT\n"
-                               "2 DATE 1990\n1 FAMC @F@\n2 STAT disproven\n0 @F@ FAM\n1 WIFE @M@\n" + child +
-                               "1 CENS\n2 DATE 1920\n")
+                               "2 DATE 1990\n1 FAMC @F@\n2 STAT disproven\n0 @D@ INDI\n1 NAME Al /Example/\n1 DEAT Y\n"
+                               f"0 @F@ FAM\n1 WIFE @M@\n{child}1 CENS\n2 DATE {year}\n")
             self.assertEqual([event["when"] for event in data_in(page.render(tree, title="x"))["people"]["p0"]["events"]], shown)
         # Words that --details would not show either are not counted.
         both = self.gedcom("0 @C@ INDI\n1 NAME Robin /Example/\n0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n"
