@@ -50,7 +50,7 @@ python3 TOOLKIT/scripts/family_tree.py page TREE --out family-page.html
 
 - `check` shows how much of the tree is proved, which weak step has the most people behind it, impossible dates, possible mix-ups, and what to remove before sharing.
 - `questions` makes one page of questions for relatives from the gaps in the tree.
-- `page` makes one web page for the family. Living people are left out, and notes too. Add `--notes` only after the person has read the notes. Ask the person to read the page before it goes to anybody.
+- `page` makes one web page for the family. Living people are left out, and so are notes, jobs and the titles of sources. Add `--details` only after the person has read all of those. Ask the person to read the page before it goes to anybody.
 
 The tools do not write over notes, so give `--out` a new name if the file is already there. If `check` says that nobody has rated the sources, do not call anything proved: say how many steps have a source, and open the sources with the person. Steps that are only known to the family are not proved either.
 

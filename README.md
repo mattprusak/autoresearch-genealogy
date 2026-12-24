@@ -37,7 +37,7 @@ python3 scripts/family_tree.py page      my-tree.ged --out family-page.html
 
 - **check** shows how much of the tree is proved, the weak step that matters most, impossible dates, possible mix-ups, and what to remove before you share the file.
 - **questions** makes a page of questions for your relatives from the gaps in your tree.
-- **page** makes one web page for the whole family. It works offline. Living people are left out, and so are your notes unless you ask for them. Read it yourself before you share it.
+- **page** makes one web page for the whole family. It works offline. It shows names, dates, places and how sure each step is. Living people are left out. Notes, jobs and the titles of sources stay off unless you ask for them. Read it yourself before you share it.
 
 Try them on the invented family in `fixtures/example-family.ged`, or on the notes in `fixtures/example-vault/`.
 

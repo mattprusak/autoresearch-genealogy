@@ -113,6 +113,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), original)
         self.assertEqual(list(self.folder.iterdir()), [path])
 
+    def test_json_never_says_proved_without_ratings(self):
+        path = self.folder / "tree.ged"
+        path.write_text("0 @A@ INDI\n1 NAME Jo /Example/\n1 DEAT Y\n1 BIRT\n2 SOUR Register\n"
+                        "0 @B@ INDI\n1 NAME Kay /Example/\n0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n", encoding="utf-8")
+        report = json.loads(self.run_tool("check", path, "--json").stdout)
+        self.assertEqual((report["rated"], report["with_sources"], "proved" in report), (False, 1, False))
+        self.assertEqual(json.loads(self.run_tool("check", GED, "--json").stdout)["proved"], 28)
+
     def test_no_overwriting_input_or_vault_notes(self):
         path = self.folder / "input.ged"
         path.write_bytes(GED.read_bytes())
@@ -150,9 +158,9 @@ class CommandTests(unittest.TestCase):
     def test_page_says_what_it_left_out(self):
         result = self.run_tool("page", GED)
         self.assertIn("read it yourself", result.stderr)
-        self.assertIn("--notes", result.stderr)
-        result = self.run_tool("page", GED, "--notes")
-        self.assertNotIn("--notes", result.stderr)
+        self.assertIn("--details", result.stderr)
+        result = self.run_tool("page", GED, "--details")
+        self.assertNotIn("--details", result.stderr)
         result = self.run_tool("page", GED, "--title", "Jordan Example", "--out", "other.html", status=2)
         self.assertIn("may be living", result.stderr)
         self.assertFalse((self.folder / "other.html").exists())

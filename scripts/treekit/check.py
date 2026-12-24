@@ -138,8 +138,7 @@ def _routes(tree):
             tier = TIERS.index(link.tier)
             strength = max(rank, tier)
             weak = route.first_weak or (link if tier > tree.passing else None)
-            following = _Route(link.parent, generation + 1, TIERS[strength], route, weak,
-                               route.documented or not link.known)
+            following = _Route(link.parent, generation + 1, TIERS[strength], route, weak, not link.known)
             heappush(pending, (strength, generation + 1, next(serial), following))
     return best
 
@@ -387,11 +386,10 @@ def render(tree: Tree, report: Report, max_pairs: int = 10) -> str:
     if taken:
         lines.append(f"{taken} {'step' if taken == 1 else 'steps'} from you or your parents "
                      f"{'is' if taken == 1 else 'are'} taken as known. A birth certificate settles each one.")
-    behind = f"The other {left} {'stands' if left == 1 else 'stand'} behind at least one"
-    if report.rated:
-        lines.append(f"{behind} weaker step.")
-    else:
-        lines.append(f"{behind} step without a good source.")
+    if left:
+        lines.append(f"The other {left} {'stands' if left == 1 else 'stand'} behind at least one "
+                     + ("weaker step." if report.rated else "step without a good source."))
+    if not report.rated:
         if any(link.sources for person in tree.people.values() for link in person.parents):
             lines.append("Nobody has rated the sources in this file, so this cannot say what is proved. "
                          "Open each source and check that it names both the child and the parent.")

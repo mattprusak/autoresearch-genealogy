@@ -40,8 +40,8 @@ def _arguments(argv):
             sub.add_argument("--title", help="Title for the family page.")
             sub.add_argument("--living", choices=("hide", "names"), default="hide",
                              help="Hide living people or show only their names.")
-            sub.add_argument("--notes", action="store_true",
-                             help="Show the notes too. Read them first, because they can tell about living people.")
+            sub.add_argument("--details", action="store_true",
+                             help="Show notes, jobs and sources too. Read them first, because they can tell about living people.")
     args = parser.parse_args(argv)
     if args.command == "questions" and args.max < 1:
         parser.error("Choose at least one question with --max")
@@ -70,18 +70,24 @@ def main(argv=None):
         tree = model.load(args.tree, args.root)
         status, replaceable = 0, {}
         if args.command == "page":
-            from treekit.page import notes_left_out, render, untouched
+            from treekit.page import details_left_out, render, untouched
 
             # A family page that nobody edited holds no notes, so a new one may take its place.
             replaceable["replaceable"] = untouched
 
-            text = render(tree, title=args.title, living=args.living, notes=args.notes)
+            text = render(tree, title=args.title, living=args.living, details=args.details)
             args.out = args.out or Path("family-page.html")
         elif args.command == "check":
             report = check.analyze(tree)
             if args.strict and any(p.level == "error" for p in report.problems):
                 status = 1
-            text = json.dumps(asdict(report), ensure_ascii=False, indent=2) if args.json else check.render(tree, report)
+            if args.json:
+                data = asdict(report)
+                if not report.rated:
+                    data["with_sources"] = data.pop("proved")  # Nothing is proved in a file without ratings.
+                text = json.dumps(data, ensure_ascii=False, indent=2)
+            else:
+                text = check.render(tree, report)
         else:
             items = questions.questions(tree, args.max)
             if args.json:
@@ -102,10 +108,10 @@ def main(argv=None):
             print(f"Saved {args.out}.", file=sys.stderr)
             if args.command == "page":
                 print("Open it and read it yourself before you send it to anybody.", file=sys.stderr)
-                left_out = 0 if args.notes else notes_left_out(tree)
+                left_out = 0 if args.details else details_left_out(tree)
                 if left_out:
-                    print(f"The notes about {left_out} {'person' if left_out == 1 else 'people'} are not on the page. "
-                          "Read them first, then add --notes to show them.", file=sys.stderr)
+                    print(f"Notes, jobs or sources of {left_out} {'person' if left_out == 1 else 'people'} are not on "
+                          "the page. Read them first, then add --details to show them.", file=sys.stderr)
         else:
             sys.stdout.write(text)
         return status

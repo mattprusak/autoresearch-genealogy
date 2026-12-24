@@ -228,6 +228,21 @@ class ReaderTests(unittest.TestCase):
                                  "D": ("birth", "strong_signal")})
         self.assertEqual(self.read(people).people["M"].children, ["K"])
 
+    def test_a_birth_record_proves_only_the_birth_family(self):
+        people = ("0 @K@ INDI\n1 NAME Kit /Example/\n1 DEAT Y\n1 BIRT\n2 SOUR Birth certificate\n3 QUAY 3\n{}"
+                  "1 FAMC @F@\n2 PEDI birth\n1 FAMC @G@\n2 PEDI {}\n{}"
+                  "0 @M@ INDI\n1 NAME Mary /Example/\n0 @N@ INDI\n1 NAME Nell /Example/\n"
+                  "0 @F@ FAM\n1 WIFE @M@\n1 CHIL @K@\n0 @G@ FAM\n1 WIFE @N@\n1 CHIL @K@\n")
+        order = "2 SOUR Adoption order\n3 QUAY 3\n"
+        for family, kind, extra, tiers in (
+                ("", "adopted", "", ("strong_signal", "unsourced")),
+                ("2 FAMC @F@\n", "birth", "", ("strong_signal", "unsourced")),
+                ("2 FAMC @G@\n", "adopted", "", ("unsourced", "strong_signal")),
+                ("", "adopted", order, ("strong_signal", "strong_signal"))):
+            with self.subTest(family=family, kind=kind, extra=extra):
+                links = self.read(people.format(family, kind, extra)).people["K"].parents
+                self.assertEqual(tuple(link.tier for link in links), tiers)
+
     def test_each_parent_has_a_relationship_in_family_tree_maker_files(self):
         tree = self.read("0 @K@ INDI\n1 NAME Kit /Example/\n1 DEAT Y\n0 @M@ INDI\n1 NAME Mary /Example/\n1 SEX F\n"
                          "0 @S@ INDI\n1 NAME Bob /Example/\n1 SEX M\n0 @F@ FAM\n1 HUSB @S@\n1 WIFE @M@\n"
@@ -341,7 +356,9 @@ class ReaderTests(unittest.TestCase):
                       ("1 DEAT", "2 DATE Still alive"), ("1 DEAT", "2 PLAC Unknown"),
                       ("1 DEAT", "2 DATE Living in 2015"), ("1 DEAT", "2 PLAC Still living"), ("1 DEAT", "2 AGE"),
                       ("1 DEAT", "2 AGE 0"), ("1 DEAT", "2 DATE 0000"), ("1 DEAT", "2 SOUR"), ("1 DEAT No",),
-                      ("1 DEAT", "2 PLAC not known yet"), ("1 DEAT", "2 CAUS ?")):
+                      ("1 DEAT", "2 PLAC not known yet"), ("1 DEAT", "2 CAUS ?"),
+                      ("1 DEAT", "2 DATE (not deceased)"), ("1 DEAT Y", "2 DATE (hasn't died)"), ("1 DEAT", "2 DATE Dead?"),
+                      ("1 DEAT", "2 DATE unknown if he is dead"), ("1 BURI", "2 DATE never been buried")):
             with self.subTest(entry=entry):
                 person = self.person(*birth, *entry)
                 self.assertTrue(person.living)
@@ -349,12 +366,13 @@ class ReaderTests(unittest.TestCase):
         for entry in (("1 DEAT Y",), ("1 DEAT", "2 DATE Abt. 1990"), ("1 DEAT", "2 PLAC Living Springs, Montana"),
                       ("1 DEAT", "2 SOUR Death index"), ("1 DEAT", "2 DATE Deceased"), ("1 BURI", "2 PLAC Town"),
                       ("1 DEAT", "2 CAUS Fever"), ("1 DEAT Killed in action",), ("1 DEAT", "2 DATE died young"),
-                      ("1 DEAT", "2 AGE 71y"), ("1 DEAT", "2 PLAC Assisted Living Center, Harbor Town")):
+                      ("1 DEAT", "2 AGE 71y"), ("1 DEAT", "2 DATE died, year not known"), ("1 DEAT", "2 PLAC Assisted Living Center, Harbor Town")):
             with self.subTest(entry=entry):
                 self.assertFalse(self.person(*birth, *entry).living)
         old = self.person("1 BIRT", "2 DATE Abt. 1850", "1 DEAT")
         self.assertFalse(old.living)
         for died, living in (("living", True), ("no", True), ("not yet", True), ("ask Aunt Jo", True), ("0", True),
+                             ("not deceased", True), ("not known to be dead", True),
                              ("yes", False), ("1990", False), ("in childhood", False)):
             with self.subTest(died=died):
                 self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")

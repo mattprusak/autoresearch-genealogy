@@ -5,8 +5,9 @@ and disproven steps are reported and left out. Otherwise use the best
 citation on the child's birth, baptism, FAMC or the family itself. QUAY 3
 is strong, 2 or ungraded is moderate, 0 or 1 is speculative. A citation on
 the family is moderate at best, because it may be a marriage entry that names
-no children. An online tree or GEDCOM alone is speculative at best. No
-citation means unsourced.
+no children. A birth record says nothing about adoptive, foster or step parents,
+unless the file ties it to that family. An online tree or GEDCOM alone is
+speculative at best. No citation means unsourced.
 A vault's Parent Links table grades individual steps. Parents missing from
 the table use the source on their own row, never a grade for the person.
 
@@ -362,7 +363,7 @@ def _records(text, tree, references):
             tree.skipped_lines += 1
             continue
         damaged += "\ufffd" in line
-        level, key, tag, value = int(m[1]), m[2] or "", m[3].upper(), m[4] or ""
+        level, key, tag, value = int(m[1]), m[2] or "", m[3].upper(), (m[4] or "").replace("@@", "@")
         if level > len(stack):
             tree.skipped_lines += 1
             continue
@@ -437,6 +438,10 @@ def _sources(record, titles):
 _ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
 # People die in an assisted living center, so a place counts only if it says nothing else.
 _ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\W*", re.I)
+# "Not deceased", "unknown if dead" and "dead?" are no evidence of a death.
+_DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether)\s+(?:(?:known to be|yet|been|he|she|they|is|are|was|has|have|"
+                    r"actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
+                    r"|^\D*\?\W*$", re.I)
 _DEAD = re.compile(r"[1-9]|\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|true)\b", re.I)
 _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
                     r"|(?:no|not|never)\b.*", re.I)
@@ -444,6 +449,8 @@ _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|priv
 
 def _fate(words: str, place: str = "", backed: bool = False) -> str:
     """Read a death, burial or cremation entry. Some files write "Living" there, or nothing at all."""
+    if _DOUBT.search(words):
+        return ""
     if _ALIVE.search(words) or _ALIVE_PLACE.fullmatch(place):
         return "" if re.search(r"[1-9]", words) else "living"
     return "deceased" if backed or _DEAD.search(words) or not _BLANK.fullmatch(place) else ""
@@ -635,8 +642,13 @@ def _gedcom(path: Path, tree: Tree):
                 continue
             status = ref.text("STAT").casefold()
             tree.rated |= status == "proven"
-            evidence = [r for r in individuals[cid].items if r.tag in ("BIRT", "BAPM", "CHR", "CHRA")]
-            evidence.append(ref)
+            births, tied = [], []
+            for r in individuals[cid].items:
+                if r.tag in ("BIRT", "BAPM", "CHR", "CHRA"):
+                    if not r.text("FAMC"):
+                        births.append(r)
+                    elif _id(r.text("FAMC")) == fid:
+                        tied.append(r)
             for pid in known:
                 if status == "disproven":
                     tree.rejected.append((cid, pid))
@@ -652,6 +664,7 @@ def _gedcom(path: Path, tree: Tree):
                 # HUSB and WIFE are only places in the record. Two mothers fill both.
                 role = {"F": "mother", "M": "father"}.get((tree.people[pid].sex or "").upper()[:1], role)
                 link = ParentLink(cid, pid, role, kind)
+                evidence = [*tied, *(births if kind in ("birth", "unknown") else []), ref]
                 _grade(link, evidence, family, status, titles)
                 if link.tier == TIERS[3] and tree.people[cid].sources:
                     link.reason = ELSEWHERE

@@ -5,7 +5,7 @@
 The Christmas update: know which ancestors you can trust, and ask your family while you are together.
 
 ### Added
-- `scripts/family_tree.py` with three offline tools for GEDCOM files and vaults. `check` shows where the proof stops and which step to fix first. `questions` makes questions for relatives. `page` makes a family page. Living people, everything they share with others, and your notes stay off it.
+- `scripts/family_tree.py` with three offline tools for GEDCOM files and vaults. `check` shows where the proof stops and which step to fix first. `questions` makes questions for relatives. `page` makes a family page. Living people and everything they share with others stay off it, and so do notes, jobs and the titles of sources unless you ask for them.
 - `family-history` skill, so that you can say what you want in normal words. Also available as a Claude Code plugin.
 - `guides/how-to-run.md` and a Russian start page, `START_HERE.ru.md`.
 - Family Gathering Pack with a 15 minute version.

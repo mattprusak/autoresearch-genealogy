@@ -34,14 +34,13 @@ def _conflict(person: Person, subject):
         return f"The file gives {years[0]} and {years[1]} for {subject}’s birth. Do you remember a birthday?"
 
 
-def _topics(person, tree, weak):
-    subject = person.name
+def _topics(person, tree, subject, weak):
     conflict = _conflict(person, subject)
     if conflict:
         yield "birthday", conflict
     if weak:
         word = {"F": "daughter", "M": "son"}.get((person.sex or "").upper()[:1], "child")
-        yield "parentage", f"What makes us think {subject} was the {word} of {weak.name}?"
+        yield "parentage", f"What makes us think {subject} was the {word} of {weak}?"
     female = (person.sex or "").upper().startswith("F")
     if female and (not person.surname or any(
             normalize(person.surname) == normalize(tree.people[s].surname or "")
@@ -89,20 +88,20 @@ def questions(tree: Tree, maximum: int = 12) -> list[str]:
     """Include the three closing questions in the limit. Use each topic once per person."""
     spots = trace(tree, max_generation=6)
     living = Living(tree)
-    # "Mother of Robin Example" can stand where a name should be.
-    eligible = {pid for pid, spot in spots.items()
+    eligible = {pid: name for pid, spot in spots.items()
                 if 3 <= spot.generation <= 6 and _deceased(tree.people[pid])
-                and not living.named_in(tree.people[pid].name, [pid])}
+                and (name := living.name(tree.people[pid]))}
     evidence = {}
     for step in weak_steps(tree):
         if step.child in eligible and step.parent in eligible:
-            evidence.setdefault(step.child, tree.people[step.parent])
+            evidence.setdefault(step.child, eligible[step.parent])
     candidates = {}
     for pid in spots:
         if pid in eligible:
             person = tree.people[pid]
             who = ", ".join(filter(None, [relationship(spots[pid].generation, person.sex), person.years]))
-            candidates[pid] = {topic: f"{text} ({who})" for topic, text in _topics(person, tree, evidence.get(pid))}
+            topics = _topics(person, tree, eligible[pid], evidence.get(pid))
+            candidates[pid] = {topic: f"{text} ({who})" for topic, text in topics}
 
     priorities = ("parentage", "birthday", "maiden", "migration")
     used = Counter()

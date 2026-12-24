@@ -11,10 +11,10 @@ only the name is kept. Their dates, places, notes and sources never reach the
 page. The same goes for everything they share with somebody who has died: a
 marriage, a home, an adoption, the reason for a step to a parent.
 
-Text about other people is left out where it names somebody living. Notes are
-left out altogether, unless ``notes=True``, because they can tell things that no
-program recognizes. Ids are replaced, because in a vault the id can be the name
-of the file.
+About people who have died the page shows names, dates, places and grades. Free
+text can tell things about the living that no program recognizes. So notes, jobs
+and the titles of sources stay off, unless ``details=True``. Ids are replaced,
+because in a vault the id can be the name of the file.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from .private import Living
 TEMPLATE = Path(__file__).with_name("page_template.html")
 SEAL = "<!-- autoresearch-genealogy page "
 HIDDEN_NAME = "Living"
-HIDDEN_SOURCE = "A source that names a living relative"
+HIDDEN_SOURCE = "A source that may name a living relative"
 QUESTIONS = 9
 
 EVENT_WORDS = {
@@ -54,6 +54,11 @@ EVENT_WORDS = {
     "will": "Will",
     "probate": "Probate",
 }
+# A date and a place say enough about these. The others need words from the file.
+PLAIN_EVENTS = {
+    "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
+    "immigration", "emigration", "naturalization", "census", "military",
+}
 # These belong to both partners, so they stay off the page while one may be living.
 SHARED_EVENTS = {
     "marriage", "divorce", "engagement", "marriage banns", "marriage contract",
@@ -68,38 +73,48 @@ def _in_order(event: model.Event):
     return ends.get(event.kind, 2), when is None, when or date.min
 
 
-def _events(person: model.Person, clean, partner_living: bool, notes: bool) -> list[dict]:
+def _any_living(tree: model.Tree, people) -> bool:
+    return any(tree.people[pid].living for pid in people if pid in tree.people)
+
+
+def _events(tree: model.Tree, person: model.Person, private: Living, details: bool) -> list[dict]:
+    partner_living = _any_living(tree, person.spouses)
+    parent_living = _any_living(tree, (link.parent for link in person.parents))
     rows = []
     for event in sorted(person.events, key=_in_order):
         if partner_living and (event.shared or event.kind in SHARED_EVENTS):
             continue
+        if (parent_living and event.kind == "adoption") or not (details or event.kind in PLAIN_EVENTS):
+            continue
+        # Words that are not a date can say anything.
+        dated = event.date and (event.date.earliest or event.date.latest)
         row = {
             "what": EVENT_WORDS.get(event.kind, event.kind.replace("_", " ").capitalize()),
-            "when": clean(event.date.display) if event.date else "",
-            "where": clean(event.place),
-            "detail": clean(event.detail),
-            "note": clean(event.note) if notes else "",
+            "when": event.date.display if dated else "",
+            "where": private.place(event.place),
+            "detail": private.clean(event.detail) if details else "",
+            "note": private.clean(event.note) if details else "",
         }
         if any(row[part] for part in ("when", "where", "detail", "note")):
-            row["sources"] = [clean(source, HIDDEN_SOURCE) for source in event.sources]
             rows.append(row)
     return rows
 
 
-def _family(tree: model.Tree, pid: str) -> list[str]:
-    """This person with parents, spouses and children, as far as they have died."""
-    person = tree.people[pid]
-    near = [pid, *person.spouses, *person.children, *(link.parent for link in person.parents)]
-    return [p for p in near if p in tree.people and not tree.people[p].living]
+def _cited(person: model.Person, partner_living: bool) -> list[str]:
+    """The titles of all sources on this person's own card, each one once."""
+    events = [event for event in person.events
+              if not (partner_living and (event.shared or event.kind in SHARED_EVENTS)) and event.kind != "adoption"]
+    return list(dict.fromkeys([*person.sources, *(source for event in events for source in event.sources)]))
 
 
-def notes_left_out(tree: model.Tree) -> int:
-    """How many people on the page have notes that only ``notes=True`` shows."""
-    return sum(1 for pid in check.trace(tree) if not tree.people[pid].living
-               and (tree.people[pid].notes or any(event.note for event in tree.people[pid].events)))
+def details_left_out(tree: model.Tree) -> int:
+    """How many people on the page have words in the file that only ``details=True`` shows."""
+    return sum(1 for pid in check.trace(tree) if not (person := tree.people[pid]).living
+               and (person.notes or person.sources
+                    or any(event.note or event.detail or event.sources for event in person.events)))
 
 
-def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", notes: bool = False) -> dict:
+def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False) -> dict:
     """Everything the page shows, with living people already removed."""
     if living not in ("hide", "names"):
         raise ValueError("living must be 'hide' or 'names'")
@@ -116,18 +131,17 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
         if person is None:
             return "Unknown"
         if person.living:
-            return HIDDEN_NAME if living == "hide" else person.name or "Name unknown"
-        # "Mother of Robin Example" can stand where a name should be.
-        return private.clean(person.name, [pid]) or "Name unknown"
+            return HIDDEN_NAME if living == "hide" else private.name(person) or "Name unknown"
+        return private.name(person) or "Name unknown"
+
+    def titles(sources) -> list[str]:
+        return list(dict.fromkeys(private.clean(source, HIDDEN_SOURCE) for source in sources))
 
     people = {}
     for pid, spot in traces.items():
         person = tree.people[pid]
-        family = _family(tree, pid)
-
-        def clean(text, instead="", family=family):
-            return private.clean(text, family, instead)
-
+        # An adoption, a reason or a source belongs to the child and to both parents.
+        shared = person.living or _any_living(tree, (link.parent for link in person.parents))
         card = {
             "name": shown_name(pid),
             "living": bool(person.living),
@@ -143,22 +157,19 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
                 continue
             step = {"id": alias[link.parent], "role": link.role, "kind": "unknown",
                     "tier": "known" if link.known else link.tier}
-            # An adoption, a reason or a source belongs to both people.
-            if not person.living and not tree.people[link.parent].living:
-                step.update(
-                    kind=link.kind,
-                    reason=link.reason,
-                    sources=[clean(source, HIDDEN_SOURCE) for source in link.sources],
-                    settle=clean(link.settle),
-                )
+            if not shared:
+                step.update(kind=link.kind, reason=link.reason, cited=len(link.sources))
+                if details:
+                    step.update(sources=titles(link.sources), settle=private.clean(link.settle))
             card["parents"].append(step)
         if not person.living:
-            partner_living = any(tree.people[s].living for s in person.spouses if s in tree.people)
+            cited = _cited(person, _any_living(tree, person.spouses))
             card.update(
                 years=person.years,
-                events=_events(person, clean, partner_living, notes),
-                notes=[text for note in person.notes if (text := clean(note))] if notes else [],
-                sources=[clean(source, HIDDEN_SOURCE) for source in person.sources],
+                events=_events(tree, person, private, details),
+                notes=[text for note in person.notes if (text := private.clean(note))] if details else [],
+                cited=len(cited),
+                sources=titles(cited) if details else [],
                 spouses=[shown_name(s) for s in person.spouses if s in tree.people],
                 children=[shown_name(c) for c in person.children if c in tree.people],
             )
@@ -166,8 +177,8 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
 
     steps = []
     for weak in check.weak_steps(tree):
-        hidden = tree.people[weak.child].living or tree.people[weak.parent].living
-        near = _family(tree, weak.child)
+        child = tree.people[weak.child]
+        hidden = child.living or _any_living(tree, (link.parent for link in child.parents))
         steps.append(
             {
                 "child": alias[weak.child],
@@ -175,7 +186,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
                 "tier": weak.tier,
                 "behind": len(weak.behind),
                 "reason": "" if hidden else weak.reason,
-                "settle": "" if hidden else private.clean(weak.settle, near),
+                "settle": "" if hidden or not details else private.clean(weak.settle),
             }
         )
 
@@ -199,8 +210,8 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     }
 
 
-def render(tree: model.Tree, title: str | None = None, living: str = "hide", notes: bool = False) -> str:
-    data = page_data(tree, title=title, living=living, notes=notes)
+def render(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False) -> str:
+    data = page_data(tree, title=title, living=living, details=details)
     # "</script>" or "<!--" inside a note must not end the data block early.
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     blob = blob.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")

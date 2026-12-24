@@ -307,6 +307,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     box.append(el("h3", { text: title }), ul);
     return box;
   }
+  function inFile(n) { return n === 1 ? "The family file names 1 source." : "The family file names " + n + " sources."; }
   function show(id) {
     var who = people[id], panel = $("panel");
     picked = id;
@@ -337,6 +338,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
         var box = el("div", { "class": "how" }, line);
         if (p.reason) box.append(el("p", { "class": "dim", text: p.reason }));
         if (p.sources && p.sources.length) box.append(el("p", { "class": "dim", text: "Source: " + p.sources.join("; ") }));
+        else if (p.cited) box.append(el("p", { "class": "dim", text: inFile(p.cited) }));
         if (p.settle && p.tier !== "strong_signal") box.append(el("p", { "class": "dim", text: "What would settle it: " + p.settle }));
         parts.push(box);
       });
@@ -344,9 +346,8 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     if (!who.living) {
       parts.push(list("Married to", who.spouses), list("Children", who.children));
       if (who.notes.length) { parts.push(el("h3", { text: "Notes" })); who.notes.forEach(function (n) { parts.push(el("p", { text: n })); }); }
-      var cited = new Set(who.sources);
-      who.events.forEach(function (e) { e.sources.forEach(function (s) { cited.add(s); }); });
-      parts.push(list("Sources", Array.from(cited)));
+      if (who.sources.length) parts.push(list("Sources", who.sources));
+      else if (who.cited) parts.push(el("h3", { text: "Sources" }), el("p", { "class": "dim", text: inFile(who.cited) }));
     }
     panel.replaceChildren.apply(panel, parts.filter(Boolean));
     panel.hidden = false; panel.scrollTop = 0;

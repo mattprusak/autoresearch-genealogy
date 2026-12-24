@@ -256,6 +256,10 @@ class KnownStepTests(unittest.TestCase):
         self.assertIn("2 more are known to your family", check.render(tree, report))
         self.assertTrue(any("no sources" in warning for warning in report.warnings))
 
+    def test_a_known_step_after_a_proved_one_is_still_only_known(self):
+        report = check.analyze(self.tree(first="1 BIRT\n2 SOUR Birth certificate\n3 QUAY 3\n"))
+        self.assertEqual((report.proved, report.known, report.known_steps), (1, 1, 1))
+
     def test_a_parent_who_died_still_needs_a_record(self):
         report = check.analyze(self.tree(second="1 DEAT\n2 DATE 2001\n"))
         self.assertEqual((report.known_steps, report.weak_steps[0].child, len(report.weak_steps[0].behind)),

@@ -76,7 +76,7 @@ How `check` grades each step from a child to a parent:
 - **Strong**: a source with the top quality rating (3 of 3) on the child's birth or on the link to the parents, or a link that your program marks as proven.
 - **Moderate**: a source with no rating or a rating of 2, or a source for the family as a whole. A marriage entry may not name the child.
 - **Speculative**: a source rated 0 or 1, or a source that is only another family tree.
-- **Unsourced**: no source at all.
+- **Unsourced**: no source at all. A birth record counts only for the birth parents. For adoptive, foster and step parents, attach the source to that family link.
 - **Known**: a step from you or your parents while they may be living, when the file does not prove it. Most programs leave out the records of living people. `check` counts these apart and does not call them proved.
 
 Many programs, Ancestry among them, never rate a source. In such a file `check` cannot say what is proved. It counts the steps that have a source, and says so. Then open the sources one by one and check that each one names both the child and the parent.
@@ -85,7 +85,9 @@ If nearly everything comes out as unsourced, look at the export settings. Many p
 
 Who counts as living: anybody whose death or age the file does not show. A person born at least 110 years ago has died. For people without dates the tools use the dates of their relatives. Everybody else is treated as living and left out of the page and the questions. If somebody on your page is called "Living" but has died, add the death in your family tree program, even without a date, and export again.
 
-What else stays off the page: everything a living person shares with others, such as a marriage or an adoption, sources that name a living person, and all notes. If you have read your notes and they are fine to share, add `--notes`. A program cannot recognize everything, so read the page yourself before you send it to anybody.
+What the page shows about people who have died: names, dates, places, relatives and the grade of each step. House numbers are left out. Everything they share with a living person stays off, such as a marriage or an adoption.
+
+Free text stays off too: notes, jobs, and the titles of sources. A title like "Letter from my son, 12 Mill Lane" gives away a living person, and no program can recognize every case. The page only says how many sources there are. If you have read all of it and it is fine to share, add `--details`. The tool then still leaves out texts that name a living person from your file. Read the page yourself before you send it to anybody.
 
 ## What About `/autoresearch`?
 
