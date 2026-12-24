@@ -81,9 +81,17 @@ def load_shard_manifest(vault_dir: str) -> dict:
         lines = f.readlines()
 
     manifest: dict = {}
+    in_fence = False
     i = 0
     while i < len(lines):
         line = lines[i]
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            i += 1
+            continue
+        if in_fence:
+            i += 1
+            continue
         if "|" in line:
             headers = [c.lower() for c in _cells(line)]
             if "file" in headers and "region" in headers:
