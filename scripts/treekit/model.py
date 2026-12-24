@@ -451,7 +451,7 @@ _DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether|may|might)\s+(
                     r"|^(?=\D*[^\W\d_])\D*\?[^\w?]*$", re.I)
 _DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true)\b", re.I)
 # A text that begins with a date, although no program would write it that way.
-_WHEN = re.compile(r"\W*(?:(?:in|on|about|around|approx|approximately|probably|possibly|early|mid|late|spring|summer|"
+_WHEN = re.compile(r"\W*(?:(?:in|on|about|around|approx|approximately|early|mid|late|spring|summer|"
                    r"autumn|fall|winter|before|after|between|circa|ca|c)\W+)*"
                    r"(?:0?[1-9]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W+\d)", re.I)
 _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
@@ -648,8 +648,9 @@ def _gedcom(path: Path, tree: Tree):
         known = [pid for pid in parents if pid in tree.people]
         missing += len(parents) - len(known)
         shared = list(_events(family, titles, notes))
+        household = [*parents, *(cid for cid, ref in children.items() if ref.text("STAT").casefold() != "disproven")]
         for event in shared:
-            event.people = known + [cid for cid in children if cid in tree.people and event.kind not in COUPLE_EVENTS]
+            event.people = list(parents) if event.kind in COUPLE_EVENTS else household
         contacts = _contacts(family)
         for index, pid in enumerate(known):
             p = tree.people[pid]

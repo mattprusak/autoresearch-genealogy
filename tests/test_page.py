@@ -174,10 +174,11 @@ class PageTests(unittest.TestCase):
                             ("Kay Example-mother of Robin", "Kay Example")):
             self.assertEqual(private.name(model.Person("X", name, name.split()[1])), shown)
         for place in ("St. Joseph's Nursing Home, Dublin", "St Mary's Home, Leeds", "Soldiers' Home, Dayton, Ohio",
-                      "Children's Home of Riga", "Masonic Home of Kentucky", "Smith's Funeral Home, Austin"):
+                      "Children's Home of Riga", "Masonic Home of Kentucky", "Smith's Funeral Home, Austin", "Robin's Ferry, Ohio"):
             self.assertEqual(private.place(place), place)
         for place in ("Robin's Nursing Home, Riga", "Mother's Care Home, Riga", "Kay's home, Riga", "Kay's Residence, Riga",
-                      "home of Kay, Riga", "Home of Kay, Riga", "Riga, at the Home of Kay", "nursing home of Kay, Riga"):
+                      "home of Kay, Riga", "Home of Kay, Riga", "Nursing Home of Robin, Riga",
+                      "Robin-Lee\u2019s Nursing Home, Riga", "Riga, at the Home of Kay", "nursing home of Kay, Riga"):
             self.assertEqual(private.place(place), "", place)
         private = page.Living(self.gedcom("0 @A@ INDI\n1 NAME Mary\n1 BIRT\n2 DATE 1990\n"))
         self.assertEqual(private.place("St. Mary's Church, Riga"), "St. Mary's Church, Riga")
@@ -194,6 +195,16 @@ class PageTests(unittest.TestCase):
             card = next(card for card in people if card["name"] == name)
             self.assertEqual([event["when"] for event in card["events"]], ["1938", "1940"], name)
             self.assertEqual(card["cited"], 1)
+        # Nobody knows whether a partner or a child who is not in the file has died, unless it was long ago.
+        for year, relative, shown in ((1988, "", []), (1988, "1 HUSB @GONE@\n", []), (1888, "", ["1888"])):
+            tree = self.gedcom("0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n0 @F@ FAM\n1 WIFE @M@\n"
+                               f"{relative}1 MARR\n2 DATE {year}\n")
+            self.assertEqual([event["when"] for event in data_in(page.render(tree))["people"]["p0"]["events"]], shown)
+        for child, shown in (("1 CHIL @GONE@\n", []), ("1 CHIL @C@\n", ["1920"])):
+            tree = self.gedcom("0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n0 @C@ INDI\n1 NAME Robin /Example/\n1 BIRT\n"
+                               "2 DATE 1990\n1 FAMC @F@\n2 STAT disproven\n0 @F@ FAM\n1 WIFE @M@\n" + child +
+                               "1 CENS\n2 DATE 1920\n")
+            self.assertEqual([event["when"] for event in data_in(page.render(tree, title="x"))["people"]["p0"]["events"]], shown)
         # Words that --details would not show either are not counted.
         both = self.gedcom("0 @C@ INDI\n1 NAME Robin /Example/\n0 @M@ INDI\n1 NAME Kay /Example/\n1 DEAT Y\n"
                            "0 @F@ FAM\n1 WIFE @M@\n1 CHIL @C@\n1 CENS\n2 DATE 1991\n2 SOUR Census\n")

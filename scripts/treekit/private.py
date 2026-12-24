@@ -44,6 +44,7 @@ _VISIT = re.compile(
     rf"|['\u2019]s? (?:[\w.]+ )?{_HOME}\b|\b(?:my|his|her|their) {_HOME}\b"
     rf"|(?-i:\b(?:my|our|his|her|their|cell|phone|call|email|(?:{_KIN})s?)\b)"
     rf"|^(?:son|daughter|niece|nephew|cousin|wife|husband|widow|aunt|uncle)\b", re.I)
+_SAINT = re.compile(r"\b(?:st|ste|saint)\b\.? [\w-]+", re.I)
 # St. Joseph's Nursing Home and the Children's Home are not somebody's home.
 _INSTITUTION = re.compile(
     r"\b(?:(?:st|ste|saint)\b\.? (?:[\w-]+ )?[\w-]+['\u2019]s?(?: [\w-]+)?"
@@ -130,16 +131,18 @@ class Living:
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
         text = " ".join((text or "").split())
-        owners = {normalize(word) for saint, word in
-                  re.findall(r"(\b(?:st|ste|saint)\b\.? )?(\w+)['\u2019]s\b", text, re.I) if not saint}
         parts = [part.strip() for part in text.split(",")]
+        others = _SAINT.sub("", text)
+        owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", others)}
+        # "Nursing Home of Robin". The first name is enough beside a home, but Martin's Ferry is a town.
+        guest = any(len(word) > 1 and word in self._surnames for part in others.split(",")
+                    if re.search(rf"\b{_HOME}\b", part, re.I) for word in normalize(part).split())
 
         def institution(found):
-            owner = normalize(found["owner"] or "")
-            return found[0] if owner in self._surnames or re.fullmatch(rf"(?:{_KIN})s?", owner) else " "
+            return found[0] if re.fullmatch(rf"(?:{_KIN})s?", found["owner"] or "", re.I) else " "
 
         # Each part alone, because St. Mary's in King County is not Mary King.
-        if (len(text) > 150 or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
+        if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
                 or any(self.named_in(part, names_only=True) for part in parts)):
             return ""
         return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))

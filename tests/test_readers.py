@@ -400,7 +400,7 @@ class ReaderTests(unittest.TestCase):
         for died, living in (("living", True), ("no", True), ("not yet", True), ("ask Aunt Jo", True), ("0", True),
                              ("not deceased", True), ("not known to be dead", True),
                              ('"No, checked in 2024"', True), ("asked in 2024", True), ("in 2021, in Boston", False),
-                             ("approx. 2020", False), ("probably 2020", False), ("around 2020", False),
+                             ("approx. 2020", False), ("possibly 2020?", True), ("around 2020", False),
                              ("yes", False), ("1990", False), ("in childhood", False)):
             with self.subTest(died=died):
                 self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")

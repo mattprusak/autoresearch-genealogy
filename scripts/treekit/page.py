@@ -74,13 +74,18 @@ def _any_living(tree: model.Tree, people) -> bool:
 
 def _own_events(tree: model.Tree, person: model.Person) -> list[model.Event]:
     """Leave out what this person shares with somebody who may be living."""
-    partner = _any_living(tree, person.spouses)
     parent = _any_living(tree, (link.parent for link in person.parents))
+    long_ago = date.today().year - 110
 
     def shared(event):
-        if event.people:
-            return _any_living(tree, event.people)
-        return parent if event.kind == "adoption" else partner and event.kind in model.COUPLE_EVENTS
+        if event.kind == "adoption" and not event.people:
+            return parent
+        couple = event.kind in model.COUPLE_EVENTS
+        people = event.people or ([person.id, *person.spouses] if couple else [person.id])
+        # Some exports leave out the living. Then nobody can say whether the missing partner has died.
+        missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
+        recent = not (event.date and event.date.latest and event.date.latest.year < long_ago)
+        return _any_living(tree, people) or (missing and recent)
 
     return [event for event in person.events if not shared(event)]
 
