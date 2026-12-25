@@ -102,13 +102,13 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 |---|---|---|
 | Appenzell Ausserrhoden | 163 books, about 50,000 pages | https://www.kirchenbuecher-ar.ch/ |
 | Basel-Stadt | Church records as images on FamilySearch, open to all users. The state archive has its own digital reading room. | [Collection 1640373](https://www.familysearch.org/en/search/collection/1640373), https://dls.staatsarchiv.bs.ch/ |
-| Bern | Most parishes from the Reformation to 1875. Frutigen, Guttannen, and Saanen are missing. | https://dls.sta.be.ch/records/hierarchy/37 |
+| Bern | Most parishes from the Reformation to 1875. Frutigen, Guttannen, Lenk, and Saanen are missing. | https://dls.sta.be.ch/records/hierarchy/37 |
 | Geneva | Parish and civil registers from the 16th century to 1900, in the Adhémar database | https://archives-etat-ge.ch/ |
 | Lucerne | Parish records from about 1600 to 1875, most of them online | https://dls.staatsarchiv.lu.ch/dls/nav/kirchenbuecher/ |
 | Neuchâtel | Parish and civil registers to 1875 (series ECC), in the Flora database | [Archive page with link](https://www.ne.ch/themes/culture-et-patrimoine/archives-historiques/consultations-et-utilisation-des-archives) |
 | Nidwalden | Family books (Stammbücher), about 1818 to 1928, not the church books | https://archives-quickaccess.ch/search/StANW/stammbuch |
 | St. Gallen | Catholic and Reformed church books, and civic registers. Volumes with entries from the 20th century are locked. | https://dls.staatsarchiv.sg.ch/records/hierarchy/778314 |
-| Schaffhausen | 129 volumes, 40,900 images | https://www.staatsarchiv.sh.ch/ (follow the link for family historians in the archive catalog) |
+| Schaffhausen | 129 volumes, 40,900 images (count from 2019). The books of the town of Schaffhausen and of Stein am Rhein are in their own town archives. | [Guide for family historians](https://klio.sh.ch/dls/recherche/familienforschung/family-search/), or through https://www.staatsarchiv.sh.ch/ |
 | Ticino | Parish registers of the whole canton, on FamilySearch | https://www.familysearch.org/en/search/catalog |
 | Vaud | More than 4,000 registers: parishes 1562 to 1821, cantonal civil registers 1821 to 1875, and federal registers from 1876 as far as they are open | https://davel-vd.ch/ |
 | Zurich | See the section below | |
@@ -127,15 +127,6 @@ The remaining cantons were not verified for this guide. That is not evidence tha
 
 The surviving marriage entries up to 1800 are indexed by name for the whole canton. There is no comparable index of baptisms and burials. The scans of the church books are published by the State Archives of Zurich and, for the parishes of the city, by the City Archives.
 
-### Zürcher Quellensuche (archivquellen.ch)
-- **URL**: https://archivquellen.ch/genealogy
-- **Coverage**: A private, unofficial prototype, not a service of the State Archives. It makes the marriage entries from 1524 to 1800 searchable by name, and lists for each of 169 parishes which church books survive, for which years, and where the scan is.
-- **Cost**: Free (no account)
-- **Searchable**: Yes (by surname, parish, or hamlet). The entry page and the pages on parishes, surnames, and marriages are in English. The search, its result lists, and the single entries are in German.
-- **AI accessibility**: AI-readable. Documented JSON API (https://archivquellen.ch/api/v1/openapi.json), MCP server (https://archivquellen.ch/api/mcp), and overview for AI tools (https://archivquellen.ch/llms.txt).
-- **Key use**: Find a marriage before 1800, take the origin of bride and groom from the entry, and get the right volume for the baptisms.
-- **Note**: Baptisms, deaths, and marriages after 1800 are not indexed by name here. FamilySearch has partial indexes. Everything else has to be read in the scans, and the server of the State Archives excludes programs in `robots.txt`, so a person opens them in a browser. Ask any tool that reports a baptism from these books for volume and page.
-
 ### Zurich Marriage Database, 16th to 18th Century (Zürcher Ehedaten)
 - **URL**: https://www.archives-quickaccess.ch/search/stazh/edb (search), https://doi.org/10.5281/zenodo.11191059 (download)
 - **Coverage**: About 296,000 marriages and banns from the surviving church books of the canton, from the Reformation to 1800. Published by the State Archives.
@@ -151,6 +142,15 @@ The surviving marriage entries up to 1800 are indexed by name for the whole cant
 - **Searchable**: Browse-only. The first pages of each volume describe its content and years.
 - **AI accessibility**: The list of volumes is AI-readable. The volumes open as page images in an e-paper viewer, so treat them as browser-only. A person can save them as PDF.
 - **Note**: For the church books of the city of Winterthur no online scans were found.
+
+### Zürcher Quellensuche (archivquellen.ch)
+- **URL**: https://archivquellen.ch/genealogy
+- **Coverage**: A private, unofficial prototype, not a service of the State Archives. It is run by Tim Rüdiger, who wrote this guide. It makes the marriage entries from 1524 to 1800 searchable by name, and lists for each of 169 parishes which church books survive, for which years, and where the scan is.
+- **Cost**: Free (no account)
+- **Searchable**: Yes (by surname, parish, or hamlet). The entry page and the pages on parishes, surnames, and marriages are in English. The search, its result lists, and the single entries are in German.
+- **AI accessibility**: AI-readable. Documented JSON API (https://archivquellen.ch/api/v1/openapi.json), MCP server (https://archivquellen.ch/api/mcp), and overview for AI tools (https://archivquellen.ch/llms.txt). An AI tool should ask you before it connects to the MCP server.
+- **Key use**: Find a marriage before 1800, take the origin of bride and groom from the entry, and get the right volume for the baptisms.
+- **Note**: Baptisms, deaths, and marriages after 1800 are not indexed by name here. FamilySearch has partial indexes. Everything else has to be read in the scans, and the server of the State Archives excludes programs in `robots.txt`, so a person opens them in a browser. Ask any tool that reports a baptism from these books for volume and page.
 
 ## Emigrants
 
@@ -179,7 +179,7 @@ Catholic and Protestant cantons used different calendars for more than a century
 |---|---|
 | Catholic cantons | January 1584 (Obwalden and Nidwalden a month later) |
 | Valais | 1656 (Lower Valais 1622) |
-| Zurich, Bern, Basel, Schaffhausen, Neuchâtel, Geneva | December 31, 1700 was followed by January 12, 1701 |
+| Zurich, Bern, Basel, Schaffhausen, Neuchâtel, Geneva, Catholic Glarus | December 31, 1700 was followed by January 12, 1701 |
 | City of St. Gallen | 1724 |
 | Appenzell Ausserrhoden, Protestant Glarus | 1798 |
 | Graubünden | Catholic municipalities 1623 to 1624, Protestant municipalities 1783 to 1812 |

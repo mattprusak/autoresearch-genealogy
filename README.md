@@ -131,6 +131,7 @@ The method follows Andrej Karpathy's autoresearch idea: a loop with a goal, in w
 
 - [Dominic Delmolino](https://github.com/ddelmoli) wrote the military sweep, the citation tracing and name origin workflows, the research techniques, and better versions of several prompts. [His fork](https://github.com/ddelmoli/autoresearch-genealogy) goes much further and is the place to go for large trees.
 - [Omar Sarhan](https://github.com/OmarSarhan) corrected the UK and Ireland guides and made the prompt checks more reliable.
+- [Tim Rüdiger](https://github.com/ruedtim) wrote the Switzerland guide.
 - [Steve Ruiz](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914) shared a genealogy skill that the December research used. It is separate from this toolkit and worth reading.
 
 ## Contributing
