@@ -8,7 +8,7 @@ tags: [genealogy, archives]
 
 # Switzerland
 
-Swiss records are well preserved, but there is no national portal. Church books and older civil registers belong to the 26 cantons, and each canton decides what goes online. The key to Swiss records is the place of citizenship (German: Heimatort or Bürgerort, French: lieu d'origine, Italian: luogo d'attinenza), not the place of birth.
+Swiss records are well preserved, but there is no national portal. Church books and older civil registers are held by cantonal archives, municipalities, and churches, and what is online differs from canton to canton. The key to Swiss records is the place of citizenship (German: Heimatort or Bürgerort, French: lieu d'origine, Italian: luogo d'attinenza), not the place of birth.
 
 This guide lists only what can be used online for free, without a visit or an inquiry to an archive. Read [Archive Manners](../reference/archive-manners.md) before an AI tool opens any of these sites.
 
@@ -19,7 +19,7 @@ Every Swiss citizen belongs to a municipality, and the family keeps that citizen
 - Swiss passports, identity cards, and civil certificates name the place of citizenship, where other countries name the place of birth.
 - A foreign record that says "born in Switzerland" or names only a canton is not enough. Look for the municipality in family papers, naturalization files, church registers of the immigrant congregation, and obituaries.
 - If you know the surname but not the municipality, use the Register of Swiss Surnames (below) to list candidates.
-- Religion matters too. Before 1876 the churches kept the registers, separately for each denomination.
+- Religion matters too. Before 1876 most registers were kept by the churches, separately for each denomination. Some cantons had civil registers earlier (see the table below), and some parish registers include people of other denominations.
 
 Source: Federal Department of Foreign Affairs, [Genealogical research](https://www.schweiz-vereinigtestaatenvonamerika.eda.admin.ch/en/genealogical-research-tracing-your-family-history).
 
@@ -80,15 +80,15 @@ Nationwide since January 1, 1876. Some cantons started earlier:
 | Canton | Civil registers before 1876 |
 |---|---|
 | Geneva | From 1798, when it was annexed to France |
-| Jura | 1792 to 1815 under French rule, then church registers with official status |
+| Jura | 1792 to 1815 under French rule, then church registers with official status, and municipal civil registers from 1873 |
 | Vaud | 1821 to 1875 |
 | Solothurn | 1836 to 1875 |
 
-Vaud, Geneva, and Neuchâtel have put older civil registers online (see the canton table). Several cantons treat their registers as open once a birth is more than 110 years old, a marriage more than 80, and a death more than 50, following article 92a of the [Civil Status Ordinance](https://www.fedlex.admin.ch/eli/cc/2004/362/de). Others apply longer limits: Appenzell Ausserrhoden uses 120 years. Anything more recent is not public, so do not expect to find it online.
+Vaud, Geneva, and Neuchâtel have put older civil registers online (see the canton table). Under article 92a of the [Civil Status Ordinance](https://www.fedlex.admin.ch/eli/cc/2004/362/de), registry offices must have access to birth registers for at least 110 years, marriage registers for 80, and death registers for 50. Many archives open their registers after these periods. Others have their own rules: Appenzell Ausserrhoden uses 120 years, and Zurich allows research in its duplicate registers once they are older than 80 years. Check the rules of the archive, and do not expect to find recent registers online.
 
 ### Church Records (Kirchenbücher, registres paroissiaux, registri parrocchiali)
 
-The main source before 1876. Reformed parishes began in the 16th century, the oldest in the 1520s. Catholic parishes followed about 50 years later. Besides baptisms, marriages, and burials, look for family registers, household registers (Haushaltungsrodel), and civic registers (Bürgerregister), which list whole families.
+The main source before 1876. The oldest Reformed registers begin in the 1520s. Catholic registers became common after the Council of Trent (1563), and a few are older: Porrentruy has baptisms from 1481. Besides baptisms, marriages, and burials, look for family registers, household registers (Haushaltungsrodel), and civic registers (Bürgerregister), which list whole families.
 
 Expect old German script (Kurrent) in the Reformed cantons, Latin in Catholic registers, and French or Italian in the west and south.
 
@@ -100,6 +100,7 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 
 | Canton | What is online | Where |
 |---|---|---|
+| Aargau | Selected parishes only, among them Erlinsbach and Kirchberg, as PDF files in the archive catalog | https://www.ag.ch/staatsarchiv/suche/detail.aspx?ID=2403 |
 | Appenzell Ausserrhoden | 163 books, about 50,000 pages | https://www.kirchenbuecher-ar.ch/ |
 | Basel-Stadt | Church records as images on FamilySearch, open to all users. The state archive has its own digital reading room. | [Collection 1640373](https://www.familysearch.org/en/search/collection/1640373), https://dls.staatsarchiv.bs.ch/ |
 | Bern | Most parishes from the Reformation to 1875. Frutigen, Guttannen, Lenk, and Saanen are missing. | https://dls.sta.be.ch/records/hierarchy/37 |
@@ -115,11 +116,11 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 
 **AI accessibility**: Browser-only, almost without exception. The portals of Basel-Stadt, Bern, Lucerne, St. Gallen, and Schaffhausen exclude programs in `robots.txt`, and automated requests to those of Bern, Lucerne, St. Gallen, and Schaffhausen end at a bot check. Vaud checks the browser first. Appenzell Ausserrhoden excludes AI tools by name. Respect this and do not send programs to these servers. Let the AI work out parish, volume, and years, and let a person open the scan.
 
-**Verification note**: The canton of Geneva had switched off its online applications for security reasons from December 23, 2026 to January 4, 2027, so the entry rests on the archive's own announcement. The portals behind a bot check were not opened. Their entries rest on the official pages of the archives.
+**Verification note**: The canton of Geneva had switched off its online applications for security reasons from December 23, 2026 to January 4, 2027, so the entry rests on the archive's own announcement. The archive catalog of Aargau was also offline over the holidays, so its entry rests on search results. The portals behind a bot check were not opened. Their entries rest on the official pages of the archives.
 
 ### No Free Scans Found
 
-For Aargau, Fribourg, Graubünden, Solothurn, Thurgau, and Valais, no free scans published by the canton were found. FamilySearch may hold films, so check its [catalog](https://www.familysearch.org/en/search/catalog).
+For Fribourg, Graubünden, Solothurn, Thurgau, and Valais, no free scans published by the canton were found. FamilySearch may hold films, so check its [catalog](https://www.familysearch.org/en/search/catalog). Graubünden received part of the FamilySearch scans in 2026 and is adding them to its archive database. Whether they can be opened from home was not confirmed.
 
 The remaining cantons were not verified for this guide. That is not evidence that nothing is online.
 
@@ -145,7 +146,7 @@ The surviving marriage entries up to 1800 are indexed by name for the whole cant
 
 ### Zürcher Quellensuche (archivquellen.ch)
 - **URL**: https://archivquellen.ch/genealogy
-- **Coverage**: A private, unofficial prototype, not a service of the State Archives. It is run by Tim Rüdiger, who wrote this guide. It makes the marriage entries from 1524 to 1800 searchable by name, and lists for each of 169 parishes which church books survive, for which years, and where the scan is.
+- **Coverage**: A private, unofficial prototype, not a service of the State Archives. It is run by Tim Rüdiger, who wrote this guide. It makes the marriage entries from 1524 to 1800 searchable by name, and lists for 169 parishes in and around Zurich which church books survive and for which years, with links to scans where they exist.
 - **Cost**: Free (no account)
 - **Searchable**: Yes (by surname, parish, or hamlet). The entry page and the pages on parishes, surnames, and marriages are in English. The search, its result lists, and the single entries are in German.
 - **AI accessibility**: AI-readable. Documented JSON API (https://archivquellen.ch/api/v1/openapi.json), MCP server (https://archivquellen.ch/api/mcp), and overview for AI tools (https://archivquellen.ch/llms.txt). An AI tool should ask you before it connects to the MCP server.
@@ -173,7 +174,7 @@ For arrivals, see [usa-colonial.md](usa-colonial.md) and [usa-immigration.md](us
 
 ## Calendar Change
 
-Catholic and Protestant cantons used different calendars for more than a century. The same day can carry two dates that are 10 days apart (11 days from March 1700).
+Catholic and Protestant cantons used different calendars for more than a century. The same day can carry two dates that are 10 days apart (11 days from March 1700, 12 days from March 1800).
 
 | Region | Change to the Gregorian calendar |
 |---|---|
