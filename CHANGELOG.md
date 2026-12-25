@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25
+
+### Added
+- `archives/switzerland.md` from Tim Rüdiger: the place of citizenship, free church book scans by canton, Zurich marriages before 1800, emigrant lists, and calendar changes by region.
+
 ## 2026-12-24
 
 The Christmas update: know which ancestors you can trust, and ask your family while you are together.

@@ -24,6 +24,7 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [germany.md](germany.md) | Germany | Archion, Matricula, regional archives |
 | [netherlands.md](netherlands.md) | Netherlands | WieWasWie, OpenArchives, Delpher |
 | [austria.md](austria.md) | Austria, Vienna | Matricula, ANNO, Lehmann, IKG Wien |
+| [switzerland.md](switzerland.md) | Switzerland | Church book scans by canton, FamilySearch, Register of Swiss Surnames, HLS, e-newspaperarchives.ch |
 | [hungary.md](hungary.md) | Hungary (historic) | FamilySearch, Matricula, Arcanum |
 | [norway.md](norway.md) | Norway | Digitalarkivet, nb.no, FamilySearch |
 | [sweden.md](sweden.md) | Sweden | Arkiv Digital, SVAR, Riksarkivet |
