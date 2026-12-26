@@ -12,7 +12,7 @@ from pathlib import Path
 # Run directly from a read-only download without creating cache files.
 sys.dont_write_bytecode = True
 
-from treekit import check, model, questions
+from treekit import check, i18n, model, questions
 
 
 class Parser(argparse.ArgumentParser):
@@ -36,11 +36,11 @@ def _arguments(argv):
             sub.add_argument("--strict", action="store_true", help="Return exit code 1 for errors in the tree.")
         elif command == "questions":
             sub.add_argument("--max", type=int, default=12, metavar="N", help="Number of questions, including the last three.")
-            sub.add_argument("--lang", choices=("en", "ru"), default="en",
+            sub.add_argument("--lang", choices=i18n.LANGS, default="en",
                              help="Language for the interview questions.")
         else:
             sub.add_argument("--title", help="Title for the family page.")
-            sub.add_argument("--lang", choices=("en", "ru"), default="en",
+            sub.add_argument("--lang", choices=i18n.LANGS, default="en",
                              help="Language for the family page interface.")
             sub.add_argument("--living", choices=("hide", "names"), default="hide",
                              help="Hide living people or show only their names.")
@@ -95,8 +95,6 @@ def main(argv=None):
         else:
             items = questions.questions(tree, args.max, lang=args.lang)
             if args.json:
-                from treekit import i18n
-
                 text = json.dumps({"instructions": i18n.QUESTION_INTRO[args.lang], "questions": items}, ensure_ascii=False, indent=2)
             else:
                 text = questions.render(items, lang=args.lang)

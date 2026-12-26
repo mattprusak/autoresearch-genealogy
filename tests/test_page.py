@@ -327,18 +327,49 @@ class PageTests(unittest.TestCase):
         tree = model.load(GED)
         html = page.render(tree, lang="ru")
         self.assertIn('<html lang="ru">', html)
+        self.assertIn("<noscript><p style=\"padding:24px\">Для отображения дерева требуется JavaScript.</p></noscript>", html)
+        self.assertNotIn("{{NOSCRIPT}}", html)
         data = data_in(html)
         self.assertEqual(data["lang"], "ru")
         self.assertEqual(data["title"], "Наше семейное дерево")
         self.assertEqual(data["ui"]["find_placeholder"], "Найти человека")
+        self.assertEqual(data["ui"]["sum_more"], "Ещё ")
+        self.assertIn("sum_known_tail_one", data["ui"])
+        self.assertIn("sum_generations_few", data["ui"])
         self.assertEqual(data["people"]["p0"]["relationship"], "Начало дерева")
         self.assertIn("Дедушка", {p["relationship"] for p in data["people"].values()})
         self.assertIn("Бабушка", {p["relationship"] for p in data["people"].values()})
         self.assertIn("Какую семейную историю", data["questions"][-3])
         self.assertEqual(i18n.translate_reason("The Parent Links table grades this step as speculative.", "ru"),
                          "В таблице Parent Links этот шаг оценён как предположение.")
+        en_html = page.render(tree)
+        self.assertIn('<html lang="en">', en_html)
+        self.assertIn("This page needs JavaScript to draw the tree.", en_html)
         with self.assertRaises(ValueError):
             page.render(tree, lang="xx")
+
+    def test_russian_i18n_helpers_and_questions(self):
+        self.assertEqual([i18n.relationship(n, "F", "ru") for n in range(1, 7)],
+                         ["Начало дерева", "Мать", "Бабушка", "Прабабушка",
+                          "Прапрабабушка", "3-прабабушка"])
+        self.assertEqual(i18n.relationship(3, None, "ru"), "Прародитель")
+        self.assertEqual(i18n.event_word("birth", "ru"), "Рождение")
+        self.assertEqual(i18n.event_word("unknown_event", "ru"), "Unknown event")
+        person = model.Person(id="t1", name="Test", sex="M", events=[
+            model.Event(kind="birth", date=dates.parse_date("ABT 1850")),
+            model.Event(kind="death", date=dates.parse_date("BEF 1920")),
+        ])
+        self.assertEqual(i18n.format_years(person, "ru"), "ок. 1850 — до 1920")
+        self.assertEqual(page.HIDDEN_SOURCE, i18n.UI["en"]["hidden_source"])
+
+        tree = model.load(GED)
+        items = questions.questions(tree, maximum=5, lang="ru")
+        self.assertEqual(len(items), 5)
+        self.assertIn("Какую семейную историю", items[-3])
+        rendered = questions.render(items, lang="ru")
+        self.assertTrue(rendered.startswith("Перед записью спросите разрешения."))
+        with self.assertRaises(ValueError):
+            questions.questions(tree, lang="xx")
 
 
 if __name__ == "__main__":

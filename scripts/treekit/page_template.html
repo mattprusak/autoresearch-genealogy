@@ -157,7 +157,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
 </section>
 <footer id="footer">Details of living people are left out of this page. Made with autoresearch-genealogy.</footer>
 <aside id="panel" role="dialog" aria-labelledby="who" hidden></aside>
-<noscript><p id="noscript-text" style="padding:24px">This page needs JavaScript to draw the tree.</p></noscript>
+<noscript><p style="padding:24px">{{NOSCRIPT}}</p></noscript>
 <script type="application/json" id="data">{{DATA}}</script>
 <script>
 (function () {
@@ -415,13 +415,22 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   var c = data.counts, sum = $("sum");
   if (c.ancestors) {
     sum.append(el("b", { text: c.ancestors + plural(c.ancestors, t("sum_ancestor_one", " ancestor"), t("sum_ancestor_few", " ancestors"), t("sum_ancestor_many", " ancestors")) }),
-      t("sum_over", " over ") + c.generations + plural(c.generations, t("sum_generations_one", " generations. "), t("sum_generations_many", " generations. "), t("sum_generations_many", " generations. ")),
+      t("sum_over", " over ") + c.generations + plural(c.generations, t("sum_generations_one", " generations. "), t("sum_generations_few", " generations. "), t("sum_generations_many", " generations. ")),
       el("b", { text: String(c.proved) }),
       (isRu ? plural(c.proved, t("sum_connected", " соединён шагами, которые "), t("sum_connected_few", " соединены шагами, которые "), t("sum_connected_many", " соединены шагами, которые "))
         : (c.proved === 1 ? t("sum_is", " is") : t("sum_are", " are")) + t("sum_connected", " connected by steps that ")) +
         (data.rated ? t("sum_all_proved", "are all proved") : t("sum_all_source", "all have a source")) +
         (c.taken ? t("sum_counting", ", counting from the steps the family knows. ") : ". "));
-    if (c.known) sum.append(el("b", { text: String(c.known) }), t("sum_more", " more ") + (isRu ? "" : (c.known === 1 ? "is" : "are")) + t("sum_known_tail", " known to the family without a record here."));
+    if (c.known) {
+      if (isRu) {
+        sum.append(t("sum_more", "Ещё "), el("b", { text: String(c.known) }),
+          plural(c.known, t("sum_known_tail_one", " известен семье без документа в этом файле."),
+            t("sum_known_tail_few", " известны семье без документа в этом файле."),
+            t("sum_known_tail_many", " известны семье без документа в этом файле.")));
+      } else {
+        sum.append(el("b", { text: String(c.known) }), t("sum_more", " more ") + (c.known === 1 ? "is" : "are") + t("sum_known_tail", " known to the family without a record here."));
+      }
+    }
   } else sum.textContent = t("no_parents", "No parents are entered yet.");
 
   data.steps.forEach(function (s) {

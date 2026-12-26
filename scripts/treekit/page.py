@@ -30,30 +30,10 @@ from .private import Living
 
 TEMPLATE = Path(__file__).with_name("page_template.html")
 SEAL = "<!-- autoresearch-genealogy page "
-HIDDEN_NAME = "Living"
-HIDDEN_SOURCE = "A source that may name a living relative"
+HIDDEN_NAME = i18n.UI["en"]["hidden_name"]
+HIDDEN_SOURCE = i18n.UI["en"]["hidden_source"]
 QUESTIONS = 9
 
-EVENT_WORDS = {
-    "birth": "Born",
-    "baptism": "Baptized",
-    "christening": "Baptized",
-    "death": "Died",
-    "burial": "Buried",
-    "cremation": "Cremated",
-    "marriage": "Married",
-    "immigration": "Arrived",
-    "emigration": "Left home",
-    "naturalization": "Became a citizen",
-    "occupation": "Worked as",
-    "residence": "Lived",
-    "census": "Counted in the census",
-    "military": "Military service",
-    "education": "School",
-    "religion": "Religion",
-    "will": "Will",
-    "probate": "Probate",
-}
 # A date and a place say enough about these. The others need words from the file.
 PLAIN_EVENTS = {
     "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
@@ -234,6 +214,7 @@ def render(tree: model.Tree, title: str | None = None, living: str = "hide", det
     page = TEMPLATE.read_text(encoding="utf-8")
     page = page.replace("{{LANG}}", lang)
     page = page.replace("{{TITLE}}", html.escape(data["title"]))
+    page = page.replace("{{NOSCRIPT}}", html.escape(data["ui"]["noscript"]))
     page = page.replace("{{DATA}}", blob)
     return f"{page}{SEAL}{_seal(page)} -->\n"
 
