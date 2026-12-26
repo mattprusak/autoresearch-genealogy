@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -136,40 +136,72 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     <button class="btn" id="print" type="button">Print</button>
   </div>
 </header>
-<ul class="key" aria-label="What the lines mean">
-  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="strong_signal" x1="2" y1="4" x2="36" y2="4"/></svg>A record supports it</li>
-  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="moderate_signal" x1="2" y1="4" x2="36" y2="4"/></svg>Likely</li>
-  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="speculative" x1="2" y1="4" x2="36" y2="4"/></svg>A guess</li>
-  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="unsourced" x1="2" y1="4" x2="36" y2="4"/></svg>No source yet</li>
-  <li id="known" hidden><svg viewBox="0 0 38 8" aria-hidden="true"><line class="known" x1="2" y1="4" x2="36" y2="4"/></svg>Known to the family</li>
-  <li>Dashed cards stand behind a weaker step</li>
+<ul class="key" id="key" aria-label="What the lines mean">
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="strong_signal" x1="2" y1="4" x2="36" y2="4"/></svg><span id="key-strong">A record supports it</span></li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="moderate_signal" x1="2" y1="4" x2="36" y2="4"/></svg><span id="key-moderate">Likely</span></li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="speculative" x1="2" y1="4" x2="36" y2="4"/></svg><span id="key-speculative">A guess</span></li>
+  <li><svg viewBox="0 0 38 8" aria-hidden="true"><line class="unsourced" x1="2" y1="4" x2="36" y2="4"/></svg><span id="key-unsourced">No source yet</span></li>
+  <li id="known" hidden><svg viewBox="0 0 38 8" aria-hidden="true"><line class="known" x1="2" y1="4" x2="36" y2="4"/></svg><span id="key-known">Known to the family</span></li>
+  <li id="key-dashed">Dashed cards stand behind a weaker step</li>
 </ul>
 <div class="sheet" id="sheet" tabindex="0" aria-label="Family tree. Scroll sideways to go back in time."><div class="tree" id="tree"></div></div>
 <main id="stops-part">
   <h2 id="stops-title">Where the proof stops</h2>
-  <p>One weak step makes everybody behind it uncertain. The steps with the most people behind them come first, so the first one is the best record to look for next.</p>
+  <p id="stops-intro">One weak step makes everybody behind it uncertain. The steps with the most people behind them come first, so the first one is the best record to look for next.</p>
   <ol class="stops" id="stops"></ol>
 </main>
 <section class="ask" id="ask">
   <h2>What do you remember?</h2>
-  <p>These questions come from the gaps in this tree. Ask before you record. Write down who said it and when, because a memory is a clue and not yet proof. The words in brackets say who the person is to the start of this tree.</p>
+  <p id="ask-intro">These questions come from the gaps in this tree. Ask before you record. Write down who said it and when, because a memory is a clue and not yet proof. The words in brackets say who the person is to the start of this tree.</p>
   <ol id="asks"></ol>
 </section>
-<footer>Details of living people are left out of this page. Made with autoresearch-genealogy.</footer>
+<footer id="footer">Details of living people are left out of this page. Made with autoresearch-genealogy.</footer>
 <aside id="panel" role="dialog" aria-labelledby="who" hidden></aside>
-<noscript><p style="padding:24px">This page needs JavaScript to draw the tree.</p></noscript>
+<noscript><p id="noscript-text" style="padding:24px">This page needs JavaScript to draw the tree.</p></noscript>
 <script type="application/json" id="data">{{DATA}}</script>
 <script>
 (function () {
   "use strict";
   var data = JSON.parse(document.getElementById("data").textContent);
-  var people = data.people, root = data.root;
-  var WORDS = { strong_signal: "A record supports this", moderate_signal: "Likely", speculative: "A guess", unsourced: "No source yet", known: "Known to the family" };
+  var people = data.people, root = data.root, ui = data.ui || {};
+  var isRu = data.lang === "ru";
+  var t = function (k, fallback) { return ui[k] !== undefined ? ui[k] : fallback; };
+  function plural(n, one, few, many) {
+    if (!isRu) return n === 1 ? one : many;
+    var a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  }
+  var WORDS = {
+    strong_signal: t("word_strong", "A record supports this"),
+    moderate_signal: t("word_moderate", "Likely"),
+    speculative: t("word_speculative", "A guess"),
+    unsourced: t("word_unsourced", "No source yet"),
+    known: t("word_known", "Known to the family")
+  };
   var START_DEPTH = 5, MOST = 3000 + Object.keys(people).length, SVG = "http://www.w3.org/2000/svg";
   var open = new Set(), openAll = false, picked = null;
   // Where the keyboard goes back to: a place in the drawing, or a link below it.
   var opener = null;
   var $ = function (id) { return document.getElementById(id); };
+  $("find").placeholder = t("find_placeholder", "Find a person");
+  $("find").setAttribute("aria-label", t("find_placeholder", "Find a person"));
+  $("all").textContent = t("open_all", "Open every line");
+  $("print").textContent = t("print", "Print");
+  $("key").setAttribute("aria-label", t("key_label", "What the lines mean"));
+  $("key-strong").textContent = t("key_strong", "A record supports it");
+  $("key-moderate").textContent = t("key_moderate", "Likely");
+  $("key-speculative").textContent = t("key_speculative", "A guess");
+  $("key-unsourced").textContent = t("key_unsourced", "No source yet");
+  $("key-known").textContent = t("key_known", "Known to the family");
+  $("key-dashed").textContent = t("key_dashed", "Dashed cards stand behind a weaker step");
+  $("sheet").setAttribute("aria-label", t("sheet_label", "Family tree. Scroll sideways to go back in time."));
+  $("stops-intro").textContent = t("stops_intro", $("stops-intro").textContent);
+  document.querySelector("#ask h2").textContent = t("ask_title", "What do you remember?");
+  $("ask-intro").textContent = t("ask_intro", $("ask-intro").textContent);
+  $("footer").textContent = t("footer", $("footer").textContent);
 
   // Everything from the file goes in as text, never as markup.
   function el(tag, attrs) {
@@ -255,11 +287,11 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
         "aria-expanded": String(picked === p.id), style: "left:" + left + "px;top:" + top + "px",
         click: function () { opener = { key: p.key }; show(p.id); } },
         el("b", { text: who.name }),
-        el("small", { text: who.living ? who.relationship : who.years || "No dates yet" }));
+        el("small", { text: who.living ? who.relationship : who.years || t("no_dates", "No dates yet") }));
       parts.push(card);
       if (p.more && !p.shown) {
-        parts.push(el("button", { type: "button", "class": "more", text: countBehind(p.id, new Set([p.id])).size - 1 + " more",
-          "aria-label": "Show the ancestors of " + who.name, style: "left:" + (left + cardw + 8) + "px;top:" + (top + 14) + "px",
+        parts.push(el("button", { type: "button", "class": "more", text: countBehind(p.id, new Set([p.id])).size - 1 + t("more_suffix", " more"),
+          "aria-label": t("show_ancestors", "Show the ancestors of ") + who.name, style: "left:" + (left + cardw + 8) + "px;top:" + (top + 14) + "px",
           click: function () { open.add(p.key); draw(); reveal(p.key, true); } }));
       }
     });
@@ -307,47 +339,51 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
     box.append(el("h3", { text: title }), ul);
     return box;
   }
-  function inFile(n) { return n === 1 ? "The family file names 1 source." : "The family file names " + n + " sources."; }
+  function inFile(n) {
+    return plural(n, t("in_file_one", "The family file names 1 source."),
+      t("in_file_few", "The family file names {n} sources."),
+      t("in_file_many", "The family file names {n} sources.")).replace("{n}", String(n));
+  }
   function show(id) {
     var who = people[id], panel = $("panel");
     picked = id;
-    var parts = [el("button", { type: "button", "class": "btn close", text: "Close", click: hide }),
+    var parts = [el("button", { type: "button", "class": "btn close", text: t("close", "Close"), click: hide }),
       el("p", { "class": "rel", text: who.relationship }), el("h2", { id: "who", text: who.name, tabindex: "-1" })];
-    if (who.living) parts.push(el("p", { "class": "dim", text: "This person may be living, so nothing more is shown." }));
+    if (who.living) parts.push(el("p", { "class": "dim", text: t("living_note", "This person may be living, so nothing more is shown.") }));
     else {
       if (who.years) parts.push(el("p", { text: who.years }));
       if (id !== root && !who.supported)
-        parts.push(el("p", { "class": "dim", text: "At least one step between this person and the start of the tree " + (data.rated ? "is not proved." : "has no good source.") }));
+        parts.push(el("p", { "class": "dim", text: t("weak_prefix", "At least one step between this person and the start of the tree ") + (data.rated ? t("weak_proved", "is not proved.") : t("weak_source", "has no good source.")) }));
       if (who.appearances > 1)
-        parts.push(el("p", { "class": "dim", text: "This person is an ancestor on " + who.appearances + " lines, because relatives married." }));
+        parts.push(el("p", { "class": "dim", text: t("appearances_prefix", "This person is an ancestor on ") + who.appearances + t("appearances_suffix", " lines, because relatives married.") }));
       if (who.events.length) {
         var dl = el("dl");
         who.events.forEach(function (e) {
           dl.append(el("dt", { text: e.what }), el("dd", { text: [e.detail, e.when, e.where, e.note].filter(Boolean).join(", ") }));
         });
-        parts.push(el("h3", { text: "Life" }), dl);
+        parts.push(el("h3", { text: t("life", "Life") }), dl);
       }
     }
     var ups = parentsOf(id);
     if (ups.length) {
-      parts.push(el("h3", { text: "Parents, and how we know" }));
+      parts.push(el("h3", { text: t("parents_how", "Parents, and how we know") }));
       ups.forEach(function (p) {
         var kind = p.kind && p.kind !== "birth" && p.kind !== "unknown" ? " (" + p.kind + ")" : "";
         var line = el("p", {}, sample(p.tier, 38), el("button", { type: "button", "class": "link", text: people[p.id].name, click: function () { goTo(p.id); } }));
         line.append(kind + ". " + WORDS[p.tier] + ".");
         var box = el("div", { "class": "how" }, line);
         if (p.reason) box.append(el("p", { "class": "dim", text: p.reason }));
-        if (p.sources && p.sources.length) box.append(el("p", { "class": "dim", text: "Source: " + p.sources.join("; ") }));
+        if (p.sources && p.sources.length) box.append(el("p", { "class": "dim", text: t("source_prefix", "Source: ") + p.sources.join("; ") }));
         else if (p.cited) box.append(el("p", { "class": "dim", text: inFile(p.cited) }));
-        if (p.settle && p.tier !== "strong_signal") box.append(el("p", { "class": "dim", text: "What would settle it: " + p.settle }));
+        if (p.settle && p.tier !== "strong_signal") box.append(el("p", { "class": "dim", text: t("settle_prefix", "What would settle it: ") + p.settle }));
         parts.push(box);
       });
-    } else if (!who.living) parts.push(el("h3", { text: "Parents" }), el("p", { "class": "dim", text: "Not known yet." }));
+    } else if (!who.living) parts.push(el("h3", { text: t("parents", "Parents") }), el("p", { "class": "dim", text: t("not_known", "Not known yet.") }));
     if (!who.living) {
-      parts.push(list("Married to", who.spouses), list("Children", who.children));
-      if (who.notes.length) { parts.push(el("h3", { text: "Notes" })); who.notes.forEach(function (n) { parts.push(el("p", { text: n })); }); }
-      if (who.sources.length) parts.push(list("Sources", who.sources));
-      else if (who.cited) parts.push(el("h3", { text: "Sources" }), el("p", { "class": "dim", text: inFile(who.cited) }));
+      parts.push(list(t("married_to", "Married to"), who.spouses), list(t("children", "Children"), who.children));
+      if (who.notes.length) { parts.push(el("h3", { text: t("notes", "Notes") })); who.notes.forEach(function (n) { parts.push(el("p", { text: n })); }); }
+      if (who.sources.length) parts.push(list(t("sources", "Sources"), who.sources));
+      else if (who.cited) parts.push(el("h3", { text: t("sources", "Sources") }), el("p", { "class": "dim", text: inFile(who.cited) }));
     }
     panel.replaceChildren.apply(panel, parts.filter(Boolean));
     panel.hidden = false; panel.scrollTop = 0;
@@ -372,29 +408,32 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
       return el("li", {}, el("button", { type: "button", click: function () { hits.hidden = true; $("find").value = ""; goTo(id); } },
         document.createTextNode(people[id].name), el("small", { text: [people[id].years, people[id].relationship].filter(Boolean).join(", ") })));
     }));
-    if (!found.length) hits.append(el("li", { text: "Nobody by that name", style: "padding:7px 9px" }));
+    if (!found.length) hits.append(el("li", { text: t("nobody_found", "Nobody by that name"), style: "padding:7px 9px" }));
     hits.hidden = false;
   }
 
   var c = data.counts, sum = $("sum");
   if (c.ancestors) {
-    sum.append(el("b", { text: c.ancestors + (c.ancestors === 1 ? " ancestor" : " ancestors") }), " over " + c.generations + " generations. ",
-      el("b", { text: String(c.proved) }), (c.proved === 1 ? " is" : " are") + " connected by steps that " +
-        (data.rated ? "are all proved" : "all have a source") +
-        (c.taken ? ", counting from the steps the family knows. " : ". "));
-    if (c.known) sum.append(el("b", { text: String(c.known) }), " more " + (c.known === 1 ? "is" : "are") + " known to the family without a record here.");
-  } else sum.textContent = "No parents are entered yet.";
+    sum.append(el("b", { text: c.ancestors + plural(c.ancestors, t("sum_ancestor_one", " ancestor"), t("sum_ancestor_few", " ancestors"), t("sum_ancestor_many", " ancestors")) }),
+      t("sum_over", " over ") + c.generations + plural(c.generations, t("sum_generations_one", " generations. "), t("sum_generations_many", " generations. "), t("sum_generations_many", " generations. ")),
+      el("b", { text: String(c.proved) }),
+      (isRu ? plural(c.proved, t("sum_connected", " соединён шагами, которые "), t("sum_connected_few", " соединены шагами, которые "), t("sum_connected_many", " соединены шагами, которые "))
+        : (c.proved === 1 ? t("sum_is", " is") : t("sum_are", " are")) + t("sum_connected", " connected by steps that ")) +
+        (data.rated ? t("sum_all_proved", "are all proved") : t("sum_all_source", "all have a source")) +
+        (c.taken ? t("sum_counting", ", counting from the steps the family knows. ") : ". "));
+    if (c.known) sum.append(el("b", { text: String(c.known) }), t("sum_more", " more ") + (isRu ? "" : (c.known === 1 ? "is" : "are")) + t("sum_known_tail", " known to the family without a record here."));
+  } else sum.textContent = t("no_parents", "No parents are entered yet.");
 
   data.steps.forEach(function (s) {
-    var line = el("div", {}, el("button", { type: "button", "class": "link", text: people[s.child].name, click: function () { goTo(s.child, this); } }), " to ",
+    var line = el("div", {}, el("button", { type: "button", "class": "link", text: people[s.child].name, click: function () { goTo(s.child, this); } }), t("to_word", " to "),
       el("button", { type: "button", "class": "link", text: people[s.parent].name, click: function () { goTo(s.parent, this); } }), " (" + WORDS[s.tier].toLowerCase() + ")");
     if (s.reason) line.append(el("p", { text: s.reason }));
-    if (s.settle) line.append(el("p", { text: "What would settle it: " + s.settle }));
+    if (s.settle) line.append(el("p", { text: t("settle_prefix", "What would settle it: ") + s.settle }));
     $("stops").append(el("li", {}, sample(s.tier, 44), line,
-      el("div", { "class": "n" }, el("b", { text: String(s.behind) }), s.behind === 1 ? "person" : "people")));
+      el("div", { "class": "n" }, el("b", { text: String(s.behind) }), plural(s.behind, t("person_one", "person"), t("person_few", "people"), t("person_many", "people")))));
   });
   if (!data.steps.length) $("stops-part").hidden = true;
-  if (!data.rated) $("stops-title").textContent = "Where the sources stop";
+  $("stops-title").textContent = data.rated ? t("stops_title_proved", "Where the proof stops") : t("stops_title_sources", "Where the sources stop");
   $("known").hidden = !Object.keys(people).some(function (id) { return people[id].parents.some(function (p) { return p.tier === "known"; }); });
   data.questions.forEach(function (q) { $("asks").append(el("li", { text: q })); });
   if (!data.questions.length) $("ask").hidden = true;
@@ -407,7 +446,7 @@ footer { padding: 18px clamp(16px, 4vw, 44px) 36px; color: var(--soft); font-siz
   });
   $("all").addEventListener("click", function () {
     openAll = !openAll; if (!openAll) open.clear();
-    this.textContent = openAll ? "Close older lines" : "Open every line";
+    this.textContent = openAll ? t("close_all", "Close older lines") : t("open_all", "Open every line");
     draw(); reveal(root, false);
   });
   $("print").addEventListener("click", function () { window.print(); });

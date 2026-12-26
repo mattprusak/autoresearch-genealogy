@@ -25,7 +25,7 @@ from datetime import date
 from hashlib import sha256
 from pathlib import Path
 
-from . import check, model, questions
+from . import check, i18n, model, questions
 from .private import Living
 
 TEMPLATE = Path(__file__).with_name("page_template.html")
@@ -91,7 +91,7 @@ def _own_events(tree: model.Tree, person: model.Person) -> list[model.Event]:
     return [event for event in person.events if not shared(event)]
 
 
-def _events(tree: model.Tree, person: model.Person, private: Living, details: bool) -> list[dict]:
+def _events(tree: model.Tree, person: model.Person, private: Living, details: bool, lang: str = "en") -> list[dict]:
     rows = []
     for event in sorted(_own_events(tree, person), key=_in_order):
         if not (details or event.kind in PLAIN_EVENTS):
@@ -99,7 +99,7 @@ def _events(tree: model.Tree, person: model.Person, private: Living, details: bo
         # Words that are not a date can say anything.
         dated = event.date and (event.date.earliest or event.date.latest)
         row = {
-            "what": EVENT_WORDS.get(event.kind, event.kind.replace("_", " ").capitalize()),
+            "what": i18n.event_word(event.kind, lang),
             "when": event.date.display if dated else "",
             "where": private.place(event.place),
             "detail": private.clean(event.detail) if details else "",
@@ -123,10 +123,13 @@ def details_left_out(tree: model.Tree) -> int:
                     or any(event.note or event.detail or event.sources for event in _own_events(tree, person))))
 
 
-def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False) -> dict:
+def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False,
+              lang: str = "en") -> dict:
     """Everything the page shows, with living people already removed."""
+    i18n.check_lang(lang)
     if living not in ("hide", "names"):
         raise ValueError("living must be 'hide' or 'names'")
+    strings = i18n.ui(lang)
     private = Living(tree)
     if living == "hide" and private.named_in(title):
         raise ValueError("The title names somebody who may be living. Choose another title, "
@@ -138,13 +141,13 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     def shown_name(pid: str) -> str:
         person = tree.people.get(pid)
         if person is None:
-            return "Unknown"
+            return strings["unknown_name"]
         if person.living:
-            return HIDDEN_NAME if living == "hide" else private.name(person) or "Name unknown"
-        return private.name(person) or "Name unknown"
+            return strings["hidden_name"] if living == "hide" else private.name(person) or strings["unknown_name"]
+        return private.name(person) or strings["unknown_name"]
 
     def titles(sources) -> list[str]:
-        return list(dict.fromkeys(private.clean(source, HIDDEN_SOURCE) for source in sources))
+        return list(dict.fromkeys(private.clean(source, strings["hidden_source"]) for source in sources))
 
     people = {}
     for pid, spot in traces.items():
@@ -155,7 +158,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
             "name": shown_name(pid),
             "living": bool(person.living),
             "generation": spot.generation,
-            "relationship": model.relationship(spot.generation, person.sex).capitalize(),
+            "relationship": i18n.relationship(spot.generation, person.sex, lang),
             "strength": spot.strength,
             "supported": spot.supported,
             "appearances": spot.appearances,
@@ -174,8 +177,8 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
         if not person.living:
             cited = _cited(tree, person)
             card.update(
-                years=person.years,
-                events=_events(tree, person, private, details),
+                years=i18n.format_years(person, lang),
+                events=_events(tree, person, private, details, lang),
                 notes=[text for note in person.notes if (text := private.clean(note))] if details else [],
                 cited=len(cited),
                 sources=titles(cited) if details else [],
@@ -203,12 +206,14 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     supported = [pid for pid in ancestors if traces[pid].supported]
     proved = [pid for pid in supported if traces[pid].documented]
     return {
-        "title": title or "Our family tree",
+        "title": title or strings["default_title"],
+        "lang": lang,
+        "ui": strings,
         "rated": tree.rated,
         "root": alias[tree.root],
         "people": people,
         "steps": steps,
-        "questions": questions.questions(tree, QUESTIONS) if ancestors else [],
+        "questions": questions.questions(tree, QUESTIONS, lang=lang) if ancestors else [],
         "counts": {
             "ancestors": len(ancestors),
             "proved": len(proved),
@@ -219,13 +224,15 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     }
 
 
-def render(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False) -> str:
-    data = page_data(tree, title=title, living=living, details=details)
+def render(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False,
+           lang: str = "en") -> str:
+    data = page_data(tree, title=title, living=living, details=details, lang=lang)
     # "</script>" or "<!--" inside a note must not end the data block early.
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     blob = blob.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     blob = blob.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     page = TEMPLATE.read_text(encoding="utf-8")
+    page = page.replace("{{LANG}}", lang)
     page = page.replace("{{TITLE}}", html.escape(data["title"]))
     page = page.replace("{{DATA}}", blob)
     return f"{page}{SEAL}{_seal(page)} -->\n"

@@ -323,6 +323,21 @@ class PageTests(unittest.TestCase):
                           "great-great-grandmother", "3 times great-grandmother"])
         self.assertEqual(model.relationship(3, None), "grandparent")
 
+    def test_russian_language_page(self):
+        tree = model.load(GED)
+        html = page.render(tree, lang="ru")
+        self.assertIn('<html lang="ru">', html)
+        data = data_in(html)
+        self.assertEqual(data["lang"], "ru")
+        self.assertEqual(data["title"], "Наше семейное дерево")
+        self.assertEqual(data["ui"]["find_placeholder"], "Найти человека")
+        self.assertEqual(data["people"]["p0"]["relationship"], "Начало дерева")
+        self.assertIn("Дедушка", {p["relationship"] for p in data["people"].values()})
+        self.assertIn("Бабушка", {p["relationship"] for p in data["people"].values()})
+        self.assertIn("Какую семейную историю", data["questions"][-3])
+        with self.assertRaises(ValueError):
+            page.render(tree, lang="xx")
+
 
 if __name__ == "__main__":
     unittest.main()
