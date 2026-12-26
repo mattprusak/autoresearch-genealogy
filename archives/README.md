@@ -18,13 +18,13 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [ireland.md](ireland.md) | Ireland, Northern Ireland | NAI (1901/1911/1926 Censuses, Tithes), IrishGenealogy.ie, GRONI, PRONI, NLI, Griffith's Valuation |
 | [england-wales.md](england-wales.md) | England, Wales | FreeBMD, GRO, UK Probate Search, The National Archives, National Library of Wales, FindMyPast |
 | [scotland.md](scotland.md) | Scotland | ScotlandsPeople (Statutory, OPRs, Valuation Rolls, Kirk Sessions), NRS, National Library of Scotland |
-| [france.md](france.md) | France | Archives départementales, Geneanet, Filae |
+| [france.md](france.md) | France | Archives départementales, Archives d’Alsace, Geneanet, Filae |
 | [italy.md](italy.md) | Italy | Antenati, FamilySearch, diocesan archives |
 | [spain-portugal.md](spain-portugal.md) | Spain, Portugal | PARES, Torre do Tombo, Archivo General de Indias |
-| [germany.md](germany.md) | Germany | Archion, Matricula, regional archives |
+| [germany.md](germany.md) | Germany | Archion, Matricula, Archivportal-D, Badische Standesbücher |
 | [netherlands.md](netherlands.md) | Netherlands | WieWasWie, OpenArchives, Delpher |
 | [austria.md](austria.md) | Austria, Vienna | Matricula, ANNO, Lehmann, IKG Wien |
-| [switzerland.md](switzerland.md) | Switzerland | Church book scans by canton, FamilySearch, Register of Swiss Surnames, HLS, e-newspaperarchives.ch |
+| [switzerland.md](switzerland.md) | Switzerland | Church book scans by canton, FamilySearch, Register of Swiss Surnames, HLS, Basel address books, MEMORY.BL, e-newspaperarchives.ch |
 | [hungary.md](hungary.md) | Hungary (historic) | FamilySearch, Matricula, Arcanum |
 | [norway.md](norway.md) | Norway | Digitalarkivet, nb.no, FamilySearch |
 | [sweden.md](sweden.md) | Sweden | Arkiv Digital, SVAR, Riksarkivet |
@@ -54,6 +54,7 @@ Country and region-specific guides for accessing genealogical records. Each guid
 
 | Guide | Focus | Key Databases |
 |---|---|---|
+| [upper-rhine.md](upper-rhine.md) | Upper Rhine, Basel, southern Baden and Alsace | Basel residence records, Lörrach registers, Archives d’Alsace |
 | [jewish-genealogy.md](jewish-genealogy.md) | Jewish genealogy (all countries) | JewishGen, Yad Vashem, Arolsen Archives, Avotaynu |
 
 ## AI Accessibility Legend
