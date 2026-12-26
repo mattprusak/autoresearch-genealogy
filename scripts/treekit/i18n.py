@@ -320,6 +320,27 @@ def _short_date(text: str, lang: str) -> str:
     return text
 
 
+REASONS_RU = {
+    "No record is attached to this step.": "К этому шагу не прикреплён ни один документ.",
+    "This person has sources, but none is attached to the birth or the family link.": "У этого человека есть источники, но ни один не привязан к рождению или связи с родителями.",
+    "A source is attached, but nobody has rated it. Check that it names the parent.": "Источник прикреплён, но ещё не оценён. Проверьте, что в нём указан родитель.",
+    "The parent row cites a record without grading this step.": "В строке родителя указан источник, но уровень уверенности не проставлен.",
+    "A source is attached to the family as a whole. Check that it names this child.": "Источник прикреплён к семье в целом. Проверьте, что в нём указан этот ребёнок.",
+    "The Parent Links table grades this step as strong.": "В таблице Parent Links этот шаг оценён как подтверждённый документом.",
+    "The Parent Links table grades this step as moderate.": "В таблице Parent Links этот шаг оценён как вероятный.",
+    "The Parent Links table grades this step as speculative.": "В таблице Parent Links этот шаг оценён как предположение.",
+    "The Parent Links table grades this step as unsourced.": "В таблице Parent Links этот шаг отмечен без источника.",
+}
+
+
+def translate_reason(reason: str | None, lang: str = "en") -> str:
+    """Translate standard step reason strings when a Russian equivalent exists."""
+    text = reason or ""
+    if check_lang(lang) != "ru" or not text:
+        return text
+    return REASONS_RU.get(text, text)
+
+
 def format_years(person, lang: str = "en") -> str:
     """Format birth/death summary years in the requested language."""
     strings = UI[check_lang(lang)]

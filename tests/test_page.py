@@ -15,7 +15,7 @@ GED = ROOT / "fixtures" / "example-family.ged"
 VAULT = ROOT / "fixtures" / "example-vault"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from treekit import check, dates, model, page, questions
+from treekit import check, dates, i18n, model, page, questions
 
 RECENT = date.today().year - 50
 
@@ -335,6 +335,8 @@ class PageTests(unittest.TestCase):
         self.assertIn("Дедушка", {p["relationship"] for p in data["people"].values()})
         self.assertIn("Бабушка", {p["relationship"] for p in data["people"].values()})
         self.assertIn("Какую семейную историю", data["questions"][-3])
+        self.assertEqual(i18n.translate_reason("The Parent Links table grades this step as speculative.", "ru"),
+                         "В таблице Parent Links этот шаг оценён как предположение.")
         with self.assertRaises(ValueError):
             page.render(tree, lang="xx")
 

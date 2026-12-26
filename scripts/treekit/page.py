@@ -170,7 +170,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
             step = {"id": alias[link.parent], "role": link.role, "kind": "unknown",
                     "tier": "known" if link.known else link.tier}
             if not shared:
-                step.update(kind=link.kind, reason=link.reason, cited=len(link.sources))
+                step.update(kind=link.kind, reason=i18n.translate_reason(link.reason, lang), cited=len(link.sources))
                 if details:
                     step.update(sources=titles(link.sources), settle=private.clean(link.settle))
             card["parents"].append(step)
@@ -197,7 +197,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
                 "parent": alias[weak.parent],
                 "tier": weak.tier,
                 "behind": len(weak.behind),
-                "reason": "" if hidden else weak.reason,
+                "reason": "" if hidden else i18n.translate_reason(weak.reason, lang),
                 "settle": "" if hidden or not details else private.clean(weak.settle),
             }
         )
