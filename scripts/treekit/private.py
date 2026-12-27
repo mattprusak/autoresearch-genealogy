@@ -111,14 +111,18 @@ class Living:
                     return True
         return False
 
-    def name(self, person: Person) -> str:
+    def name(self, person: Person, *, check_living: bool = True) -> str:
         """The name to show, or nothing. Some files keep a phone number or a remark in it."""
         def aside(found):
-            remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or self.named_in(found[0])
+            remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or (
+                check_living and self.named_in(found[0])
+            )
             return " " if remark else found[0]
 
         words = _ASIDE.sub(aside, person.name).split()
         text = _TAIL.sub("", " ".join(word for word in words if not re.search(r"[\d@]", word))).strip(" ,;:-")
+        if not check_living:
+            return text
         words = normalize(text).split()
         # A father and a son often share a name. The father keeps his.
         last = [word for word in normalize(person.surname or "").split() + words if word not in _SUFFIXES]

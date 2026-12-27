@@ -122,11 +122,9 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
         person = tree.people.get(pid)
         if person is None:
             return strings["unknown_name"]
-        if person.living:
-            if living == "hide":
-                return strings["hidden_name"]
-            return private.name(person) or (person.name.strip() if person.name else "") or strings["unknown_name"]
-        return private.name(person) or (person.name.strip() if living == "names" and person.name else "") or strings["unknown_name"]
+        if person.living and living == "hide":
+            return strings["hidden_name"]
+        return private.name(person, check_living=(living == "hide")) or strings["unknown_name"]
 
     def titles(sources) -> list[str]:
         return list(dict.fromkeys(private.clean(source, strings["hidden_source"]) for source in sources))

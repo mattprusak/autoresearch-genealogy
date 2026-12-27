@@ -263,6 +263,49 @@ class PageTests(unittest.TestCase):
         self.assertIn("Fay Example", " ".join(data_in(html)["questions"]))
         self.assertIn("Jo Example", page.render(tree, title="Jo Example and family", living="names"))
 
+    def test_living_names_formats_maiden_parentheticals_consistently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp) / "v"
+            vault.mkdir()
+            (vault / "Root_Sample.md").write_text(
+                "---\ntype: person\nname: Анна Петровна Иванова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: living\nborn: 1960\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[Sister_Sample]] | mother | strong_signal | Birth cert | |\n"
+                "| [[Collision_Sample]] | father | strong_signal | Birth cert | |\n",
+                encoding="utf-8",
+            )
+            (vault / "Sister_Sample.md").write_text(
+                "---\ntype: person\nname: Мария Петровна Петрова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: deceased\nborn: 1958\ndied: 2020\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[Phone_Sample]] | mother | strong_signal | Birth cert | |\n",
+                encoding="utf-8",
+            )
+            (vault / "Collision_Sample.md").write_text(
+                "---\ntype: person\nname: Татьяна Петровна Смирнова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: living\nborn: 1962\n---\n",
+                encoding="utf-8",
+            )
+            (vault / "Phone_Sample.md").write_text(
+                "---\ntype: person\nname: Ольга Иванова (cell 202-555-0143)\n"
+                "family: Иванов\nlife_status: living\nborn: 1970\n---\n",
+                encoding="utf-8",
+            )
+            tree = model.load(vault, "Root_Sample")
+            html = page.render(tree, living="names", lang="ru")
+            names = {p["name"] for p in data_in(html)["people"].values()}
+            self.assertIn("Анна Петровна Иванова (урожд. Сидорова)", names)
+            self.assertIn("Мария Петровна Петрова (урожд. Сидорова)", names)
+            self.assertIn("Татьяна Петровна Смирнова (урожд. Сидорова)", names)
+            # Phone remarks are still stripped even in living="names".
+            self.assertIn("Ольга Иванова", names)
+            self.assertNotIn("202-555-0143", html)
+
     def test_only_an_unedited_page_counts_as_untouched(self):
         html = page.render(model.load(GED))
         self.assertTrue(page.untouched(html))
