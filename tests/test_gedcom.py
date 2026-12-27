@@ -1,0 +1,330 @@
+"""Tests for GEDCOM 5.5.1 (UTF-8) export and CLI integration."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "family_tree.py"
+GED = ROOT / "fixtures" / "example-family.ged"
+VAULT = ROOT / "fixtures" / "example-vault"
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from treekit import gedcom, model
+from treekit.dates import parse_date
+from treekit.gedcom import (
+    GedcomExporter,
+    GedcomOptions,
+    GedcomWriter,
+    ParsedName,
+    export_gedcom,
+    format_gedcom_date,
+    format_gedcom_name,
+    parse_gedcom_name,
+    transliterate_cyrillic,
+)
+
+
+class HelperTests(unittest.TestCase):
+    def test_format_gedcom_name(self):
+        self.assertEqual(format_gedcom_name("Jordan Example", "Example"), "Jordan /Example/")
+        self.assertEqual(format_gedcom_name("Noélia Serra", "Serra"), "Noélia /Serra/")
+        self.assertEqual(format_gedcom_name("Иван Петрович Иванов", "Иванов"), "Иван Петрович /Иванов/")
+        self.assertEqual(format_gedcom_name("Jordan /Example/", "Example"), "Jordan /Example/")
+        self.assertEqual(format_gedcom_name("Cher", None), "Cher")
+        self.assertEqual(format_gedcom_name("", "Reed"), "/Reed/")
+        self.assertEqual(format_gedcom_name("", None), "/Unknown/")
+
+    def test_parse_gedcom_name_russian_maiden_and_married(self):
+        parsed = parse_gedcom_name("Анна Петровна Иванова (урожд. Сидорова)", "Иванов")
+        self.assertEqual(
+            parsed,
+            ParsedName(
+                gedcom="Анна Петровна /Сидорова/",
+                givn="Анна Петровна",
+                surn="Сидорова",
+                marnm="Иванова",
+            ),
+        )
+        # Multi-variant family surname should never inject literal slashes into /SURN/.
+        multi = parse_gedcom_name("Мария Ивановна Соколова (урожд. Ковалёва)", "Соколов / Ковалёв")
+        self.assertEqual(multi.gedcom, "Мария Ивановна /Ковалёва/")
+        self.assertEqual(multi.surn, "Ковалёва")
+        self.assertEqual(multi.marnm, "Соколова")
+
+        # Unknown maiden name keeps husband/family surname out of SURN and inside _MARNM.
+        unknown = parse_gedcom_name("Елена Семёновна Петрова (девичья фамилия неизвестна)", "Петров")
+        self.assertEqual(unknown.gedcom, "Елена Семёновна")
+        self.assertEqual(unknown.surn, "")
+        self.assertEqual(unknown.marnm, "Петрова")
+
+        # Birth surname qualifier with masculine family field matches feminine ending.
+        birth = parse_gedcom_name("Ольга Васильевна Иванова (по рождению)", "Иванов")
+        self.assertEqual(birth.gedcom, "Ольга Васильевна /Иванова/")
+        self.assertEqual(birth.surn, "Иванова")
+        self.assertEqual(birth.marnm, "")
+
+        # Editorial parenthetical in surname field is ignored rather than wrapped in slashes.
+        editorial = parse_gedcom_name("Авдотья Фёдоровна (ошибочно Петрова)", "Не Петрова (описка 1840 г.)")
+        self.assertNotIn("/", editorial.gedcom)
+
+    def test_export_emits_marnm_and_strips_markdown_from_place(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp) / "v"
+            vault.mkdir()
+            (vault / "Anna_Sample.md").write_text(
+                "---\ntype: person\nname: Анна Петровна Иванова (урожд. Сидорова)\n"
+                "family: Иванов\nsex: F\nborn: 1900\ndied: 1980\nlife_status: deceased\n---\n"
+                "## Vital Information\n"
+                "| Burial | Город (**Новое кладбище**, `участок 1`) | |\n",
+                encoding="utf-8",
+            )
+            tree = model.load(vault)
+            text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+            self.assertIn("1 NAME Анна Петровна /Сидорова/", text)
+            self.assertIn("2 GIVN Анна Петровна", text)
+            self.assertIn("2 SURN Сидорова", text)
+            self.assertIn("2 _MARNM Иванова", text)
+            self.assertIn("2 PLAC Город (Новое кладбище, участок 1)", text)
+            self.assertNotIn("**", text)
+            self.assertNotIn("`", text)
+
+    def test_transliterate_cyrillic_and_export_aka(self):
+        self.assertEqual(transliterate_cyrillic("Анна Петровна /Сидорова/"), "Anna Petrovna /Sidorova/")
+        self.assertEqual(transliterate_cyrillic("Юрий Щербаков"), "Yuriy Shcherbakov")
+        self.assertEqual(transliterate_cyrillic("Jordan Example"), "Jordan Example")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp) / "v"
+            vault.mkdir()
+            (vault / "Anna_Sample.md").write_text(
+                "---\ntype: person\nname: Анна Петровна Иванова (урожд. Сидорова)\n"
+                "family: Иванов\nsex: F\nborn: 1900\ndied: 1980\nlife_status: deceased\n---\n",
+                encoding="utf-8",
+            )
+            (vault / "Latin_Sample.md").write_text(
+                "---\ntype: person\nname: Jordan Example\nfamily: Example\n"
+                "sex: M\nborn: 1890\ndied: 1960\nlife_status: deceased\n---\n",
+                encoding="utf-8",
+            )
+            tree = model.load(vault)
+            text, _ = export_gedcom(tree, GedcomOptions(living="include", transliterate=True))
+            self.assertIn("1 NAME Анна Петровна /Сидорова/", text)
+            self.assertIn("1 NAME Anna Petrovna /Sidorova/", text)
+            self.assertIn("2 TYPE aka", text)
+            self.assertIn("2 GIVN Anna Petrovna", text)
+            self.assertIn("2 SURN Sidorova", text)
+            self.assertIn("2 _MARNM Ivanova", text)
+            # Latin-only names must not receive a duplicate alternate name.
+            self.assertEqual(text.count("1 NAME Jordan /Example/"), 1)
+
+    def test_format_gedcom_date(self):
+        self.assertEqual(format_gedcom_date(None), "")
+        self.assertEqual(format_gedcom_date(parse_date("1892")), "1892")
+        self.assertEqual(format_gedcom_date(parse_date("1904-05-12")), "12 MAY 1904")
+        self.assertEqual(format_gedcom_date(parse_date("ABT 1850")), "ABT 1850")
+        self.assertEqual(format_gedcom_date(parse_date("BEF 1920")), "BEF 1920")
+        self.assertEqual(format_gedcom_date(parse_date("AFT 1880")), "AFT 1880")
+        self.assertEqual(format_gedcom_date(parse_date("1910-03")), "MAR 1910")
+
+    def test_writer_folds_long_utf8_and_multiline_text(self):
+        writer = GedcomWriter(max_line_bytes=48)
+        long_text = "Кириллица " * 12 + "\nВторая строка"
+        writer.text(1, "NOTE", long_text)
+        lines = writer.render().splitlines()
+        self.assertTrue(lines[0].startswith("1 NOTE "))
+        self.assertTrue(any(line.startswith("2 CONC ") for line in lines))
+        self.assertTrue(any(line.startswith("2 CONT Вторая строка") for line in lines))
+        for line in lines:
+            self.assertLessEqual(len(line.encode("utf-8")), 48)
+
+    def test_writer_escapes_leading_at_sign(self):
+        writer = GedcomWriter()
+        writer.text(1, "NOTE", "@handle example")
+        self.assertEqual(writer.render().strip(), "1 NOTE @@handle example")
+
+    def test_options_validation(self):
+        with self.assertRaises(ValueError):
+            GedcomOptions(living="invalid")
+        with self.assertRaises(ValueError):
+            GedcomOptions(min_tier="bogus")
+
+
+class ExporterTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = Path(directory.name)
+
+    def _roundtrip(self, text: str) -> model.Tree:
+        out = self.folder / "exported.ged"
+        out.write_text(text, encoding="utf-8")
+        return model.load(out)
+
+    def test_export_vault_and_roundtrip_load(self):
+        tree = model.load(VAULT)
+        text, stats = export_gedcom(tree, GedcomOptions(living="include"))
+        self.assertIn("2 VERS 5.5.1", text)
+        self.assertIn("1 CHAR UTF-8", text)
+        self.assertTrue(text.strip().endswith("0 TRLR"))
+        self.assertEqual(stats.people_exported, len(tree.people))
+        self.assertEqual(stats.people_excluded, 0)
+        self.assertGreater(stats.families_exported, 0)
+
+        reloaded = self._roundtrip(text)
+        self.assertEqual(len(reloaded.people), len(tree.people))
+        self.assertFalse(reloaded.warnings)
+        original_names = {p.name for p in tree.people.values()}
+        reloaded_names = {p.name for p in reloaded.people.values()}
+        self.assertEqual(original_names, reloaded_names)
+
+    def test_living_hide_masks_names_dates_and_notes(self):
+        tree = model.load(GED)
+        text, stats = export_gedcom(tree, GedcomOptions(living="hide", include_notes=True))
+        self.assertGreater(stats.living_masked, 0)
+        for person in tree.people.values():
+            if person.living:
+                self.assertNotIn(person.name, text)
+        self.assertIn("1 NAME Living", text)
+        reloaded = self._roundtrip(text)
+        self.assertEqual(len(reloaded.people), len(tree.people))
+
+    def test_living_names_keeps_name_without_dates(self):
+        note_vault = self.folder / "living_vault"
+        note_vault.mkdir()
+        (note_vault / "Robin_Example.md").write_text(
+            "---\ntype: person\nname: Robin Example\nborn: 1990-04-12\nlife_status: living\n---\n",
+            encoding="utf-8",
+        )
+        tree = model.load(note_vault)
+        tree.people["Robin_Example"].notes.append("Private note about Robin")
+        target = tree.people["Robin_Example"]
+        text, stats = export_gedcom(tree, GedcomOptions(living="names", include_notes=True))
+        self.assertEqual(stats.living_masked, 1)
+        self.assertIn(format_gedcom_name(target.name, target.surname), text)
+        # Birth date and notes of the masked living person must not appear in its INDI block.
+        blocks = text.split("\n0 @")
+        target_block = next(b for b in blocks if format_gedcom_name(target.name, target.surname) in b)
+        self.assertNotIn("1 BIRT", target_block)
+        self.assertNotIn("1990", target_block)
+        self.assertNotIn("1 NOTE", target_block)
+        self.assertNotIn("Private note", target_block)
+
+    def test_living_exclude_omits_living_people(self):
+        tree = model.load(VAULT)
+        living_count = sum(1 for p in tree.people.values() if p.living)
+        text, stats = export_gedcom(tree, GedcomOptions(living="exclude"))
+        self.assertEqual(stats.people_excluded, living_count)
+        self.assertEqual(stats.people_exported, len(tree.people) - living_count)
+        reloaded = self._roundtrip(text)
+        self.assertEqual(len(reloaded.people), len(tree.people) - living_count)
+
+    def test_min_tier_filters_weak_parent_links(self):
+        tree = model.load(VAULT)
+        all_text, all_stats = export_gedcom(tree, GedcomOptions(living="include", min_tier="unsourced"))
+        strict_text, strict_stats = export_gedcom(tree, GedcomOptions(living="include", min_tier="strong_signal"))
+        self.assertEqual(all_stats.links_filtered, 0)
+        self.assertGreater(strict_stats.links_filtered, 0)
+        self.assertLessEqual(strict_stats.families_exported, all_stats.families_exported)
+        self.assertIn("1 CHAR UTF-8", strict_text)
+
+    def test_adoptive_family_stays_separate_with_pedi_adopted(self):
+        tree = model.load(GED, "I47")
+        text = gedcom.render(tree, GedcomOptions(living="include"))
+        self.assertIn("2 PEDI adopted", text)
+        reloaded = self._roundtrip(text)
+        adopted = [
+            link
+            for person in reloaded.people.values()
+            for link in person.parents
+            if link.kind == "adopted"
+        ]
+        self.assertTrue(adopted)
+
+    def test_sources_can_be_disabled_and_notes_are_opt_in(self):
+        note_vault = self.folder / "note_vault"
+        note_vault.mkdir()
+        (note_vault / "Ada_Example.md").write_text(
+            "---\ntype: person\nname: Ada Example\nborn: 1850\ndied: 1920\n"
+            "life_status: deceased\nsources:\n  - Parish Register 1850\n---\n"
+            "## Vital Information\n| Born | 1850 | Parish Register 1850 |\n",
+            encoding="utf-8",
+        )
+        tree = model.load(note_vault)
+        tree.people["Ada_Example"].notes.append("Private research remark")
+
+        default_text, default_stats = export_gedcom(tree, GedcomOptions())
+        self.assertEqual(default_stats.sources_exported, 1)
+        self.assertIn("0 @S1@ SOUR", default_text)
+        self.assertNotIn("Private research remark", default_text)
+
+        no_src_text, no_src_stats = export_gedcom(
+            tree, GedcomOptions(include_sources=False, include_notes=True)
+        )
+        self.assertEqual(no_src_stats.sources_exported, 0)
+        self.assertNotIn("0 @S1@ SOUR", no_src_text)
+        self.assertIn("Private research remark", no_src_text)
+
+    def test_exporter_is_deterministic(self):
+        tree = model.load(VAULT)
+        first = GedcomExporter(tree, GedcomOptions(living="hide")).export()
+        second = GedcomExporter(tree, GedcomOptions(living="hide")).export()
+        self.assertEqual(first, second)
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = Path(directory.name)
+
+    def test_cli_gedcom_writes_file_and_reports_stats(self):
+        out = self.folder / "tree.ged"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "gedcom", str(VAULT), "--out", str(out)],
+            cwd=self.folder,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("Exported 7 people", result.stderr)
+        content = out.read_text(encoding="utf-8")
+        self.assertIn("2 VERS 5.5.1", content)
+        self.assertIn("1 CHAR UTF-8", content)
+        self.assertIn("0 TRLR", content)
+
+    def test_cli_gedcom_refuses_to_overwrite_existing_file(self):
+        out = self.folder / "existing.ged"
+        out.write_text("my notes\n", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "gedcom", str(VAULT), "--out", str(out)],
+            cwd=self.folder,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(out.read_text(encoding="utf-8"), "my notes\n")
+
+    def test_cli_gedcom_stdout_mode(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "gedcom", str(VAULT), "--living", "exclude", "--no-sources"],
+            cwd=self.folder,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("0 HEAD", result.stdout)
+        self.assertIn("0 TRLR", result.stdout)
+        self.assertIn("0 sources", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

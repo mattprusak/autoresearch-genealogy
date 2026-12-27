@@ -25,17 +25,31 @@ def _arguments(argv):
     commands = parser.add_subparsers(dest="command", required=True)
     for command, help_text in (("check", "Find weak steps and possible mistakes."),
                                ("questions", "Prepare questions to ask relatives."),
-                               ("page", "Make an offline family page.")):
+                               ("page", "Make an offline family page."),
+                               ("gedcom", "Export the tree as a GEDCOM 5.5.1 (UTF-8) file.")):
         sub = commands.add_parser(command, help=help_text, description=help_text)
         sub.add_argument("tree", metavar="TREE", type=Path, help="Your GEDCOM file or vault folder.")
         sub.add_argument("--root", metavar="WHO", help="Start with this person's name or ID.")
         sub.add_argument("--out", metavar="FILE", type=Path, help="Save the result in this file.")
-        if command != "page":
+        if command not in ("page", "gedcom"):
             sub.add_argument("--json", action="store_true", help="Give the result as JSON.")
         if command == "check":
             sub.add_argument("--strict", action="store_true", help="Return exit code 1 for errors in the tree.")
         elif command == "questions":
             sub.add_argument("--max", type=int, default=12, metavar="N", help="Number of questions, including the last three.")
+        elif command == "gedcom":
+            sub.add_argument("--living", choices=("hide", "names", "exclude", "include"), default="hide",
+                             help="How to handle living people (default: hide).")
+            sub.add_argument("--min-tier", choices=model.TIERS, default="unsourced",
+                             help="Leave out parent links weaker than this tier.")
+            sub.add_argument("--notes", action="store_true",
+                             help="Include free-text notes. Read them first, because they can mention living people.")
+            sub.add_argument("--no-sources", action="store_true",
+                             help="Omit source records and citations.")
+            sub.add_argument("--no-status-notes", action="store_true",
+                             help="Do not add evidence tier status/notes on parent links.")
+            sub.add_argument("--transliterate", action="store_true",
+                             help="Add a Latin alternate NAME (TYPE aka) for Cyrillic names to improve matching.")
         else:
             sub.add_argument("--title", help="Title for the family page.")
             sub.add_argument("--living", choices=("hide", "names"), default="hide",
@@ -68,7 +82,7 @@ def main(argv=None):
     args = _arguments(argv)
     try:
         tree = model.load(args.tree, args.root)
-        status, replaceable = 0, {}
+        status, replaceable, gedcom_stats = 0, {}, None
         if args.command == "page":
             from treekit.page import details_left_out, render, untouched
 
@@ -77,6 +91,18 @@ def main(argv=None):
 
             text = render(tree, title=args.title, living=args.living, details=args.details)
             args.out = args.out or Path("family-page.html")
+        elif args.command == "gedcom":
+            from treekit.gedcom import GedcomOptions, export_gedcom
+
+            options = GedcomOptions(
+                living=args.living,
+                include_sources=not args.no_sources,
+                include_notes=args.notes,
+                min_tier=args.min_tier,
+                mark_unproven=not args.no_status_notes,
+                transliterate=args.transliterate,
+            )
+            text, gedcom_stats = export_gedcom(tree, options)
         elif args.command == "check":
             report = check.analyze(tree)
             if args.strict and any(p.level == "error" for p in report.problems):
@@ -114,6 +140,11 @@ def main(argv=None):
                           "the page. Read them first, then add --details to show them.", file=sys.stderr)
         else:
             sys.stdout.write(text)
+        if gedcom_stats is not None:
+            print(f"Exported {gedcom_stats.people_exported} people, {gedcom_stats.families_exported} families, "
+                  f"{gedcom_stats.sources_exported} sources "
+                  f"(masked: {gedcom_stats.living_masked}, excluded: {gedcom_stats.people_excluded}, "
+                  f"links filtered: {gedcom_stats.links_filtered}).", file=sys.stderr)
         return status
     except OverflowError:
         print("A date is outside the supported calendar. Check the earliest and latest years.", file=sys.stderr)
