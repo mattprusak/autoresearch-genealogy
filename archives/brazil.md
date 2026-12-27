@@ -66,9 +66,10 @@ Sources: [Decree 9,886 of 1888](https://www2.camara.leg.br/legin/fed/decret/1824
 - **URL**: http://bases.an.gov.br/rv/menu_externo/menu_externo.php (listed under [other databases](https://www.gov.br/arquivonacional/pt-br/servicos/bases-de-dados/bases))
 - **Coverage**: Passengers who landed at Rio de Janeiro from 1875 to 1910. The archive speaks of more than 200,000 immigrants.
 - **Cost**: Free
-- **Searchable**: Yes
+- **Searchable**: By the archive's description, a database of passengers. It could not be tried, see the note.
 - **AI accessibility**: Browser-only
-- **Note**: Many people bound for the south and southeast landed at Rio first, so search here even if the family never lived there.
+- **Note**: On 2026-12-27 the link led to a page saying that the service was under maintenance. If it is still closed, use SIAN (below) or ask the archive.
+- **Key use**: Many people bound for the south and southeast landed at Rio first, so search here even if the family never lived there.
 
 ### National Archives: SIAN
 - **URL**: https://sian.an.gov.br/
@@ -185,7 +186,7 @@ The catalogs of slavery records of the State Public Archive of Rio Grande do Sul
 4. If a birth is missing, look for a late registration, above all from 1931 to 1937, both where the person was born and where the family lived later
 5. Ask for the marriage file, not only the marriage entry
 6. Before 1889, move to the church books, and check which parish covered the place
-7. For immigrants, search Rio de Janeiro arrivals and the state databases with every spelling
+7. For immigrants, search the Rio de Janeiro arrivals when the database is open, and the state databases with every spelling
 8. Use the origin named in the marriage file or church book to move to the guide of that country
 
 ## Search Terms
