@@ -651,7 +651,10 @@ class GedcomExporter:
 
             for alias in person.aliases:
                 if alias != person.name:
-                    alias_parsed = parse_gedcom_name(alias, person.surname)
+                    alias_surname = person.surname
+                    if alias_surname and bool(_CYRILLIC_RE.search(alias)) != bool(_CYRILLIC_RE.search(alias_surname)):
+                        alias_surname = None
+                    alias_parsed = parse_gedcom_name(alias, alias_surname)
                     key = alias_parsed.gedcom.casefold()
                     if key in seen_names:
                         continue

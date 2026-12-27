@@ -152,6 +152,21 @@ class HelperTests(unittest.TestCase):
             self.assertIn("2 TYPE aka", text)
             self.assertIn("2 _MARNM Иванова", text)
 
+    def test_latin_alias_does_not_append_cyrillic_surname(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            note_vault = Path(tmp) / "mixed_alias_vault"
+            note_vault.mkdir()
+            (note_vault / "Anna_Sample.md").write_text(
+                "---\ntype: person\nname: Анна Петровна Иванова\nfamily: Иванов\n"
+                "sex: F\nborn: 1900\ndied: 1980\nlife_status: deceased\n"
+                "aliases:\n  - Anna Ivanova\n---\n",
+                encoding="utf-8",
+            )
+            tree = model.load(note_vault)
+            text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+            self.assertIn("1 NAME Anna Ivanova", text)
+            self.assertNotIn("Anna Ivanova /Иванов/", text)
+
     def test_format_gedcom_date(self):
         self.assertEqual(format_gedcom_date(None), "")
         self.assertEqual(format_gedcom_date(parse_date("1892")), "1892")
