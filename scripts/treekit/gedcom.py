@@ -178,7 +178,7 @@ class GedcomWriter:
         for index, paragraph in enumerate(paragraphs):
             current_level = level if index == 0 else level + 1
             current_tag = tag if index == 0 else "CONT"
-            payload = _escape_value(paragraph) if (escape and index == 0) else paragraph
+            payload = _escape_value(paragraph) if escape else paragraph
             prefix_bytes = len(f"{current_level} {current_tag} ".encode("utf-8"))
             budget = max(16, self._max_line_bytes - prefix_bytes)
             chunks = _split_utf8(payload, budget)
@@ -496,6 +496,23 @@ class GedcomExporter:
 
     def _assign_partner(self, bucket: _FamilyBucket, pid: str, role: str = "") -> None:
         if pid in bucket.partner_ids:
+            if role == "father" and bucket.wife == pid:
+                if not bucket.husb:
+                    bucket.husb, bucket.wife = pid, None
+                elif _normalize_sex(self.tree.people[bucket.husb].sex) != "M":
+                    bucket.husb, bucket.wife = bucket.wife, bucket.husb
+            elif role == "mother" and bucket.husb == pid:
+                if not bucket.wife:
+                    bucket.wife, bucket.husb = pid, None
+                elif _normalize_sex(self.tree.people[bucket.wife].sex) != "F":
+                    bucket.husb, bucket.wife = bucket.wife, bucket.husb
+            elif pid in bucket.extra_parents:
+                if role == "father" and not bucket.husb:
+                    bucket.extra_parents.remove(pid)
+                    bucket.husb = pid
+                elif role == "mother" and not bucket.wife:
+                    bucket.extra_parents.remove(pid)
+                    bucket.wife = pid
             return
         person = self.tree.people[pid]
         sex = _normalize_sex(person.sex)
@@ -517,14 +534,22 @@ class GedcomExporter:
     def _build_families(self) -> None:
         buckets_by_key: dict[tuple[str, ...], _FamilyBucket] = {}
 
-        def get_bucket(partner_ids: Iterable[str]) -> _FamilyBucket:
+        def get_bucket(partner_ids: Iterable[str], roles: dict[str, str] | None = None) -> _FamilyBucket:
             key = tuple(sorted(set(partner_ids)))
             if key not in buckets_by_key:
                 bucket = _FamilyBucket(id=f"F{len(buckets_by_key) + 1}")
                 buckets_by_key[key] = bucket
-                for pid in key:
-                    self._assign_partner(bucket, pid)
+                role_map = roles or {}
+                # Assign explicit father/mother roles first so unknown-sex parents land in the right slot.
+                ordered_partners = sorted(key, key=lambda pid: (0 if role_map.get(pid) in ("father", "mother") else 1, pid))
+                for pid in ordered_partners:
+                    self._assign_partner(bucket, pid, role_map.get(pid, ""))
                     self._fams_by_partner[pid].append(bucket)
+            elif roles:
+                bucket = buckets_by_key[key]
+                for pid, role in roles.items():
+                    if pid in bucket.partner_ids:
+                        self._assign_partner(bucket, pid, role)
             return buckets_by_key[key]
 
         # 1. Group children under their qualifying parent links.
@@ -548,11 +573,8 @@ class GedcomExporter:
                 grouped[group_key].append(link)
 
             for links in grouped.values():
-                bucket = get_bucket(link.parent for link in links)
-                for link in links:
-                    # Prefer explicit father/mother roles when sex is unknown.
-                    if link.role in ("father", "mother") and link.parent not in (bucket.husb, bucket.wife):
-                        self._assign_partner(bucket, link.parent, link.role)
+                roles = {link.parent: link.role for link in links if link.role in ("father", "mother")}
+                bucket = get_bucket((link.parent for link in links), roles=roles)
                 if child_id not in bucket.children:
                     bucket.children.append(child_id)
                 bucket.child_links[child_id] = links
@@ -737,7 +759,9 @@ class GedcomExporter:
         if bucket.wife:
             writer.line(1, "WIFE", f"@{self._person_xref[bucket.wife]}@")
         for pid in bucket.extra_parents:
-            writer.line(1, "HUSB", f"@{self._person_xref[pid]}@")
+            sex = _normalize_sex(self.tree.people[pid].sex)
+            tag = "WIFE" if sex == "F" else "HUSB"
+            writer.line(1, tag, f"@{self._person_xref[pid]}@")
         for cid in bucket.children:
             writer.line(1, "CHIL", f"@{self._person_xref[cid]}@")
         for event in bucket.events:

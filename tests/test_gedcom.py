@@ -189,8 +189,11 @@ class HelperTests(unittest.TestCase):
 
     def test_writer_escapes_leading_at_sign(self):
         writer = GedcomWriter()
-        writer.text(1, "NOTE", "@handle example")
-        self.assertEqual(writer.render().strip(), "1 NOTE @@handle example")
+        writer.text(1, "NOTE", "@handle example\n@second line")
+        self.assertEqual(
+            writer.render().splitlines(),
+            ["1 NOTE @@handle example", "2 CONT @@second line"],
+        )
 
     def test_options_validation(self):
         with self.assertRaises(ValueError):
@@ -319,6 +322,75 @@ class ExporterTests(unittest.TestCase):
         first = GedcomExporter(tree, GedcomOptions(living="hide")).export()
         second = GedcomExporter(tree, GedcomOptions(living="hide")).export()
         self.assertEqual(first, second)
+
+    def test_explicit_parent_roles_assign_unknown_sex_parents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            note_vault = Path(tmp) / "roles_vault"
+            note_vault.mkdir()
+            (note_vault / "A_Mother.md").write_text(
+                "---\ntype: person\nname: Alex Parent\nlife_status: deceased\ndied: 1980\n---\n",
+                encoding="utf-8",
+            )
+            (note_vault / "Z_Father.md").write_text(
+                "---\ntype: person\nname: Sam Parent\nlife_status: deceased\ndied: 1980\n---\n",
+                encoding="utf-8",
+            )
+            (note_vault / "Child_One.md").write_text(
+                "---\ntype: person\nname: Kid One\nlife_status: deceased\ndied: 2020\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[Z_Father]] | father | strong_signal | Birth cert | |\n"
+                "| [[A_Mother]] | mother | strong_signal | Birth cert | |\n",
+                encoding="utf-8",
+            )
+            tree = model.load(note_vault)
+            text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+            # Determine xrefs for Sam (father) and Alex (mother)
+            lines = text.splitlines()
+            xref = {}
+            cur = ""
+            for line in lines:
+                if line.startswith("0 @I") and line.endswith("@ INDI"):
+                    cur = line.split()[1]
+                elif line.startswith("1 NAME Sam"):
+                    xref["father"] = cur
+                elif line.startswith("1 NAME Alex"):
+                    xref["mother"] = cur
+            self.assertIn(f"1 HUSB {xref['father']}", text)
+            self.assertIn(f"1 WIFE {xref['mother']}", text)
+
+    def test_extra_female_parent_emits_wife_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            note_vault = Path(tmp) / "extra_parents"
+            note_vault.mkdir()
+            (note_vault / "P1.md").write_text(
+                "---\ntype: person\nname: One\nsex: F\nlife_status: deceased\ndied: 1990\n---\n",
+                encoding="utf-8",
+            )
+            (note_vault / "P2.md").write_text(
+                "---\ntype: person\nname: Two\nsex: F\nlife_status: deceased\ndied: 1990\n---\n",
+                encoding="utf-8",
+            )
+            (note_vault / "P3.md").write_text(
+                "---\ntype: person\nname: Three\nsex: F\nlife_status: deceased\ndied: 1990\n---\n",
+                encoding="utf-8",
+            )
+            (note_vault / "Child.md").write_text(
+                "---\ntype: person\nname: Child\nlife_status: deceased\ndied: 2020\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[P1]] | parent | strong_signal | r | |\n"
+                "| [[P2]] | parent | strong_signal | r | |\n"
+                "| [[P3]] | parent | strong_signal | r | |\n",
+                encoding="utf-8",
+            )
+            tree = model.load(note_vault)
+            text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+            fam_block = text.split("0 @F1@ FAM", 1)[1].split("\n0 ", 1)[0]
+            self.assertEqual(fam_block.count("1 WIFE "), 2)
+            self.assertEqual(fam_block.count("1 HUSB "), 1)
 
 
 class CliTests(unittest.TestCase):
