@@ -71,7 +71,7 @@ Civil registration began at different dates by country, and compliance was uneve
 | Country | Start Date | Notes |
 |---|---|---|
 | Mexico | 1859 (law), ~1870s (reliable) | Varied widely by state. Some states began earlier. |
-| Brazil | 1889 (Republic era) | Church records continued as primary source in many areas well into the 1900s. |
+| Brazil | January 1, 1889 | Church records continued as primary source in many areas well into the 1900s. |
 | Argentina | 1886 (national) | Some provinces began earlier (Buenos Aires 1884). |
 | Chile | 1885 | Relatively complete from the start. |
 | Colombia | 1860s (in theory) | Uneven compliance. Church records remain important. |
@@ -137,8 +137,10 @@ Mexican guest workers in the United States from 1942 to 1964. Records are held a
 
 ## Brazilian-Specific Sources
 
+See [brazil.md](brazil.md) for registry offices, state archives, and immigrant databases.
+
 ### Immigration Records
-Brazil received massive immigration from Italy, Portugal, Germany, Japan, and other countries in the late 1800s and early 1900s. Ship manifests are held at the Arquivo Nacional and the Memorial do Imigrante (Sao Paulo). Many are digitized on FamilySearch.
+Brazil received massive immigration from Italy, Portugal, Germany, Japan, and other countries in the late 1800s and early 1900s. Ship manifests are held at the Arquivo Nacional and the Museu da Imigração (São Paulo, formerly Memorial do Imigrante). Many are digitized on FamilySearch.
 
 ### Slavery Records
 Brazil was the last country in the Americas to abolish slavery (1888). Records include:
@@ -148,7 +150,7 @@ Brazil was the last country in the Americas to abolish slavery (1888). Records i
 - **Baptism records**: Enslaved persons were baptized and recorded in parish registers, often with their owner's name
 
 ### Portuguese Colonial Records
-For the colonial period, Portuguese parish records at Torre do Tombo (https://digitarq.arquivos.pt/) contain births, marriages, and deaths recorded in Brazil before independence (1822).
+Look for parish registers of colonial Brazil in Brazil, at the parish or diocese. Torre do Tombo (https://digitarq.arquivos.pt/) helps with ancestors before they left Portugal.
 
 ## Search Strategy
 
@@ -158,7 +160,7 @@ For the colonial period, Portuguese parish records at Torre do Tombo (https://di
 4. **For colonial-era research**, check the Archivo General de Indias via PARES for Spanish colonial records
 5. **For immigration**, check records in both the origin country and the destination country
 6. **For Mexican research**, check the Archivo General de la Nacion for national-level records
-7. **For Brazilian research**, check the Arquivo Nacional and Memorial do Imigrante for immigration records
+7. **For Brazilian research**, start with [brazil.md](brazil.md)
 
 ## Common Pitfalls
 

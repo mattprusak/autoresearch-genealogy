@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `archives/brazil.md`: districts and registry offices, late birth registrations of the 1930s, marriage files, immigrant databases by state, records of enslaved people, and naming.
+
 ## 2026-12-25
 
 ### Added
