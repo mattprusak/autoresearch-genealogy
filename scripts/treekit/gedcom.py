@@ -633,8 +633,11 @@ class GedcomExporter:
         if masked and self.options.living == "hide":
             writer.line(1, "NAME", "Living")
         elif masked and self.options.living == "names":
-            safe_name = self._living.name(person) or "Living"
-            writer.text(1, "NAME", format_gedcom_name(safe_name, person.surname), escape=False)
+            safe_name = (self._living.name(person) or "").strip()
+            if safe_name and safe_name != "Living":
+                writer.text(1, "NAME", format_gedcom_name(safe_name, person.surname), escape=False)
+            else:
+                writer.line(1, "NAME", "Living")
         else:
             parsed = parse_gedcom_name(person.name, person.surname)
             writer.text(1, "NAME", parsed.gedcom, escape=False)
@@ -648,7 +651,7 @@ class GedcomExporter:
 
             for alias in person.aliases:
                 if alias != person.name:
-                    alias_parsed = parse_gedcom_name(alias)
+                    alias_parsed = parse_gedcom_name(alias, person.surname)
                     key = alias_parsed.gedcom.casefold()
                     if key in seen_names:
                         continue
