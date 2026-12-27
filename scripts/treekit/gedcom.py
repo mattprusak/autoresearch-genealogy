@@ -375,6 +375,14 @@ def format_gedcom_name(name: str, surname: str | None = None) -> str:
     return parse_gedcom_name(name, surname).gedcom
 
 
+_ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_ISO_YM_RE = re.compile(r"\b(\d{4})-(\d{2})\b")
+_YEAR_RE = re.compile(r"\b(1[5-9]\d{2}|20\d{2})\b")
+_VALID_GEDCOM_DATE_RE = re.compile(
+    r"^(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO)\s+)?(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}$"
+)
+
+
 def format_gedcom_date(value: DateValue | None) -> str:
     """Convert a parsed ``DateValue`` into a GEDCOM 5.5.1 date string."""
     if not value:
@@ -382,13 +390,36 @@ def format_gedcom_date(value: DateValue | None) -> str:
     raw = " ".join((value.raw or "").split())
     if not raw:
         return ""
+    low = raw.casefold()
+    if low.startswith(("unknown", "n/a", "none", "?", "неизвестн")):
+        return ""
     # Preserve GEDCOM modifiers directly when the raw string already uses standard syntax.
-    upper = raw.upper()
-    if re.fullmatch(
-        r"(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO)\s+)?(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}",
+    core = re.sub(r"\([^)]*\)", " ", raw)
+    core = " ".join(_MARKDOWN_BOLD_RE.sub(r"\1", _MARKDOWN_CODE_RE.sub(r"\1", core)).split())
+    upper = core.upper()
+    if _VALID_GEDCOM_DATE_RE.fullmatch(upper) or re.fullmatch(
+        r"BET\s+(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}\s+AND\s+(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}",
         upper,
     ):
         return upper
+    iso_days = _ISO_DATE_RE.findall(core)
+    if len(iso_days) == 2:
+        y1, m1, d1 = map(int, iso_days[0])
+        y2, m2, d2 = map(int, iso_days[1])
+        if 1 <= m1 <= 12 and 1 <= d1 <= 31 and 1 <= m2 <= 12 and 1 <= d2 <= 31:
+            return f"BET {d1} {_GEDCOM_MONTHS[m1 - 1]} {y1} AND {d2} {_GEDCOM_MONTHS[m2 - 1]} {y2}"
+    if len(iso_days) == 1:
+        y, m, d = map(int, iso_days[0])
+        if 1 <= m <= 12 and 1 <= d <= 31:
+            return f"{d} {_GEDCOM_MONTHS[m - 1]} {y}"
+    iso_ym = _ISO_YM_RE.findall(core)
+    if len(iso_ym) == 1:
+        y, m = map(int, iso_ym[0])
+        if 1 <= m <= 12:
+            return f"{_GEDCOM_MONTHS[m - 1]} {y}"
+    years = [int(y) for y in _YEAR_RE.findall(core)]
+    if (" or " in low or "или" in low) and len(years) >= 2:
+        return f"BET {years[0]} AND {years[1]}"
     if value.exact_day and value.earliest:
         d = value.earliest
         return f"{d.day} {_GEDCOM_MONTHS[d.month - 1]} {d.year}"
@@ -397,10 +428,21 @@ def format_gedcom_date(value: DateValue | None) -> str:
             if value.earliest.month == value.latest.month and value.earliest.day == 1:
                 return f"{_GEDCOM_MONTHS[value.earliest.month - 1]} {value.earliest.year}"
             return str(value.earliest.year)
-        if re.match(r"^(?:ABT|EST|CAL|ABOUT|CIRCA|CA\.?|~)", upper):
+        if re.match(r"^(?:ABT|EST|CAL|ABOUT|CIRCA|CA\.?|~|около|приблиз)", low):
             mid = (value.earliest.year + value.latest.year) // 2
             return f"ABT {mid}"
-    return raw
+        if value.latest.year - value.earliest.year <= 2:
+            return f"BET {value.earliest.year} AND {value.latest.year}"
+    if years:
+        if re.search(r"(?:^|\b)(?:before|bef\.?|до )", low):
+            return f"BEF {years[0]}"
+        if re.search(r"(?:^|\b)(?:after|aft\.?|после )", low):
+            return f"AFT {years[0]}"
+        if len(years) >= 2 and re.search(r"(?:около|abt|circa|расчётн)", low):
+            return f"BET {years[0]} AND {years[1]}"
+        if len(years) == 1:
+            return f"ABT {years[0]}" if re.search(r"(?:около|abt|circa)", low) else str(years[0])
+    return ""
 
 
 def _link_allowed(link: ParentLink, min_tier: str) -> bool:
@@ -628,7 +670,7 @@ class GedcomExporter:
 
     def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1) -> None:
         tag = _EVENT_TO_TAG.get(event.kind, "EVEN")
-        detail = (event.detail or "").strip()
+        detail = _clean_place((event.detail or "").strip())
         writer.line(level, tag, _escape_value(detail) if detail else "")
         if event.kind == "event" and detail:
             writer.line(level + 1, "TYPE", _escape_value(detail))
@@ -641,9 +683,11 @@ class GedcomExporter:
             if cleaned_place:
                 writer.text(level + 1, "PLAC", cleaned_place)
         if self.options.include_sources:
+            seen_src: set[str] = set()
             for src in event.sources:
                 sx = self._register_source(src)
-                if sx:
+                if sx and sx not in seen_src:
+                    seen_src.add(sx)
                     writer.line(level + 1, "SOUR", f"@{sx}@")
         if self.options.include_notes and event.note:
             writer.text(level + 1, "NOTE", event.note)
