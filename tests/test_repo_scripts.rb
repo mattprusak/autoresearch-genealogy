@@ -114,6 +114,37 @@ class RepoScriptsTest < Minitest::Test
     assert_includes @output, "cannot be told apart"
   end
 
+  def test_audit_refuses_when_another_remote_can_write_into_the_skipped_one
+    %w[+refs/heads/*:refs/remotes/* +refs/*:refs/* refs/heads/*:remotes/upstream/* +refs/heads/*:refs/remotes/Upstream/*].each do |fetch|
+      refute(audit_passes?(*SKIP) do |dir, side|
+        git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+        git(dir, "config", "remote.mine.url", "https://example.com/mine.git")
+        git(dir, "config", "remote.mine.fetch", fetch)
+        git(dir, "update-ref", "refs/remotes/upstream/topic", side)
+      end, fetch)
+      assert_includes @output, "cannot be told apart"
+    end
+    assert(audit_passes?(*SKIP) do |dir, _|
+      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+      git(dir, "remote", "add", "mine", "https://example.com/mine.git")
+      git(dir, "config", "--add", "remote.mine.fetch", "+refs/tags/*:refs/tags/*")
+    end, @output)
+  end
+
+  def test_audit_scans_what_was_typed_in_during_a_merge
+    refute(audit_passes? do |dir, _|
+      git(dir, "checkout", "-q", "-b", "other")
+      git(dir, "commit", "-q", "--allow-empty", "-m", "other")
+      git(dir, "checkout", "-q", "main")
+      git(dir, "merge", "-q", "--no-ff", "--no-commit", "other")
+      write(dir, "typed.txt", "#{TERM}\n")
+      git(dir, "add", ".")
+      git(dir, "commit", "-qm", "merge")
+      git(dir, "checkout", "-q", "other")
+    end)
+    assert_includes @output, "finding group"
+  end
+
   # The merge leaves no trace of the term in the files, so a plain `git log` skips that line.
   def test_audit_scans_a_merged_line_that_undid_its_changes
     refute(audit_passes?(*SKIP) do |dir, side|

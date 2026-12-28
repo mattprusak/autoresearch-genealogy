@@ -162,7 +162,7 @@ REPO_FILES = if git_output("rev-parse", "--show-prefix")&.strip == ""
 def repo_files(pattern)
   return Dir[File.join(ROOT, pattern)].sort unless REPO_FILES
 
-  flags = File::FNM_PATHNAME | File::FNM_CASEFOLD
+  flags = File::FNM_PATHNAME | File::FNM_CASEFOLD | File::FNM_DOTMATCH
   REPO_FILES.values.select { |path| File.fnmatch?(pattern, rel(path), flags) && File.file?(path) }.sort
 end
 
