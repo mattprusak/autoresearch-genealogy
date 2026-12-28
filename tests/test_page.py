@@ -171,6 +171,11 @@ class PageTests(unittest.TestCase):
             self.assertEqual(living.name(model.Person("D", name, "Валь")), "Ада Валь")
         self.assertEqual(living.place("Тумова, Мира"), "")
         self.assertEqual(living.place("Тумова, Россия"), "Тумова, Россия")
+        living = private.Living(model.Tree({"L": model.Person("L", "Jordan Luma Quill", "Quill", living=True)}, root="L"))
+        for place in ("Quill,, Jordan Luma", "Quill, 12 Mill Street, Jordan Luma", "Jordan Luma, Quill"):
+            self.assertEqual(living.place(place), "", place)
+        for place in ("Quill, Jordan", "Quill County, Ohio"):
+            self.assertEqual(living.place(place), place)
 
     def test_ordinary_places_stay_and_remarks_go(self):
         private = page.Living(self.two_dead("1 NAME Mary /King/\n", child="Zorali"))

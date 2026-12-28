@@ -88,6 +88,13 @@ class DateTests(unittest.TestCase):
                 self.assertEqual((d.raw, d.earliest, d.latest, d.short), (raw, date(*lo), date(*hi), short))
         self.assertIn("Julian", parse_date("@#DJULIAN@ 5 FEB 1700").display)
 
+    def test_an_unknown_last_digit_means_a_decade(self):
+        for raw, first, last in (("199?", 1990, 1999), ("(199 ?)", 1990, 1999), ("ABT 185?", 1848, 1861), ("850?", 848, 852)):
+            with self.subTest(raw=raw):
+                d = parse_date(raw)
+                self.assertEqual((d.earliest.year, d.latest.year), (first, last))
+        self.assertIsNone(parse_date("5 MAY 199?").latest)
+
     def test_invalid_input_never_guesses(self):
         self.assertIsNone(parse_date("  "))
         for raw in ("31 FEB 1900", "31/02/1901", "@#DHEBREW@ BET 1 AND 2", "1901/05", "44 B.C.",
@@ -348,6 +355,10 @@ class ReaderTests(unittest.TestCase):
         (self.folder / "Family_Tree.md").write_text("# A tree\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Family_Tree.md.*04-gedcom-completeness.md"):
             model.load(self.folder)
+
+    def test_a_birth_year_with_an_unknown_last_digit_is_not_long_ago(self):
+        tree = self.read("0 @A@ INDI\n1 BIRT\n2 DATE 199?\n0 @B@ INDI\n1 BIRT\n2 DATE 185?\n")
+        self.assertEqual([p.id for p in tree.people.values() if p.living], ["A"])
 
     def test_living_cutoff_burial_contacts_and_overrides(self):
         recent = date.today().year - 40

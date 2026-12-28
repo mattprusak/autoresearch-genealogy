@@ -151,17 +151,15 @@ def _split_utf8(text: str, max_bytes: int) -> list[str]:
         ch_size = len(ch.encode("utf-8"))
         if current and size + ch_size > max_bytes:
             # No line may begin with an @, because that would start a link to a record.
-            keep = len(current)
-            while ch == "@" and keep > 1:
-                keep -= 1
-                if current[keep] != "@":
-                    break
-            chunks.append("".join(current[:keep]))
-            current = [*current[keep:], ch]
-            size = len("".join(current).encode("utf-8"))
-        else:
-            current.append(ch)
-            size += ch_size
+            line = [*current, ch]
+            keep = next((i for i in range(len(current), 0, -1) if line[i] != "@"), 0)
+            if keep:
+                chunks.append("".join(line[:keep]))
+                current = line[keep:]
+                size = len("".join(current).encode("utf-8"))
+                continue
+        current.append(ch)
+        size += ch_size
     if current:
         chunks.append("".join(current))
     return chunks
@@ -397,9 +395,8 @@ _NO_DATE_RE = re.compile(r"\W*(?:date |дата )?(?:unknown|not known|unk|n/?a|
 _GEDCOM_DAY = r"(?:\d{1,2} )?(?:[A-Z]{3} )?\d{3,4}(?:/\d\d)?"
 _VALID_GEDCOM_DATE_RE = re.compile(
     rf"(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO) )?{_GEDCOM_DAY}|BET {_GEDCOM_DAY} AND {_GEDCOM_DAY}|FROM {_GEDCOM_DAY} TO {_GEDCOM_DAY}"
-    r"|@#DJULIAN@ (?:(?:\d{1,2} )?(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?\d{3,4}(?:/\d\d)?"
-    r"|@#DHEBREW@ (?:(?:\d{1,2} )?(?:TSH|CSH|KSL|TVT|SHV|ADR|ADS|NSN|IYR|SVN|TMZ|AAV|ELL) )?\d{4}"
-    r"|@#DFRENCH R@ (?:(?:\d{1,2} )?(?:VEND|BRUM|FRIM|NIVO|PLUV|VENT|GERM|FLOR|PRAI|MESS|THER|FRUC|COMP) )?\d{1,2}")
+    r"|@#DJULIAN@ (?:(?:\d{1,2} )?[A-Z]{3} )?\d{3,4}(?:/\d\d)?"
+    r"|@#DHEBREW@ (?:(?:\d{1,2} )?[A-Z]{3} )?\d{4}|@#DFRENCH R@ (?:(?:\d{1,2} )?[A-Z]{4} )?\d{1,2}")  # parse_date knows the months.
 _DISPLAY_WORDS = (("ABOUT ", "ABT "), ("ESTIMATED ", "EST "), ("CALCULATED ", "CAL "), ("BEFORE ", "BEF "), ("AFTER ", "AFT "),
                   ("BETWEEN ", "BET "), ("INTERPRETED AS ", ""))
 
@@ -427,8 +424,7 @@ def format_gedcom_date(value: DateValue | None) -> str:
     if value and not any(_bounds(value)):
         value = _read_date(value.raw)
     first, last = _bounds(value)
-    # "194?" is more likely the 1940s than the year 194.
-    if not (first or last) or re.search(r"(?<!\d)\d{3}\?", value.raw):
+    if not (first or last):
         return ""
 
     def day(when: date) -> str:
@@ -803,7 +799,8 @@ class GedcomExporter:
                         alias_surname = None
                     alias_parsed = parse_gedcom_name(alias, alias_surname)
                     # A nickname gets the surname here. Together they can be the name of a living relative.
-                    if not self._shown_name(person, " ".join(alias_parsed.gedcom.replace("/", " ").split()), alias=True):
+                    written = " ".join(alias_parsed.gedcom.replace("/", " ").split())
+                    if self._shown_name(person, written, alias=True) != written:
                         continue
                     key = alias_parsed.gedcom.casefold()
                     if key in seen_names:

@@ -187,7 +187,8 @@ class Living:
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
         text = " ".join((text or "").split())
-        parts = [part.strip() for part in text.split(",")]
+        parts = [part.strip() for part in text.split(",") if normalize(part)]
+        kept = [part for part in parts if not re.search(r"[\d@]", part)]
         others = _SAINT.sub("", text)
         owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", others)}
         # "Nursing Home of Robin". The first name is enough beside a home, but Martin's Ferry is a town.
@@ -200,11 +201,21 @@ class Living:
         # Each part alone, because St. Mary's in King County is not Mary King.
         if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
                 or any(self.named_in(part, names_only=True) for part in parts)
-                # "Example, Robin Lee" is how an index writes a name. Macon, Georgia is a town.
-                or any(first and (len(first) > 1 or first[0] not in _REGIONS) and normalize(last) in self._surnames.get(first[0], ())
-                       for last, first in zip(parts, (normalize(part).split() for part in parts[1:])))):
+                or self._indexed(parts) or self._indexed(kept)):
             return ""
-        return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))
+        return ", ".join(kept)
+
+    def _indexed(self, parts: list[str]) -> bool:
+        """Whether two parts read "Example, Robin Lee", as an index writes a name, or "Robin Lee, Example".
+
+        Macon, Georgia is a town, and St. Mary's, King County is not Mary King.
+        """
+        def fits(first, surnames):
+            return max(sum(surname in self._surnames.get(word, ()) for word in set(first)) for surname in surnames)
+
+        words = [normalize(part).split() for part in parts]
+        return any((len(b) > 1 or b[0] not in _REGIONS) and fits(b, a[-1:]) or max(fits(a, b), fits(b, a)) > 1
+                   for a, b in zip(words, words[1:]))
 
     def clean(self, text: str | None, instead: str = "") -> str:
         """Leave out a text that seems to name a living person, and any contact details."""

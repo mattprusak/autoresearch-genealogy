@@ -818,21 +818,24 @@ def _vault_person(key, name, data, vital):
     return person
 
 
-def _without_asides(ref: str) -> str:
-    """Drop remarks in brackets. "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" still name the person."""
+def _without_asides(ref: str, linked: bool = False) -> str:
+    """Drop remarks in brackets, or only those with a link. "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" still name the person."""
     kept, aside, depth = "", "", 0
-    for part in re.findall(r"\[\[[^\]]*\]\]|[()\[]|[^()\[]+", ref):
-        depth += part == "("
+    for part in re.findall(r"\[\[[^\[\]]*\]\]|[()\[\]]|[^()\[\]]+", ref):
+        depth += part in ("(", "[")
         if not depth:
             kept += part
             continue
         aside += part
-        depth -= part == ")"
+        depth -= part in (")", "]")
         if not depth:
             link = aside[1:-1].strip()
-            kept += link if re.fullmatch(r"\[\[[^\]]*\]\]", link) else " "
+            if re.fullmatch(r"\[\[[^\[\]]*\]\]", link):
+                kept += link
+            else:
+                kept += aside if linked and "[[" not in aside else " "
             aside = ""
-    return kept
+    return " ".join(kept.split())
 
 
 def _vault(path, tree):
@@ -881,9 +884,9 @@ def _vault(path, tree):
     def resolve(ref):
         nonlocal missing
         # Avoid relatives mentioned only in a remark, such as "Ира (daughter of [[Pyotr_Yurov]])".
-        # A note can also be called "P (senior)", so a name without a link is tried as it is first.
+        # A note can also be called "P (senior)", so brackets without a link are tried as part of the name first.
         value = ""
-        for text in ([] if "[[" in ref else [ref]) + [_without_asides(ref)]:
+        for text in (_without_asides(ref, linked=True), _without_asides(ref)):
             m = re.search(r"\[\[([^\]|#]+)", text)
             value = (m[1] if m else text).split("/")[-1].removesuffix(".md")
             if value in tree.people:
@@ -891,7 +894,7 @@ def _vault(path, tree):
             matches = aliases.get(normalize(value), set())
             if len(matches) == 1:
                 return next(iter(matches))
-        if value.strip():
+        if ref.strip():
             missing += 1
         return None
 
