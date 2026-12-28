@@ -295,7 +295,7 @@ The difference is 12 days in the 19th century (from March 1800) and 13 days from
 
 Documents from before the middle of the 19th century can count years from the creation of the world. Subtract 5508, or 5509 for September to December. Example: May 7297 is May 1789.
 
-Record the date as written and note the calendar. Do not convert silently. Sources: [National Bank of Romania](https://bnr.ro/page.aspx?prid=16097), [US Social Security Administration](https://secure.ssa.gov/poms.nsf/lnx/0200307180), [Genealogica Wiki](https://wiki.genealogica.ro/index.php/Date_%C8%99i_calendare).
+Record the date as written and note the calendar. Do not convert silently. Sources: [Bursa, quoting Decree-Law 1053/1919](https://www.bursa.ro/la-100-de-ani-de-la-adoptarea-calendarului-gregorian-de-catre-romania-bnr-lanseaza-o-noua-moneda-28897631) (in Romanian), [US Social Security Administration](https://secure.ssa.gov/poms.nsf/lnx/0200307180) (gives April 15, 1919, one day later than the decree), [Genealogica Wiki](https://wiki.genealogica.ro/index.php/Date_%C8%99i_calendare).
 
 ## Alphabet and Handwriting
 
