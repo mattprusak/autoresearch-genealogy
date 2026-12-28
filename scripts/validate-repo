@@ -163,7 +163,8 @@ def repo_files(pattern)
   return Dir[File.join(ROOT, pattern)].sort unless REPO_FILES
 
   flags = File::FNM_PATHNAME | File::FNM_CASEFOLD | File::FNM_DOTMATCH
-  REPO_FILES.values.select { |path| File.fnmatch?(pattern, rel(path), flags) && File.file?(path) }.sort
+  # A shortcut can lead to a private file. The file it stands for is checked in its own place.
+  REPO_FILES.values.select { |path| File.fnmatch?(pattern, rel(path), flags) && File.file?(path) && !File.symlink?(path) }.sort
 end
 
 def in_repo?(path)

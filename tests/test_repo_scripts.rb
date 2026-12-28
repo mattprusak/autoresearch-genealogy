@@ -131,18 +131,32 @@ class RepoScriptsTest < Minitest::Test
     end, @output)
   end
 
-  def test_audit_scans_what_was_typed_in_during_a_merge
-    refute(audit_passes? do |dir, _|
-      git(dir, "checkout", "-q", "-b", "other")
-      git(dir, "commit", "-q", "--allow-empty", "-m", "other")
-      git(dir, "checkout", "-q", "main")
-      git(dir, "merge", "-q", "--no-ff", "--no-commit", "other")
-      write(dir, "typed.txt", "#{TERM}\n")
-      git(dir, "add", ".")
-      git(dir, "commit", "-qm", "merge")
-      git(dir, "checkout", "-q", "other")
+  def test_audit_refuses_when_git_reads_a_remote_it_does_not_list
+    refute(audit_passes?(*SKIP) do |dir, side|
+      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+      write(dir, ".git/remotes/other", "URL: ../other\nPull: +refs/heads/*:refs/remotes/upstream/*\n")
+      git(dir, "update-ref", "refs/remotes/upstream/topic", side)
     end)
-    assert_includes @output, "finding group"
+    assert_includes @output, "cannot be told apart"
+  end
+
+  # Somebody's own settings must not decide what is found.
+  def test_audit_scans_what_was_typed_in_during_a_merge
+    [%w[log.diffMerges separate], %w[log.diffMerges off], %w[log.diffMerges combined], ["diff.count.textconv", "wc -l"]].each do |setting|
+      refute(audit_passes? do |dir, _|
+        git(dir, "checkout", "-q", "-b", "other")
+        git(dir, "commit", "-q", "--allow-empty", "-m", "other")
+        git(dir, "checkout", "-q", "main")
+        git(dir, "merge", "-q", "--no-ff", "--no-commit", "other")
+        write(dir, "typed.txt", "#{TERM}\n")
+        git(dir, "add", ".")
+        git(dir, "commit", "-qm", "merge")
+        git(dir, "checkout", "-q", "other")
+        git(dir, "config", *setting)
+        write(dir, ".git/info/attributes", "*.txt diff=count\n")
+      end, setting.join(" "))
+      assert_includes @output, "finding group"
+    end
   end
 
   # The merge leaves no trace of the term in the files, so a plain `git log` skips that line.
@@ -227,6 +241,16 @@ class RepoScriptsTest < Minitest::Test
       write(dir, "reference/glossary.md", "\n[note](../Genealogy/Private.md)\n")
     end
     assert_includes out, "reference/glossary.md: broken markdown link ../Genealogy/Private.md"
+  end
+
+  def test_validator_does_not_follow_a_shortcut_to_a_private_file
+    out = validate do |dir|
+      write(dir, "Genealogy/Private.md", "[x](gone.md)\n")
+      File.symlink("../Genealogy/Private.md", File.join(dir, "reference/shortcut.md"))
+    rescue NotImplementedError, Errno::EACCES
+      skip "This system has no shortcuts."
+    end
+    assert_includes out, "validate-repo: ok"
   end
 
   def test_validator_still_checks_a_new_file_before_it_is_added
