@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Iterable
 
@@ -214,6 +214,7 @@ _EDITORIAL_PAREN_RE = re.compile(
     r"\(\s*(?:по\s+рождению|девичья\s+фамилия[^)]*|жена\s+[^)]*|ошибочно\s+[^)]*)\s*\)",
     re.IGNORECASE,
 )
+_BRACKETS_RE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
 _MARKDOWN_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
 _MARKDOWN_CODE_RE = re.compile(r"`([^`]+)`")
 
@@ -477,6 +478,8 @@ class GedcomExporter:
         self.tree = tree
         self.options = options or GedcomOptions()
         self._living = Living(tree)
+        # Everything but a full export keeps living people out of the words about the dead.
+        self._private = self.options.living != "include"
         self._selected_ids: list[str] = []
         self._selected_set: set[str] = set()
         self._person_xref: dict[str, str] = {}
@@ -532,6 +535,19 @@ class GedcomExporter:
         if clean not in self._source_xref:
             self._source_xref[clean] = f"S{len(self._source_xref) + 1}"
         return self._source_xref[clean]
+
+    def _shown_name(self, person: Person, name: str) -> str:
+        """A name without contact details or remarks about living people, or nothing."""
+        if not self._private:
+            return name
+        if self.options.living == "names":
+            return self._living.name(replace(person, name=name), check_living=False)
+        # A shared maiden name or patronymic can look like a living relative. The name without brackets may still do.
+        return (self._living.name(replace(person, name=name))
+                or self._living.name(replace(person, name=_BRACKETS_RE.sub(" ", name))))
+
+    def _shown_surname(self, person: Person) -> str | None:
+        return self._living.clean(person.surname) if self._private else person.surname
 
     def _is_masked(self, person: Person) -> bool:
         return person.living and self.options.living in ("hide", "names")
@@ -649,7 +665,7 @@ class GedcomExporter:
                 person = self.tree.people[pid]
                 if self._is_masked(person):
                     continue
-                for event in person.events:
+                for event in self._living.own_events(self.tree, person) if self._private else person.events:
                     if event.kind not in COUPLE_EVENTS:
                         continue
                     if event.people and not all(p in partners for p in event.people if p):
@@ -678,11 +694,12 @@ class GedcomExporter:
 
     def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1) -> None:
         tag = _EVENT_TO_TAG.get(event.kind, "EVEN")
-        private_export = self.options.living in ("hide", "names")
         detail = _clean_place((event.detail or "").strip())
-        if private_export:
+        if self._private and detail:
             detail = self._living.clean(detail)
-        writer.line(level, tag, _escape_value(detail) if detail else "")
+            if not (detail or event.date or event.place):
+                return
+        writer.text(level, tag, detail)
         if event.kind == "event" and detail:
             writer.line(level + 1, "TYPE", _escape_value(detail))
         if event.date:
@@ -691,14 +708,14 @@ class GedcomExporter:
                 writer.line(level + 1, "DATE", formatted)
         if event.place:
             cleaned_place = _clean_place(event.place)
-            if private_export:
+            if self._private:
                 cleaned_place = self._living.place(cleaned_place)
             if cleaned_place:
                 writer.text(level + 1, "PLAC", cleaned_place)
         if self.options.include_sources:
             seen_src: set[str] = set()
             for src in event.sources:
-                if private_export:
+                if self._private:
                     src = self._living.clean(src)
                     if not src:
                         continue
@@ -707,7 +724,7 @@ class GedcomExporter:
                     seen_src.add(sx)
                     writer.line(level + 1, "SOUR", f"@{sx}@")
         if self.options.include_notes and event.note:
-            note = self._living.clean(event.note) if private_export else event.note
+            note = self._living.clean(event.note) if self._private else event.note
             if note:
                 writer.text(level + 1, "NOTE", note)
 
@@ -718,13 +735,14 @@ class GedcomExporter:
         if masked and self.options.living == "hide":
             writer.line(1, "NAME", "Living")
         elif masked and self.options.living == "names":
-            safe_name = (self._living.name(person) or "").strip()
+            safe_name = self._shown_name(person, person.name)
             if safe_name and safe_name != "Living":
-                writer.text(1, "NAME", format_gedcom_name(safe_name, person.surname), escape=False)
+                writer.text(1, "NAME", format_gedcom_name(safe_name, self._shown_surname(person)), escape=False)
             else:
                 writer.line(1, "NAME", "Living")
         else:
-            parsed = parse_gedcom_name(person.name, person.surname)
+            surname = self._shown_surname(person)
+            parsed = parse_gedcom_name(self._shown_name(person, person.name), surname)
             writer.text(1, "NAME", parsed.gedcom, escape=False)
             if parsed.givn:
                 writer.text(2, "GIVN", parsed.givn, escape=False)
@@ -735,8 +753,8 @@ class GedcomExporter:
             seen_names = {parsed.gedcom.casefold()}
 
             for alias in person.aliases:
-                if alias != person.name:
-                    alias_surname = person.surname
+                if alias != person.name and (alias := self._shown_name(person, alias)):
+                    alias_surname = surname
                     if alias_surname and bool(_CYRILLIC_RE.search(alias)) != bool(_CYRILLIC_RE.search(alias_surname)):
                         alias_surname = None
                     alias_parsed = parse_gedcom_name(alias, alias_surname)
@@ -773,7 +791,7 @@ class GedcomExporter:
         if not masked:
             events = (
                 self._living.own_events(self.tree, person)
-                if self.options.living in ("hide", "names")
+                if self._private
                 else person.events
             )
             for event in events:
@@ -783,7 +801,7 @@ class GedcomExporter:
 
             if self.options.include_sources:
                 for src in person.sources:
-                    if self.options.living in ("hide", "names"):
+                    if self._private:
                         src = self._living.clean(src)
                         if not src:
                             continue
@@ -794,7 +812,7 @@ class GedcomExporter:
             if self.options.include_notes:
                 for note in person.notes:
                     if note.strip():
-                        text = self._living.clean(note.strip()) if self.options.living in ("hide", "names") else note.strip()
+                        text = self._living.clean(note.strip()) if self._private else note.strip()
                         if text:
                             writer.text(1, "NOTE", text)
 
@@ -820,7 +838,7 @@ class GedcomExporter:
                 seen_src: set[str] = set()
                 for link in links:
                     for src in link.sources:
-                        if self.options.living in ("hide", "names"):
+                        if self._private:
                             src = self._living.clean(src)
                             if not src:
                                 continue

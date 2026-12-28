@@ -330,6 +330,84 @@ class ExporterTests(unittest.TestCase):
         reloaded = self._roundtrip(text)
         self.assertEqual(len(reloaded.people), len(tree.people) - living_count)
 
+    def _family(self, ann: str, more: str = "", body: str = "") -> model.Tree:
+        """Ann has died. Fay Sample is alive."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "Ann.md").write_text(
+                f'---\ntype: person\nname: "{ann}"\nfamily: Example\n{more}'
+                f"life_status: deceased\nborn: 1900\ndied: 1970\n---\n{body}", encoding="utf-8")
+            (Path(tmp) / "Fay.md").write_text(
+                "---\ntype: person\nname: Fay Sample\nfamily: Sample\nborn: 1980\nlife_status: living\n---\n",
+                encoding="utf-8")
+            return model.load(tmp, "Ann")
+
+    def test_names_of_the_dead_do_not_tell_about_the_living(self):
+        cases = (
+            ("Ann Example (see Fay Sample)", "Ann /Example/"),
+            ("Ann Example, mother of Fay Sample", "Ann /Example/"),
+            ("Ann Example (Fay cell 202-555-0143)", "Ann /Example/"),
+            ("Mother of Fay Sample", "/Example/"),
+        )
+        for mode in ("hide", "names", "exclude"):
+            for name, shown in cases:
+                with self.subTest(mode=mode, name=name):
+                    text, _ = export_gedcom(self._family(name), GedcomOptions(living=mode))
+                    self.assertIn(f"1 NAME {shown}\n", text.replace("\r\n", "\n"))
+                    self.assertEqual("Fay" in text, mode == "names")
+                    self.assertNotIn("Fay Sample", text)
+                    self.assertNotIn("0143", text)
+            tree = self._family("Ann Example", 'aliases: ["Annie Example (aunt of Fay Sample)", "Granny of Fay Sample"]\n')
+            text, _ = export_gedcom(tree, GedcomOptions(living=mode))
+            self.assertIn("1 NAME Annie /Example/", text)
+            self.assertNotIn("Fay Sample", text)
+            self.assertNotIn("Granny", text)
+        text, _ = export_gedcom(self._family(cases[0][0]), GedcomOptions(living="include"))
+        self.assertIn("see Fay Sample", text)
+
+    def test_exclude_checks_the_words_about_other_people_too(self):
+        tree = self._family("Ann Example", body=(
+            "## Vital Information\n| Field | Value | Source |\n|---|---|---|\n"
+            "| Born | 1900 in Town | Letter from Fay Sample |\n| Occupation | Nurse to Fay Sample | Register |\n"
+            "\n## Biography\nFay Sample remembers her.\n"))
+        text, _ = export_gedcom(tree, GedcomOptions(living="exclude", include_notes=True))
+        self.assertIn("2 DATE 1900", text)
+        self.assertNotIn("Fay", text)
+        self.assertNotIn("1 OCCU", text)
+
+    def test_private_exports_keep_maiden_names(self):
+        for name, line in (("Ann Example (née Reed)", "1 NAME Ann /Reed/"),
+                           ("Анна Петровна Иванова (урожд. Сидорова)", "1 NAME Анна Петровна /Сидорова/")):
+            for mode in ("hide", "names", "exclude"):
+                with self.subTest(mode=mode, name=name):
+                    text, _ = export_gedcom(self._family(name), GedcomOptions(living=mode))
+                    self.assertIn(line, text)
+
+    def test_wedding_with_a_living_spouse_is_not_given_to_the_first_marriage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, more, status in (("Ann", "died: 1970\n", "deceased"), ("Fay", "", "living"),
+                                       ("Bob", 'died: 2010\nspouse: ["[[Ann]]", "[[Fay]]"]\nmarried: 1985\n', "deceased")):
+                (Path(tmp) / f"{name}.md").write_text(
+                    f"---\ntype: person\nname: {name} Example\n{more}life_status: {status}\n---\n", encoding="utf-8")
+            tree = model.load(tmp, "Bob")
+        self.assertEqual(sorted(tree.people["Bob"].spouses), ["Ann", "Fay"])
+        self.assertIn("1985", export_gedcom(tree, GedcomOptions(living="include"))[0])
+        for mode in ("hide", "names", "exclude"):
+            with self.subTest(mode=mode):
+                self.assertNotIn("1985", export_gedcom(tree, GedcomOptions(living=mode))[0])
+
+    def test_parent_cell_ignores_other_people_in_brackets(self):
+        for cell, parents in (("Ann Example (daughter of [[Pat]])", ["Ann"]), ("Someone (daughter of [[Pat]])", []),
+                              ("([[Ann]])", ["Ann"]), ("[[Ann]] (birth record)", ["Ann"])):
+            with self.subTest(cell=cell), tempfile.TemporaryDirectory() as tmp:
+                for name in ("Ann", "Pat"):
+                    (Path(tmp) / f"{name}.md").write_text(
+                        f"---\ntype: person\nname: {name} Example\nlife_status: deceased\n---\n", encoding="utf-8")
+                (Path(tmp) / "Kid.md").write_text(
+                    "---\ntype: person\nname: Kid Example\nlife_status: deceased\n---\n## Vital Information\n"
+                    f"| Field | Value | Source |\n|---|---|---|\n| Mother | {cell} | Register |\n", encoding="utf-8")
+                tree = model.load(tmp, "Kid")
+                self.assertEqual([link.parent for link in tree.people["Kid"].parents], parents)
+
     def test_min_tier_filters_weak_parent_links(self):
         tree = model.load(VAULT)
         all_text, all_stats = export_gedcom(tree, GedcomOptions(living="include", min_tier="unsourced"))

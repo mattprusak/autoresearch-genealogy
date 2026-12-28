@@ -21,7 +21,7 @@ python3 TOOLKIT/scripts/family_tree.py gedcom TREE --out FILE [options]
 |---|---|---|
 | `--living hide` | default | Anonymizes living people as `Living` and omits their dates, places, sources, and notes. |
 | `--living names` | none | Keeps living people's names while omitting dates, places, sources, and notes. |
-| `--living exclude` | none | Omits living people completely. |
+| `--living exclude` | none | Omits living people completely, and leaves out names, sources, and notes of others that mention them. |
 | `--living include` | none | Exports full records for living people (useful when importing into MyHeritage, Ancestry, FamilySearch, or Geni, where the platform applies its own privacy controls). |
 | `--min-tier TIER` | `unsourced` | Drops parent-child links (`FAMC`) weaker than `TIER` (`strong_signal`, `moderate_signal`, `speculative`, `unsourced`). Does not remove `INDI` records or spouse links. |
 | `--notes` | off | Includes free-text notes. Read them first, because they can mention living people. |
