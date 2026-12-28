@@ -19,11 +19,12 @@ python3 TOOLKIT/scripts/family_tree.py gedcom TREE --out FILE [options]
 
 | Flag | Default | Effect |
 |---|---|---|
-| `--living hide` | default | Anonymizes living people as `Living` and omits their dates, places, sources, and notes. |
+| `--living hide` | default | Anonymizes living people as `Living` and omits their dates, places, sources, and notes. People who have died keep names, dates, places, and grades. |
 | `--living names` | none | Keeps living people's names while omitting dates, places, sources, and notes. |
-| `--living exclude` | none | Omits living people completely, and leaves out names, sources, and notes of others that mention them. |
+| `--living exclude` | none | Omits living people completely. The same checks as `hide` apply to everybody else. |
 | `--living include` | none | Exports full records for living people (useful when importing into MyHeritage, Ancestry, FamilySearch, or Geni, where the platform applies its own privacy controls). |
 | `--min-tier TIER` | `unsourced` | Drops parent-child links (`FAMC`) weaker than `TIER` (`strong_signal`, `moderate_signal`, `speculative`, `unsourced`). Does not remove `INDI` records or spouse links. |
+| `--details` | off | Includes jobs and sources when living people are hidden, named, or excluded. Read them first, because they can tell about living people. `--living include` always has them. |
 | `--notes` | off | Includes free-text notes. Read them first, because they can mention living people. |
 | `--no-sources` | off | Omits `SOUR` records and citations. |
 | `--no-status-notes` | off | Omits `2 STAT` (`proven` / `challenged`) and `2 NOTE Evidence tier: ...` annotations on `FAMC`. |
@@ -34,12 +35,12 @@ python3 TOOLKIT/scripts/family_tree.py gedcom TREE --out FILE [options]
 
 1. **Confirm export options.** Ask whether the person wants:
    - privacy masking (`--living hide`, the safe default), living names only (`--living names`), living people removed (`--living exclude`), or full records (`--living include`);
-   - free-text notes (`--notes`);
+   - jobs and sources (`--details`) and free-text notes (`--notes`), after somebody has read them;
    - all parent links (`--min-tier unsourced`) or only stronger links;
    - Latin alternate names for Cyrillic entries (`--transliterate`).
 2. **Keep existing exports safe.** The tool refuses to overwrite an existing file. Choose a new `--out` name rather than replacing a backup.
 3. **Run the exporter.**
-   - Privacy-safe shareable export:
+   - Export to share, which a person still reads before sending:
      ```
      python3 TOOLKIT/scripts/family_tree.py gedcom TREE --living hide --out export-safe.ged
      ```

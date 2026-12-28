@@ -14,9 +14,16 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date
 
-from .model import COUPLE_EVENTS, Person, Tree, normalize
+from .model import COUPLE_EVENTS, Event, Person, Tree, normalize
+
+# A date and a place say enough about these. The others need words from the file.
+PLAIN_EVENTS = {
+    "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
+    "immigration", "emigration", "naturalization", "census", "military",
+}
 
 CONTACT = re.compile(
     r"(?<![\w.+-])[\w.+-]{1,64}@{1,2}[\w-]{1,64}(?:\.[\w-]{1,64})+"
@@ -27,7 +34,9 @@ CONTACT = re.compile(
     r"|(?<!\w)\d{10,11}(?!\w)")
 _ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
 _KIN = (r"(?:great[- ]?)*(?:grand|step|god)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
-        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa")
+        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|granny|"
+        r"мать|отец|мама|папа|сын|дочь|муж|жена|вдова|вдовец|брат|сестра|бабушка|дедушка|дед|прабабушка|прадед|"
+        r"т[её]тя|дядя|внук|внучка|правнук|правнучка|племянник|племянница")
 _HOME = r"(?:home|house|place|flat|apartment|room|residence|address)"
 # Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
@@ -37,7 +46,8 @@ _TAIL = re.compile(
     rf"(?<=\w)\W+(?:the )?(?:{_KIN})s? (?:of|to)\b.*"
     rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
 # "(née Example)" is part of a name. "(see Robin Example)" is a remark about somebody else.
-_MAIDEN = re.compile(r"\W*(?:née|nee|born|maiden name|урожд\w*|рожд\w*)\W+[\w'\u2019-]+\W*", re.I)
+_BORN = r"(?:née|nee|born|maiden name|урожд\w*|рожд\w*|urozhd\w*)"
+_MAIDEN = re.compile(rf"\W*{_BORN}\W+[\w'\u2019-]+\W*", re.I)
 # A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
 _VISIT = re.compile(
     rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
@@ -63,10 +73,11 @@ _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
 def _pairs(tree: Tree, person: Person):
     """Every first name and surname that belong together, and names of one word."""
     single = set()
-    surnames = {normalize(person.surname or "")}
+    surnames = {normalize(name) for name in (person.surname or "").split("/")}
     given = set()
-    for name in [person.name, *person.aliases]:
-        words = normalize(name).split()
+    # "Kay Example (née Reed)" is known as Kay Example and as Kay Reed. "née" is not a name.
+    for name in [person.name, _ASIDE.sub(" ", person.name), *person.aliases]:
+        words = [word for word in normalize(name).split() if not re.fullmatch(_BORN, word)]
         if len(words) == 1:
             single.add(words[0])
         elif words[1:2] == ["of"]:
@@ -80,6 +91,29 @@ def _pairs(tree: Tree, person: Person):
     pairs = {(first, surname) for first in (given | single) - _TITLES for surname in last
              if first != surname or first in given}
     return pairs, {word for word in single - _TITLES - _ORDINARY if len(word) > 2 and word != "unknown"}
+
+
+def any_living(tree: Tree, people) -> bool:
+    return any(tree.people[pid].living for pid in people if pid in tree.people)
+
+
+def own_events(tree: Tree, person: Person) -> list[Event]:
+    """Leave out what this person shares with somebody who may be living."""
+    parent = any_living(tree, (link.parent for link in person.parents))
+    today = date.today()
+    long_ago = today.replace(year=today.year - 110, day=min(today.day, 28))
+
+    def shared(event):
+        if event.kind == "adoption" and not event.people:
+            return parent
+        couple = event.kind in COUPLE_EVENTS
+        people = event.people or ([person.id, *person.spouses] if couple else [person.id])
+        # Some exports leave out the living. Then nobody can say whether the missing partner has died.
+        missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
+        recent = not (event.date and event.date.latest and event.date.latest <= long_ago)
+        return any_living(tree, people) or (missing and recent)
+
+    return [event for event in person.events if not shared(event)]
 
 
 class Living:
@@ -96,24 +130,6 @@ class Living:
                 self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
-
-    def own_events(self, tree: Tree, person: Person) -> list:
-        """Leave out events that belong to a living person or somebody they share with."""
-        parent = any(tree.people[link.parent].living for link in person.parents
-                     if link.parent in tree.people)
-        today = date.today()
-        long_ago = today.replace(year=today.year - 110, day=min(today.day, 28))
-
-        def shared(event):
-            if event.kind == "adoption" and not event.people:
-                return parent
-            couple = event.kind in COUPLE_EVENTS
-            people = event.people or ([person.id, *person.spouses] if couple else [person.id])
-            missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
-            recent = not (event.date and event.date.latest and event.date.latest <= long_ago)
-            return any(tree.people[pid].living for pid in people if pid in tree.people) or (missing and recent)
-
-        return [event for event in person.events if not shared(event)]
 
     def named_in(self, text: str | None, allowed=(), names_only: bool = False) -> bool:
         """Whether a text names a living person.
@@ -153,8 +169,16 @@ class Living:
             surname = last[-1:]
         # "Mother of Robin" can stand where a name should be. That is not her own name.
         remark = words[1:2] == ["of"]
-        own = {(word, surname[0]) for word in words} if surname and not remark else ()
+        # Sisters share a maiden name, and the one who died keeps hers.
+        surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
+        own = {(word, mine) for word in words for mine in surname} if not remark else ()
         return "" if self.named_in(text, own, names_only=not remark) else text
+
+    def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
+        """Another name somebody went by, or nothing if it says who they were to somebody."""
+        if _REMARK.search(name) or normalize(name).split()[1:2] == ["of"]:
+            return ""
+        return self.name(replace(person, name=name), check_living=check_living)
 
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
@@ -171,7 +195,9 @@ class Living:
 
         # Each part alone, because St. Mary's in King County is not Mary King.
         if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
-                or any(self.named_in(part, names_only=True) for part in parts)):
+                or any(self.named_in(part, names_only=True) for part in parts)
+                # "Example, Robin" is how an index writes a name.
+                or any(normalize(last) in self._surnames.get(normalize(first), ()) for last, first in zip(parts, parts[1:]))):
             return ""
         return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))
 

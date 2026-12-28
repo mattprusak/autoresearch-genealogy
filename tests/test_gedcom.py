@@ -312,7 +312,7 @@ class ExporterTests(unittest.TestCase):
             text, _ = export_gedcom(tree, GedcomOptions(
                 living=mode,
                 include_notes=True,
-                include_sources=True,
+                include_details=True,
             ))
             self.assertNotIn("Robin's home", text)
             self.assertNotIn("1 Elm Street", text)
@@ -369,10 +369,92 @@ class ExporterTests(unittest.TestCase):
             "## Vital Information\n| Field | Value | Source |\n|---|---|---|\n"
             "| Born | 1900 in Town | Letter from Fay Sample |\n| Occupation | Nurse to Fay Sample | Register |\n"
             "\n## Biography\nFay Sample remembers her.\n"))
-        text, _ = export_gedcom(tree, GedcomOptions(living="exclude", include_notes=True))
+        text, _ = export_gedcom(tree, GedcomOptions(living="exclude", include_notes=True, include_details=True))
         self.assertIn("2 DATE 1900", text)
         self.assertNotIn("Fay", text)
         self.assertNotIn("1 OCCU", text)
+
+    def _ged(self, *lines: str) -> model.Tree:
+        """D has died. L is alive."""
+        return self._roundtrip("\n".join(["0 HEAD", *lines, "0 TRLR", ""]))
+
+    def test_free_text_and_shared_facts_stay_out_of_private_exports(self):
+        tree = self._ged(
+            "0 @D@ INDI", "1 NAME Ada /Vale/ (mother of Mira Quill)", "1 NAME Contact mira@@example.invalid 212-555-0119",
+            "1 NAME Granny /Vale/", "1 DEAT Y", "2 PLAC Quill, Mira", "1 OCCU Daughter at 42 Fable St", "1 SOUR M. Quill",
+            "1 FAMC @F@", "2 PEDI adopted", "2 STAT challenged", "2 SOUR Address 42 Fable St",
+            "0 @L@ INDI", "1 NAME Mira /Quill/", "1 FAMS @F@", "0 @F@ FAM", "1 WIFE @L@", "1 CHIL @D@")
+        for mode in ("hide", "names", "exclude"):
+            with self.subTest(mode=mode):
+                text, _ = export_gedcom(tree, GedcomOptions(living=mode))
+                self.assertIn("1 NAME Ada /Vale/\n", text)
+                self.assertIn("1 DEAT Y\n", text)
+                for secret in ("mother", "Granny", "example.invalid", "0119", "Quill, Mira", "Fable", "M. Quill", "adopted", "SOUR @"):
+                    self.assertNotIn(secret, text)
+                # The grade says how sure the step is, not why.
+                self.assertEqual("2 STAT challenged" in text, mode != "exclude")
+
+    def test_names_are_checked_in_both_alphabets(self):
+        for alive, name, plain in (("Мира /Тумова/", "Ада /Валь/ [Мира Тумова]", "Ада /Валь/"),
+                                   ("Мира /Тумова/", "Ада /Валь/ [Mira Tumova]", "Ада /Валь/"),
+                                   ("Mira /Tumova/", "Ада /Валь/ [Мира Тумова]", "Ада /Валь/"),
+                                   ("Мира /Тумова/", "Ада /Валь/ (мать Миры Тумовой)", "Ада /Валь/"),
+                                   ("Мира /Тумова/", "Ада /Валь/, мать Миры", "Ада /Валь/")):
+            tree = self._ged("0 @D@ INDI", f"1 NAME {name}", "1 DEAT Y", "0 @L@ INDI", f"1 NAME {alive}")
+            for mode in ("hide", "names", "exclude"):
+                with self.subTest(mode=mode, name=name, alive=alive):
+                    text, _ = export_gedcom(tree, GedcomOptions(living=mode, transliterate=True))
+                    self.assertIn(f"1 NAME {plain}\n", text)
+                    block = text.split("0 @I1@ INDI", 1)[1].split("\n0 ", 1)[0]
+                    self.assertNotRegex(block, "Мир|Mir|Тум|Tum|мать|mat")
+
+    def test_relatives_who_share_a_name_keep_theirs(self):
+        for alive, name, line in (("Анна /Иванова/", "Анна Петровна /Иванова/", "1 NAME Анна Петровна /Иванова/"),
+                                  ("John /Example/", "John /Example/ Jr.", "1 NAME John /Example/ Jr.")):
+            tree = self._ged("0 @D@ INDI", f"1 NAME {name}", "1 DEAT Y", "0 @L@ INDI", f"1 NAME {alive}")
+            self.assertIn(line, export_gedcom(tree)[0])
+        tree = self._ged("0 @D@ INDI", "1 NAME Ольга Ивановна Соколова (урожд. Иванова)", "1 DEAT Y",
+                         "0 @L@ INDI", "1 NAME Вера Ивановна /Иванова/")
+        self.assertIn("1 NAME Ольга Ивановна /Иванова/", export_gedcom(tree, GedcomOptions(transliterate=True))[0])
+        tree = self._family("Иван Соколов")
+        tree.people["Ann"].surname = "Соколов / Ковалёв"
+        tree.people["Fay"].name, tree.people["Fay"].surname = "Иван Соколов", "Соколов"
+        self.assertIn("1 NAME Иван /Соколов/", export_gedcom(tree)[0])
+
+    def test_phone_number_does_not_come_back_as_a_surname(self):
+        tree = self._ged("0 @L@ INDI", "1 NAME Bea Lore 212-555-0101")
+        text, _ = export_gedcom(tree, GedcomOptions(living="names"))
+        self.assertIn("1 NAME Bea Lore\n", text)
+        self.assertNotIn("0101", text)
+
+    def test_marriage_to_somebody_missing_is_not_given_to_another_couple(self):
+        tree = self._ged(
+            "0 @A@ INDI", "1 NAME Al /Example/", "1 DEAT Y", "1 FAMS @F@", "1 FAMS @G@", "0 @B@ INDI", "1 NAME Bo /Example/",
+            "1 DEAT Y", "1 FAMS @F@", "0 @F@ FAM", "1 HUSB @A@", "1 WIFE @B@", "0 @G@ FAM", "1 HUSB @A@",
+            "1 MARR", "2 DATE 1923", "2 PLAC Hiddentown")
+        for mode in gedcom.LIVING_MODES:
+            self.assertNotIn("Hiddentown", export_gedcom(tree, GedcomOptions(living=mode))[0])
+
+    def test_a_guess_never_comes_back_as_proven(self):
+        tree = self._ged(
+            "0 @C@ INDI", "1 NAME Cy /Example/", "1 FAMC @P@", "2 STAT proven", "1 FAMC @Q@", "2 STAT challenged",
+            "0 @A@ INDI", "1 NAME Al /Example/", "1 DEAT Y", "0 @B@ INDI", "1 NAME Bo /Example/", "1 DEAT Y",
+            "0 @P@ FAM", "1 WIFE @A@", "1 CHIL @C@", "0 @Q@ FAM", "1 HUSB @B@", "1 CHIL @C@")
+        for mode in ("hide", "names", "include"):
+            with self.subTest(mode=mode):
+                again = self._roundtrip(export_gedcom(tree, GedcomOptions(living=mode))[0])
+                text, _ = export_gedcom(again, GedcomOptions(living="include"))
+                self.assertEqual((text.count("2 STAT proven"), text.count("2 STAT challenged")), (1, 1))
+        # A step that is only taken as known has no proof either.
+        tree = self._ged("0 @C@ INDI", "1 NAME Cy /Example/", "1 FAMC @P@", "0 @A@ INDI", "1 NAME Al /Example/", "1 DEAT Y",
+                         "0 @P@ FAM", "1 HUSB @A@", "1 CHIL @C@")
+        self.assertTrue(tree.people["C"].parents[0].known)
+        self.assertNotIn("STAT", export_gedcom(tree, GedcomOptions(living="include"))[0])
+
+    def test_long_jobs_stay_within_the_line_limit(self):
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "1 OCCU " + "x" * 240)
+        text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+        self.assertLessEqual(max(map(len, text.splitlines())), 255)
 
     def test_private_exports_keep_maiden_names(self):
         for name, line in (("Ann Example (née Reed)", "1 NAME Ann /Reed/"),
@@ -397,9 +479,10 @@ class ExporterTests(unittest.TestCase):
 
     def test_parent_cell_ignores_other_people_in_brackets(self):
         for cell, parents in (("Ann Example (daughter of [[Pat]])", ["Ann"]), ("Someone (daughter of [[Pat]])", []),
-                              ("([[Ann]])", ["Ann"]), ("[[Ann]] (birth record)", ["Ann"])):
+                              ("([[Ann]])", ["Ann"]), ("[[Ann]] (birth record)", ["Ann"]), ("(aunt of [[Pat]])", []),
+                              ("[[Ann (senior)]]", ["Ann (senior)"]), ("[[Ann (senior)]] (see [[Pat]])", ["Ann (senior)"])):
             with self.subTest(cell=cell), tempfile.TemporaryDirectory() as tmp:
-                for name in ("Ann", "Pat"):
+                for name in ("Ann", "Ann (senior)", "Pat"):
                     (Path(tmp) / f"{name}.md").write_text(
                         f"---\ntype: person\nname: {name} Example\nlife_status: deceased\n---\n", encoding="utf-8")
                 (Path(tmp) / "Kid.md").write_text(
@@ -463,13 +546,18 @@ class ExporterTests(unittest.TestCase):
         tree = model.load(note_vault)
         tree.people["Ada_Example"].notes.append("Private research remark")
 
+        # Like the family page, a file without the living holds no titles until somebody has read them.
         default_text, default_stats = export_gedcom(tree, GedcomOptions())
-        self.assertEqual(default_stats.sources_exported, 1)
-        self.assertIn("0 @S1@ SOUR", default_text)
-        self.assertNotIn("Private research remark", default_text)
+        self.assertEqual(default_stats.sources_exported, 0)
+        self.assertNotIn("Parish Register", default_text)
+        for options in (GedcomOptions(include_details=True), GedcomOptions(living="include")):
+            text, stats = export_gedcom(tree, options)
+            self.assertEqual(stats.sources_exported, 1)
+            self.assertIn("0 @S1@ SOUR", text)
+            self.assertNotIn("Private research remark", text)
 
         no_src_text, no_src_stats = export_gedcom(
-            tree, GedcomOptions(include_sources=False, include_notes=True)
+            tree, GedcomOptions(include_sources=False, include_notes=True, include_details=True)
         )
         self.assertEqual(no_src_stats.sources_exported, 0)
         self.assertNotIn("0 @S1@ SOUR", no_src_text)

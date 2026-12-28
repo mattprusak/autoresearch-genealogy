@@ -4,8 +4,11 @@ Designed for importing vault notes (or round-tripping a GEDCOM file) into
 genealogy programs such as MyHeritage, Ancestry or FamilySearch.
 
 Privacy is strict by default: living people are anonymized to ``Living`` with
-no dates, places, notes, sources or contacts. Free-text notes are left out
-unless explicitly requested with ``include_notes=True``.
+no dates, places, notes, sources or contacts. About people who have died the
+file holds names, dates, places and grades, like the family page. Jobs and the
+titles of sources can tell about the living, so they need
+``include_details=True``, and notes need ``include_notes=True``. Only
+``living="include"`` exports jobs and sources without asking.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from typing import Iterable
 
 from .dates import DateValue
 from .model import COUPLE_EVENTS, TIERS, Event, ParentLink, Person, Tree
-from .private import Living
+from .private import PLAIN_EVENTS, Living, any_living, own_events
 
 LIVING_MODES = ("hide", "names", "exclude", "include")
 _TIER_RANK = {tier: index for index, tier in enumerate(TIERS)}
@@ -63,6 +66,7 @@ _EVENT_TO_TAG = {
     "property record": "PROP",
     "recorded fact": "FACT",
 }
+_HAPPENED = ("BIRT", "CHR", "DEAT", "MARR")
 _PEDIGREE_TAGS = {"birth": "birth", "adopted": "adopted", "foster": "foster", "step": "step"}
 _MAX_LINE_BYTES = 248  # Margin below the GEDCOM 5.5.1 limit of 255 characters/bytes.
 
@@ -74,6 +78,7 @@ class GedcomOptions:
     living: str = "hide"
     include_sources: bool = True
     include_notes: bool = False
+    include_details: bool = False  # Jobs and sources, when living people are left out.
     min_tier: str = "unsourced"
     mark_unproven: bool = True
     transliterate: bool = False
@@ -477,9 +482,14 @@ class GedcomExporter:
     def __init__(self, tree: Tree, options: GedcomOptions | None = None) -> None:
         self.tree = tree
         self.options = options or GedcomOptions()
-        self._living = Living(tree)
         # Everything but a full export keeps living people out of the words about the dead.
         self._private = self.options.living != "include"
+        self._details = self.options.include_details or not self._private
+        self._sources = self.options.include_sources and self._details
+        # Look for their names in Latin letters too.
+        self._living = Living(replace(tree, people={
+            pid: replace(p, aliases=[*p.aliases, *map(transliterate_cyrillic, (p.name, *p.aliases))]) if p.living else p
+            for pid, p in tree.people.items()}))
         self._selected_ids: list[str] = []
         self._selected_set: set[str] = set()
         self._person_xref: dict[str, str] = {}
@@ -530,24 +540,39 @@ class GedcomExporter:
 
     def _register_source(self, title: str) -> str | None:
         clean = " ".join((title or "").split())
-        if not clean or not self.options.include_sources:
+        if not clean:
             return None
         if clean not in self._source_xref:
             self._source_xref[clean] = f"S{len(self._source_xref) + 1}"
         return self._source_xref[clean]
 
-    def _shown_name(self, person: Person, name: str) -> str:
+    def _shown_name(self, person: Person, name: str, alias: bool = False) -> str:
         """A name without contact details or remarks about living people, or nothing."""
         if not self._private:
             return name
-        if self.options.living == "names":
-            return self._living.name(replace(person, name=name), check_living=False)
-        # A shared maiden name or patronymic can look like a living relative. The name without brackets may still do.
-        return (self._living.name(replace(person, name=name))
-                or self._living.name(replace(person, name=_BRACKETS_RE.sub(" ", name))))
+        check = self._living.other_name if alias else (
+            lambda who, text, check_living: self._living.name(replace(who, name=text), check_living=check_living))
+        # A shared maiden name can look like a living relative. The name without brackets may still do.
+        for text in (name, _BRACKETS_RE.sub(" ", name)):
+            hit = _find_surname_token(text, _split_surname_candidates(person.surname))
+            who = replace(person, surname=hit[2] if hit else person.surname)
+            shown = check(who, text, check_living=self.options.living != "names")
+            latin = transliterate_cyrillic(shown)
+            who = replace(who, surname=transliterate_cyrillic(who.surname or ""))
+            if shown and (latin == shown or check(who, latin, check_living=self.options.living != "names") == latin):
+                return shown
+        return ""
 
     def _shown_surname(self, person: Person) -> str | None:
-        return self._living.clean(person.surname) if self._private else person.surname
+        if not self._private or not person.surname:
+            return person.surname
+        return self._living.name(replace(person, name=person.surname), check_living=False)
+
+    def _known_events(self, person: Person) -> list[Event]:
+        """The events this file may hold, by the same rule as the family page."""
+        if not self._private:
+            return person.events
+        return [event for event in own_events(self.tree, person) if self._details or event.kind in PLAIN_EVENTS]
 
     def _is_masked(self, person: Person) -> bool:
         return person.living and self.options.living in ("hide", "names")
@@ -631,8 +656,8 @@ class GedcomExporter:
                 grouped[group_key].append(link)
 
             for links in grouped.values():
-                tier_names = {link.tier for link in links}
-                link_groups = [[link] for link in links] if len(tier_names) > 1 else [links]
+                grades = {(link.tier, link.known) for link in links}
+                link_groups = [[link] for link in links] if len(grades) > 1 else [links]
                 for link_group in link_groups:
                     roles = {link.parent: link.role for link in link_group if link.role in ("father", "mother")}
                     bucket = get_bucket((link.parent for link in link_group), roles=roles)
@@ -665,10 +690,11 @@ class GedcomExporter:
                 person = self.tree.people[pid]
                 if self._is_masked(person):
                     continue
-                for event in self._living.own_events(self.tree, person) if self._private else person.events:
+                for event in self._known_events(person):
                     if event.kind not in COUPLE_EVENTS:
                         continue
-                    if event.people and not all(p in partners for p in event.people if p):
+                    # An empty place is a partner nobody named, so it is not this couple.
+                    if event.people and not all(p in partners for p in event.people):
                         continue
                     key = _event_dedupe_key(event)
                     if key not in seen_events:
@@ -694,25 +720,24 @@ class GedcomExporter:
 
     def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1) -> None:
         tag = _EVENT_TO_TAG.get(event.kind, "EVEN")
-        detail = _clean_place((event.detail or "").strip())
-        if self._private and detail:
-            detail = self._living.clean(detail)
-            if not (detail or event.date or event.place):
-                return
-        writer.text(level, tag, detail)
+        detail = _clean_place((event.detail or "").strip()) if self._details else ""
+        when = format_gedcom_date(event.date)
+        place = _clean_place(event.place or "")
+        if self._private:
+            place = self._living.place(place)
+            if detail:
+                detail = self._living.clean(detail)
+                if not (detail or when or place):
+                    return
+        # "1 DEAT" alone says nothing. "1 DEAT Y" says that it happened.
+        writer.text(level, tag, detail or ("Y" if tag in _HAPPENED and not (when or place) else ""))
         if event.kind == "event" and detail:
-            writer.line(level + 1, "TYPE", _escape_value(detail))
-        if event.date:
-            formatted = format_gedcom_date(event.date)
-            if formatted:
-                writer.line(level + 1, "DATE", formatted)
-        if event.place:
-            cleaned_place = _clean_place(event.place)
-            if self._private:
-                cleaned_place = self._living.place(cleaned_place)
-            if cleaned_place:
-                writer.text(level + 1, "PLAC", cleaned_place)
-        if self.options.include_sources:
+            writer.text(level + 1, "TYPE", detail)
+        if when:
+            writer.line(level + 1, "DATE", when)
+        if place:
+            writer.text(level + 1, "PLAC", place)
+        if self._sources:
             seen_src: set[str] = set()
             for src in event.sources:
                 if self._private:
@@ -753,7 +778,7 @@ class GedcomExporter:
             seen_names = {parsed.gedcom.casefold()}
 
             for alias in person.aliases:
-                if alias != person.name and (alias := self._shown_name(person, alias)):
+                if alias != person.name and (alias := self._shown_name(person, alias, alias=True)):
                     alias_surname = surname
                     if alias_surname and bool(_CYRILLIC_RE.search(alias)) != bool(_CYRILLIC_RE.search(alias_surname)):
                         alias_surname = None
@@ -789,17 +814,12 @@ class GedcomExporter:
             writer.line(1, "SEX", sex)
 
         if not masked:
-            events = (
-                self._living.own_events(self.tree, person)
-                if self._private
-                else person.events
-            )
-            for event in events:
+            for event in self._known_events(person):
                 if event.kind in COUPLE_EVENTS:
                     continue
                 self._write_event(writer, event, level=1)
 
-            if self.options.include_sources:
+            if self._sources:
                 for src in person.sources:
                     if self._private:
                         src = self._living.clean(src)
@@ -819,12 +839,15 @@ class GedcomExporter:
         for bucket in self._fams_by_partner.get(person.id, ()):
             writer.line(1, "FAMS", f"@{bucket.id}@")
 
+        # An adoption or a source belongs to the child and to both parents. The grade may stay.
+        shared = self._private and (person.living or any_living(self.tree, (link.parent for link in person.parents)))
         for bucket, links in self._famc_by_child.get(person.id, ()):
             writer.line(1, "FAMC", f"@{bucket.id}@")
             pedi = next((_PEDIGREE_TAGS[link.kind] for link in links if link.kind in _PEDIGREE_TAGS), "")
-            if pedi and pedi != "birth":
+            if pedi and pedi != "birth" and not shared:
                 writer.line(2, "PEDI", pedi)
-            if self.options.mark_unproven and not masked:
+            # A step that is only taken as known has no proof, so it gets no grade.
+            if self.options.mark_unproven and not links[0].known:
                 strongest = min(_TIER_RANK.get(link.tier, len(TIERS) - 1) for link in links)
                 tier_name = TIERS[strongest]
                 if tier_name == "strong_signal":
@@ -834,7 +857,7 @@ class GedcomExporter:
                 if tier_name != "strong_signal":
                     label = tier_name.replace("_signal", "").replace("_", " ")
                     writer.text(2, "NOTE", f"Evidence tier: {label}.")
-            if self.options.include_sources and not masked:
+            if self._sources and not shared:
                 seen_src: set[str] = set()
                 for link in links:
                     for src in link.sources:

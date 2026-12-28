@@ -26,19 +26,13 @@ from hashlib import sha256
 from pathlib import Path
 
 from . import check, i18n, model, questions
-from .private import Living
+from .private import PLAIN_EVENTS, Living, any_living, own_events
 
 TEMPLATE = Path(__file__).with_name("page_template.html")
 SEAL = "<!-- autoresearch-genealogy page "
 HIDDEN_NAME = i18n.UI["en"]["hidden_name"]
 HIDDEN_SOURCE = i18n.UI["en"]["hidden_source"]
 QUESTIONS = 9
-
-# A date and a place say enough about these. The others need words from the file.
-PLAIN_EVENTS = {
-    "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
-    "immigration", "emigration", "naturalization", "census", "military",
-}
 
 
 def _in_order(event: model.Event):
@@ -48,32 +42,9 @@ def _in_order(event: model.Event):
     return ends.get(event.kind, 2), when is None, when or date.min
 
 
-def _any_living(tree: model.Tree, people) -> bool:
-    return any(tree.people[pid].living for pid in people if pid in tree.people)
-
-
-def _own_events(tree: model.Tree, person: model.Person) -> list[model.Event]:
-    """Leave out what this person shares with somebody who may be living."""
-    parent = _any_living(tree, (link.parent for link in person.parents))
-    today = date.today()
-    long_ago = today.replace(year=today.year - 110, day=min(today.day, 28))
-
-    def shared(event):
-        if event.kind == "adoption" and not event.people:
-            return parent
-        couple = event.kind in model.COUPLE_EVENTS
-        people = event.people or ([person.id, *person.spouses] if couple else [person.id])
-        # Some exports leave out the living. Then nobody can say whether the missing partner has died.
-        missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
-        recent = not (event.date and event.date.latest and event.date.latest <= long_ago)
-        return _any_living(tree, people) or (missing and recent)
-
-    return [event for event in person.events if not shared(event)]
-
-
 def _events(tree: model.Tree, person: model.Person, private: Living, details: bool, lang: str = "en") -> list[dict]:
     rows = []
-    for event in sorted(_own_events(tree, person), key=_in_order):
+    for event in sorted(own_events(tree, person), key=_in_order):
         if not (details or event.kind in PLAIN_EVENTS):
             continue
         # Words that are not a date can say anything.
@@ -92,7 +63,7 @@ def _events(tree: model.Tree, person: model.Person, private: Living, details: bo
 
 def _cited(tree: model.Tree, person: model.Person) -> list[str]:
     """The titles of all sources on this person's own card, each one once."""
-    events = [source for event in _own_events(tree, person) for source in event.sources]
+    events = [source for event in own_events(tree, person) for source in event.sources]
     return list(dict.fromkeys([*person.sources, *events]))
 
 
@@ -100,7 +71,7 @@ def details_left_out(tree: model.Tree) -> int:
     """How many people on the page have words in the file that only ``details=True`` shows."""
     return sum(1 for pid in check.trace(tree) if not (person := tree.people[pid]).living
                and (person.notes or person.sources
-                    or any(event.note or event.detail or event.sources for event in _own_events(tree, person))))
+                    or any(event.note or event.detail or event.sources for event in own_events(tree, person))))
 
 
 def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", details: bool = False,
@@ -133,7 +104,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     for pid, spot in traces.items():
         person = tree.people[pid]
         # An adoption, a reason or a source belongs to the child and to both parents.
-        shared = person.living or _any_living(tree, (link.parent for link in person.parents))
+        shared = person.living or any_living(tree, (link.parent for link in person.parents))
         card = {
             "name": shown_name(pid),
             "living": bool(person.living),
@@ -170,7 +141,7 @@ def page_data(tree: model.Tree, title: str | None = None, living: str = "hide", 
     steps = []
     for weak in check.weak_steps(tree):
         child = tree.people[weak.child]
-        hidden = child.living or _any_living(tree, (link.parent for link in child.parents))
+        hidden = child.living or any_living(tree, (link.parent for link in child.parents))
         steps.append(
             {
                 "child": alias[weak.child],

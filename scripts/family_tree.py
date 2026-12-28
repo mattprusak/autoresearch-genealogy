@@ -46,6 +46,9 @@ def _arguments(argv):
                              help="Leave out parent links weaker than this tier.")
             sub.add_argument("--notes", action="store_true",
                              help="Include free-text notes. Read them first, because they can mention living people.")
+            sub.add_argument("--details", action="store_true",
+                             help="Include jobs and sources when living people are left out. "
+                                  "Read them first, because they can tell about living people.")
             sub.add_argument("--no-sources", action="store_true",
                              help="Omit source records and citations.")
             sub.add_argument("--no-status-notes", action="store_true",
@@ -102,6 +105,7 @@ def main(argv=None):
                 living=args.living,
                 include_sources=not args.no_sources,
                 include_notes=args.notes,
+                include_details=args.details,
                 min_tier=args.min_tier,
                 mark_unproven=not args.no_status_notes,
                 transliterate=args.transliterate,
@@ -149,6 +153,11 @@ def main(argv=None):
                   f"{gedcom_stats.sources_exported} sources "
                   f"(masked: {gedcom_stats.living_masked}, excluded: {gedcom_stats.people_excluded}, "
                   f"links filtered: {gedcom_stats.links_filtered}).", file=sys.stderr)
+            if args.living != "include":
+                print("Read it yourself before you send it to anybody.", file=sys.stderr)
+                if not args.details:
+                    print("Jobs and sources are not in it, because they can tell about living people. "
+                          "Read them first, then add --details.", file=sys.stderr)
         return status
     except OverflowError:
         print("A date is outside the supported calendar. Check the earliest and latest years.", file=sys.stderr)

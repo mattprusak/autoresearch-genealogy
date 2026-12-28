@@ -899,8 +899,10 @@ def _vault(path, tree):
             ref, source = vital.get(role, ("", ""))
             # Avoid resolving relatives mentioned only in a parenthetical note,
             # such as "Ира (daughter of [[Pyotr_Yurov]])".
-            primary_ref = re.sub(r"\([^)]*\)", " ", ref)
-            pid = resolve(primary_ref if primary_ref.strip() else ref)
+            # "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" name the parent.
+            primary_ref = re.sub(r"(\[\[[^\]]*\]\])|\((?!\s*\[\[[^\]]*\]\]\s*\))(?:\[\[[^\]]*\]\]|[^()])*\)",
+                                 lambda found: found[1] or " ", ref)
+            pid = resolve(primary_ref)
             if pid and pid not in graded and role not in roles:
                 link = ParentLink(key, pid, role)
                 if source:

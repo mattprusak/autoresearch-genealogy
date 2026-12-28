@@ -15,7 +15,7 @@ GED = ROOT / "fixtures" / "example-family.ged"
 VAULT = ROOT / "fixtures" / "example-vault"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from treekit import check, dates, i18n, model, page, questions
+from treekit import check, dates, i18n, model, page, private, questions
 
 RECENT = date.today().year - 50
 
@@ -155,6 +155,22 @@ class PageTests(unittest.TestCase):
                 self.assertEqual(data_in(html)["people"]["p2"]["name"], shown)
                 if "Livia" not in shown:
                     self.assertNotIn("Livia", html)
+
+    def test_maiden_names_of_the_living_and_the_dead(self):
+        for alive, surname, both in (("Kay Example (née Reed)", "Example", ("Kay Example", "Kay Reed")),
+                                     ("Вера Соколова (урожд. Иванова)", "Соколов / Иванов", ("Вера Соколова", "Вера Иванова"))):
+            living = private.Living(model.Tree({"L": model.Person("L", alive, surname, living=True)}, root="L"))
+            for name in both:
+                self.assertTrue(living.named_in(f"Letter from {name}"), name)
+        for name in ("Ann Lee (née Reed)", "Ольга Петрова (урожд. Иванова)"):
+            self.assertEqual(living.name(model.Person("D", name, name.split()[1])), name)
+
+    def test_russian_remarks_go_and_a_name_in_index_order_is_no_place(self):
+        living = private.Living(model.Tree({"L": model.Person("L", "Мира Тумова", "Тумова", living=True)}, root="L"))
+        for name in ("Ада Валь (мать Миры Тумовой)", "Ада Валь, мать Миры"):
+            self.assertEqual(living.name(model.Person("D", name, "Валь")), "Ада Валь")
+        self.assertEqual(living.place("Тумова, Мира"), "")
+        self.assertEqual(living.place("Тумова, Россия"), "Тумова, Россия")
 
     def test_ordinary_places_stay_and_remarks_go(self):
         private = page.Living(self.two_dead("1 NAME Mary /King/\n", child="Zorali"))
