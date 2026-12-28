@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "France"
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -110,7 +110,7 @@ For a family appearing on both sides of the Rhine, use the [Upper Rhine guide](u
 | Area | Route in the public catalog | If that fails |
 |---|---|---|
 | Haut-Rhin (68), Colmar | Use the [parish and civil register form](https://archives68.alsace.eu/search/form/f4ed0a71-fe36-42d4-81bd-780da14c2125). Set *Commune ou paroisse*, then *Date début*, *Date fin* and *Type d’acte*. | Remove the year filter to find volumes spanning multiple years. Try the historical parish, then [other digitized collections](https://archives68.alsace.eu/page/archives-numerisees). |
-| Bas-Rhin (67), Strasbourg | Open [Archives 67](https://archives67.alsace.eu/), choose *Inventaires*, then *3 E et 4 E* and the commune. Use the blue icon for the registers. | Check the [archive FAQ](https://archives.alsace.eu/aide/foire-aux-questions-des-archives-dalsace-faq/) for gaps and ask whether a town archive holds another copy. |
+| Bas-Rhin (67), Strasbourg | **Person only.** Open [Archives 67](https://archives67.alsace.eu/), choose *Inventaires*, then *3 E et 4 E* and the commune. Use the blue icon for the registers. | Check the [archive FAQ](https://archives.alsace.eu/aide/foire-aux-questions-des-archives-dalsace-faq/) for gaps and ask whether a town archive holds another copy. |
 
 For older entries check Catholic, Lutheran and Reformed series as appropriate. For civil entries choose *naissances*, *mariages* or *décès*. The availability of a ten-year table can differ from that of the corresponding acts. Check the actual volume, especially near the end of online coverage.
 
@@ -158,8 +158,8 @@ Retain the spelling in the act. Record other forms as search terms and compare s
 
 - **Missing online volumes.** Check the inventory, municipal holdings and any access restrictions before recording a gap.
 - **Missing index entries.** Try the annual register, nearby years and spelling variants. An index can omit an existing act.
-- **German-language entries in Alsace.** Search the current French repository first. Language alone does not determine custody, nationality or migration.
+- **German-language entries in Alsace and Moselle.** Both were part of Germany from 1871 to 1918. Search the current French repository first. Language alone does not determine custody, nationality or migration.
 - **Confusing communes with the same name.** Confirm the department and historical boundaries before joining two records.
 - **Overlooking notarial records.** Marriage contracts (contrats de mariage) and post-death inventories (inventaires après décès) contain extraordinary detail about family relationships, property, and social status. They are underused by researchers who focus only on état civil.
 - **Republican calendar.** During the French Revolution, France used the Republican Calendar (1793 to 1805). Records from this period use unfamiliar month names (Vendémiaire, Brumaire, Frimaire, etc.) and a different year numbering system. Conversion tables are widely available online.
-- **Access restrictions.** Check the archive’s current rules for online publication, reading room access and requests for copies. These can differ.
+- **Access restrictions.** Check the archive’s current rules for online publication, reading room access and requests for copies. These can differ. Birth and marriage registers open [75 years after they are closed](https://mshmondes.cnrs.fr/wp-content/uploads/2020/10/Article-L213-2-CP.pdf). Death registers are generally open.

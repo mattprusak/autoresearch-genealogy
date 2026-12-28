@@ -16,7 +16,7 @@ Use this guide when an entry points across the border between Basel, southern Ba
 | A Basel-area village, no city parish | **Person only.** [MEMORY.BL](https://memory.bl.ch/) and the [history of Basel-Landschaft church books](https://memory.bl.ch/geschichte_der_kirchenbuecher.pdf) | Which canton and religious community kept the book at the time? |
 | Lörrach or a nearby village | [Baden and Lörrach](germany.md#baden-and-lörrach) and the [city archive](https://www.loerrach.de/4534) | Is this the town, a former municipality or the wider district? |
 | Saint-Louis, Huningue or Mulhouse | [Haut-Rhin register search](https://archives68.alsace.eu/search/form/f4ed0a71-fe36-42d4-81bd-780da14c2125) and [Alsace](france.md#alsace) | Was this the commune for the event year? Check the decade table and the annual act. |
-| Strasbourg or another Bas-Rhin commune | [Archives 67](https://archives67.alsace.eu/) and the [inventory instructions](https://archives.alsace.eu/aide/foire-aux-questions-des-archives-dalsace-faq/) | Which parish, civil office or judicial district held this particular series? |
+| Strasbourg or another Bas-Rhin commune | **Person only.** [Archives 67](https://archives67.alsace.eu/) and the [inventory instructions](https://archives.alsace.eu/aide/foire-aux-questions-des-archives-dalsace-faq/) | Which parish, civil office or judicial district held this particular series? |
 
 ## Read the place before following the name
 
@@ -44,8 +44,8 @@ An isolated *von*, *aus* or *de* can be ambiguous. Retain the source text and ma
 
 | Period or boundary | Practical consequence |
 |---|---|
-| Before 1800 | Confirm parish, confession and calendar. Around the turn of 1701 consult the [Swiss calendar notes](switzerland.md#calendar-change). Record the original date and label any conversion. |
-| French civil registration from 1792 | Check [local coverage](https://archives.alsace.eu/votre-recherche/aide-a-la-recherche/famille-et-genealogie/etablir-la-genealogie-de-sa-famille/). Use the Republican year and month as written when applicable. Earlier parish books can be Lutheran, Reformed or Catholic. |
+| Before 1800 | Confirm parish, confession and calendar. Most Protestant states of Germany [went from February 18 to March 1 in 1700](https://webspace.science.uu.nl/~gent0113/easter/easter_text3b.htm). For Swiss places, many of which changed at the turn of 1701, consult the [Swiss calendar notes](switzerland.md#calendar-change). Record the original date and label any conversion. |
+| French civil registration from 1792, in Mulhouse from 1798, when it joined France | Check [local coverage](https://archives.alsace.eu/votre-recherche/aide-a-la-recherche/famille-et-genealogie/etablir-la-genealogie-de-sa-famille/). Use the Republican year and month as written when applicable. Earlier parish books can be Lutheran, Reformed or Catholic. |
 | Baden, 1810 to early 1870 | Browse the [state-held religious register duplicates](https://www.landesarchiv-bw.de/de/recherche/rechercheratgeber/59009). In Lörrach check the municipal register from February 1870. |
 | Alsace, 1871 to 1918 and 1940 to 1944 or 1945 | Use the [archive's administrative timeline](https://archives.alsace.eu/informations-pratiques/preparer-sa-visite/precisions-historiques/). Try German terminology in the French repository. A new national label on the same address does not establish a move. |
 | Switzerland from 1876 | Follow the [civil register route](switzerland.md) at the event location and, where applicable, the Swiss place of citizenship. For foreign residents follow registration and residence evidence. |
