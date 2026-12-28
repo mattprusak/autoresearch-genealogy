@@ -141,8 +141,34 @@ rescue Psych::SyntaxError, Psych::DisallowedClass => e
   {}
 end
 
+# The files that belong to the repository: everything Git tracks, plus new files
+# that it does not ignore. A private folder listed in .gitignore is left out, and
+# a link to an ignored file counts as broken, because nobody else has that file.
+# Without Git (a ZIP download) every file on disk counts.
+REPO_FILES = begin
+  out = IO.popen(["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                 err: File::NULL, &:read)
+  if $?.success? && !out.empty?
+    out.force_encoding(Encoding::UTF_8).split("\0").to_h { |path| [File.join(ROOT, path), true] }
+  end
+rescue SystemCallError
+  nil
+end
+
+def repo_files(pattern)
+  paths = Dir[File.join(ROOT, pattern)].sort
+  REPO_FILES ? paths.select { |path| REPO_FILES[path] } : paths
+end
+
+def in_repo?(path)
+  return File.exist?(path) unless REPO_FILES
+  return File.exist?(path) if REPO_FILES[path]
+
+  File.directory?(path) && REPO_FILES.any? { |file, _| file.start_with?("#{path}/") }
+end
+
 def check_prompts
-  prompt_paths = Dir[File.join(ROOT, "prompts/[0-9]*.md")].sort
+  prompt_paths = repo_files("prompts/[0-9]*.md")
   error("expected 20 numbered prompts, found #{prompt_paths.length}") unless prompt_paths.length == 20
 
   prompt_paths.each do |path|
@@ -166,7 +192,7 @@ def check_prompts
 end
 
 def check_vault_frontmatter
-  Dir[File.join(ROOT, "vault-template/**/*.md")].sort.each do |path|
+  repo_files("vault-template/**/*.md").each do |path|
     data = frontmatter_for(path)
     REQUIRED_FRONTMATTER.each do |key|
       error("#{rel(path)}: missing frontmatter key #{key}") unless data.key?(key)
@@ -175,7 +201,7 @@ def check_vault_frontmatter
 end
 
 def check_archive_frontmatter
-  Dir[File.join(ROOT, "archives/*.md")].sort.each do |path|
+  repo_files("archives/*.md").each do |path|
     next if File.basename(path) == "README.md"
 
     data = frontmatter_for(path)
@@ -187,7 +213,7 @@ def check_archive_frontmatter
 end
 
 def check_markdown_links
-  Dir[File.join(ROOT, "**/*.md")].each do |path|
+  repo_files("**/*.md").each do |path|
     text = File.read(path)
     text.scan(/\[[^\]\n]+\]\(([^)]+)\)/).flatten.each do |link|
       next if link.match?(/\A(?:https?:|mailto:|#)/)
@@ -196,7 +222,7 @@ def check_markdown_links
       next if target.empty?
 
       resolved = File.expand_path(target, File.dirname(path))
-      error("#{rel(path)}: broken markdown link #{link}") unless File.exist?(resolved)
+      error("#{rel(path)}: broken markdown link #{link}") unless in_repo?(resolved)
     end
   end
 end
@@ -204,12 +230,12 @@ end
 def check_readme_counts
   readme = read("README.md")
   counts = {
-    "autoresearch prompts" => Dir[File.join(ROOT, "prompts/[0-9]*.md")].length,
-    "Vault Template" => Dir[File.join(ROOT, "vault-template/**/*.md")].length,
-    "Archive Guides" => Dir[File.join(ROOT, "archives/*.md")].reject { |p| File.basename(p) == "README.md" }.length,
-    "Reference Guides" => Dir[File.join(ROOT, "reference/*.md")].length,
-    "Workflows" => Dir[File.join(ROOT, "workflows/*.md")].length,
-    "Examples" => Dir[File.join(ROOT, "examples/*.md")].reject { |p| File.basename(p) == "README.md" }.length
+    "autoresearch prompts" => repo_files("prompts/[0-9]*.md").length,
+    "Vault Template" => repo_files("vault-template/**/*.md").length,
+    "Archive Guides" => repo_files("archives/*.md").reject { |p| File.basename(p) == "README.md" }.length,
+    "Reference Guides" => repo_files("reference/*.md").length,
+    "Workflows" => repo_files("workflows/*.md").length,
+    "Examples" => repo_files("examples/*.md").reject { |p| File.basename(p) == "README.md" }.length
   }
 
   {
@@ -258,14 +284,14 @@ def check_public_privacy_patterns
 end
 
 def check_review_cards
-  prompt_paths = Dir[File.join(ROOT, "prompts/[0-9]*.md")].sort
+  prompt_paths = repo_files("prompts/[0-9]*.md")
   prompt_paths.each do |path|
     base = File.basename(path)
     card_path = File.join(ROOT, "review-cards", base)
     error("review-cards/#{base}: missing review card for #{rel(path)}") unless File.exist?(card_path)
   end
 
-  card_paths = Dir[File.join(ROOT, "review-cards/[0-9]*.md")].sort
+  card_paths = repo_files("review-cards/[0-9]*.md")
   error("expected #{prompt_paths.length} review cards, found #{card_paths.length}") unless card_paths.length == prompt_paths.length
 
   card_paths.each do |path|

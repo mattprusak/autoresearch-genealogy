@@ -20,6 +20,12 @@ DENYLIST_PATH = File.join(ROOT, ".private/anonymization-denylist.txt")
 DEFAULT_REPORT_DIR = File.join(Dir.home, ".cache", "autoresearch-genealogy", "privacy-audits")
 REPORT_DIR = ENV.fetch("PRIVACY_AUDIT_REPORT_DIR", DEFAULT_REPORT_DIR)
 EXCLUDED_PATHS = ["LICENSE"].freeze
+# Scan the history of every ref except the fetched branches of a remote named
+# `upstream`. In a fork those are the original project's public branches: the
+# fork does not publish them and cannot fix them. A commit that was merged from
+# them is on our own branch, so it is still scanned. `--exclude` must come before
+# `--all`.
+HISTORY_REFS = ["--exclude=refs/remotes/upstream/*", "--all"].freeze
 
 def run_git(*args)
   command = ["git", "-C", ROOT, *args].shelljoin
@@ -78,7 +84,7 @@ end
 def history_findings(terms)
   findings = []
   terms.each do |term|
-    output, status = run_git("log", "--all", "--format=%H %s", "-S#{term}", "--", ".", ":(exclude)LICENSE")
+    output, status = run_git("log", *HISTORY_REFS, "--format=%H %s", "-S#{term}", "--", ".", ":(exclude)LICENSE")
     unless [0, 1].include?(status)
         findings << { term_label: term_label(term), error: "git log failed: #{output.strip}" }
       next
@@ -103,7 +109,8 @@ def write_report(terms, head_findings, git_history_findings)
   content << "- HEAD: `#{head_sha.strip}`\n"
   content << "- Reachable commits on current branch: #{log_count.strip}\n"
   content << "- Denylist terms checked: #{terms.length}\n"
-  content << "- Excluded paths: #{EXCLUDED_PATHS.join(', ')}\n\n"
+  content << "- Excluded paths: #{EXCLUDED_PATHS.join(', ')}\n"
+  content << "- History scanned: every ref except the fetched branches of `upstream`\n\n"
 
   content << "## Current HEAD Findings\n\n"
   if head_findings.empty?
