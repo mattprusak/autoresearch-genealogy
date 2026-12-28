@@ -272,7 +272,7 @@ end
 # The file at the other end can be private, and nobody else gets to see it.
 def tracked_text(path)
   full_path = File.join(ROOT, path)
-  File.symlink?(full_path) ? File.readlink(full_path) : File.read(full_path)
+  File.symlink?(full_path) ? File.readlink(full_path).scrub : File.read(full_path)
 end
 
 def check_fixtures

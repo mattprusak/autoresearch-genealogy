@@ -55,7 +55,7 @@ end
 # The file at the other end can be private, and nobody else gets to see it.
 def tracked_text(path)
   full_path = File.join(ROOT, path)
-  File.symlink?(full_path) ? File.readlink(full_path) : File.read(full_path)
+  File.symlink?(full_path) ? File.readlink(full_path).scrub : File.read(full_path)
 end
 
 def load_terms
@@ -176,7 +176,7 @@ end
 # Upstream on a computer that ignores capitals.
 remotes = run_git("remote").first.split("\n")
 # Git once kept remotes in files of their own. It still reads them, but does not list them.
-old_remotes = %w[remotes branches].flat_map do |kind|
+old_remotes = (SKIPPED_REMOTES.empty? ? [] : %w[remotes branches]).flat_map do |kind|
   folder = File.expand_path(run_git("rev-parse", "--git-path", kind).first.strip, ROOT)
   Dir.exist?(folder) ? Dir.children(folder) : []
 end
