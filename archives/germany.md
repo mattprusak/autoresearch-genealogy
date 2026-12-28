@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Germany"
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -47,6 +47,18 @@ Ask which years have actually transferred. In Baden-Württemberg older volumes u
 | [Geheimes Staatsarchiv Preußischer Kulturbesitz](https://gsta.preussischer-kulturbesitz.de/) | Use the Prussian authority or administrative district to locate files. For an individual civil entry, first establish where the local books went. |
 | [Archivportal-D help](https://cms.archivportal-d.de/de/hilfe) | For other states, find the archive by location and archive type. Search the creating office before filtering for digitized records. |
 
+## Naming Conventions
+
+- **Inherited names.** In much of Germany surnames were hereditary by about 1500, with [considerable regional variation](https://www.germanistik.uni-mainz.de/files/2019/10/N%C3%BCbling_Schmuck-2019_Areale-Variation-in-den-deutschen-Familiennamen-Kopie.pdf). Spelling could still change between entries. Compare siblings and successive generations before treating a byname as a family name.
+- **Particles and endings.** Copy *von* and *zu* with the surrounding words. Check whether they belong to the name or introduce a place. [A *von* alone cannot establish nobility](https://adelsquellen.de/adelsforschung/Von-Namen-Flyer.pdf). [Regional diminutive endings](https://www.uni-regensburg.de/assets/forschung/forschergruppe-namen/Beier_FN_mit_Endung-lein_2021_07.pdf) include *-el*, *-le* and *-chen*. Test variants against the household before linking people.
+- **Search spellings.** Preserve the form in the record. Try *ä/ae*, *ö/oe*, *ü/ue* and *ß/ss* one at a time. Search with and without a particle if the index files it separately.
+
+## Reading German handwriting
+
+Many handwritten registers from before the 1940s use *Kurrent*. Compare an uncertain letter with the same writer’s repeated words, dates and place names. The [University of Zurich Kurrent exercise](https://www.adfontes.uzh.ch/34122/training/uebungen-schriftgeschichte/uebung-zur-deutschen-kurrentschrift/mittelband-ergebnis) shows why letters such as *m*, *n* and *u* can look alike.
+
+Ordinary OCR can misread entire names. Where sharing is allowed, give an image-capable assistant the column headings and a few adjacent entries for comparison. Check its proposed transcription against the image and put uncertain readings in brackets.
+
 ## Baden and Lörrach
 
 ### Before 1810
@@ -78,6 +90,5 @@ For a move into Switzerland, pair a German departure with a dated Basel residenc
 ## Reading and recording a result
 
 - Use the [FamilySearch catalog](https://www.familysearch.org/en/search/catalog) by place as well as the name index. Some images require a signed-in account or a designated location. [Ancestry](https://www.ancestry.com/) has paid collections. Check whether two providers reproduce the same film before counting independent evidence.
-- Keep the original surname and test one spelling change at a time. Try umlauts and their expansions. Compare ambiguous Kurrent letters with repeated words on the same page. Mark doubtful readings in brackets.
 - Cite repository, municipality or parish, denomination, register series, years, signature, page, entry, image and stable link. Record the date searched, spellings and any missing sections.
 - If the viewer requires a person, put the exact book, section and name range in the private lookup queue. Ask for the entry and column headings. Distinguish an unopened volume from a completed search with no match.

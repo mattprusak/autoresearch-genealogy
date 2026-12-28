@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Upper Rhine, Basel, southern Baden and Alsace"
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -12,8 +12,8 @@ Use this guide when an entry points across the border between Basel, southern Ba
 
 | What the record says | First check | Next question |
 |---|---|---|
-| Resident in Basel, origin unclear | [Basel address books](https://dls.staatsarchiv.bs.ch/records/1225845) and the [Basel residence and parish routes](switzerland.md#basel-stadt-and-basel-landschaft) | Does a residence record give a town of origin or only the last address? |
-| A Basel-area village, no city parish | [MEMORY.BL](https://memory.bl.ch/) and the [history of Basel-Landschaft church books](https://memory.bl.ch/geschichte_der_kirchenbuecher.pdf) | Which canton and religious community kept the book at the time? |
+| Resident in Basel, origin unclear | **Person only.** [Basel address books](https://dls.staatsarchiv.bs.ch/records/1225845) and the [Basel residence and parish routes](switzerland.md#basel-stadt-and-basel-landschaft) | Does a residence record give a town of origin or only the last address? |
+| A Basel-area village, no city parish | **Person only.** [MEMORY.BL](https://memory.bl.ch/) and the [history of Basel-Landschaft church books](https://memory.bl.ch/geschichte_der_kirchenbuecher.pdf) | Which canton and religious community kept the book at the time? |
 | Lörrach or a nearby village | [Baden and Lörrach](germany.md#baden-and-lörrach) and the [city archive](https://www.loerrach.de/4534) | Is this the town, a former municipality or the wider district? |
 | Saint-Louis, Huningue or Mulhouse | [Haut-Rhin register search](https://archives68.alsace.eu/search/form/f4ed0a71-fe36-42d4-81bd-780da14c2125) and [Alsace](france.md#alsace) | Was this the commune for the event year? Check the decade table and the annual act. |
 | Strasbourg or another Bas-Rhin commune | [Archives 67](https://archives67.alsace.eu/) and the [inventory instructions](https://archives.alsace.eu/aide/foire-aux-questions-des-archives-dalsace-faq/) | Which parish, civil office or judicial district held this particular series? |
@@ -53,6 +53,8 @@ An isolated *von*, *aus* or *de* can be ambiguous. Retain the source text and ma
 ## Three ways to test a move
 
 ### A Basel address points to Baden
+
+**Person only.** The Basel-Stadt digital reading room and Basel-Landschaft’s MEMORY.BL block AI tools. Have a person open the archival links and report the references. An assistant can compare permitted excerpts with the German records.
 
 1. Compare two [directory editions](https://blog.staatsarchiv-bs.ch/neu-fuer-sie-adressbuch-der-stadt-basel-1789-bis-1954/) and copy the occupation, address and exact spelling. Keep the date of the edition distinct from the date of a move.
 2. Check the *Aufenthaltskontrolle* listed from 1845 in the [regional source list](https://www.ghgrb.ch/technisches/linkliste/). If only “Baden” appears, look for a more precise place in a marriage, naturalization or family record.
