@@ -18,14 +18,15 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [ireland.md](ireland.md) | Ireland, Northern Ireland | NAI (1901/1911/1926 Censuses, Tithes), IrishGenealogy.ie, GRONI, PRONI, NLI, Griffith's Valuation |
 | [england-wales.md](england-wales.md) | England, Wales | FreeBMD, GRO, UK Probate Search, The National Archives, National Library of Wales, FindMyPast |
 | [scotland.md](scotland.md) | Scotland | ScotlandsPeople (Statutory, OPRs, Valuation Rolls, Kirk Sessions), NRS, National Library of Scotland |
-| [france.md](france.md) | France | Archives départementales, Geneanet, Filae |
+| [france.md](france.md) | France | Archives départementales, Archives d’Alsace, Geneanet, Filae |
 | [italy.md](italy.md) | Italy | Antenati, FamilySearch, diocesan archives |
 | [spain-portugal.md](spain-portugal.md) | Spain, Portugal | PARES, Torre do Tombo, Archivo General de Indias |
-| [germany.md](germany.md) | Germany | Archion, Matricula, regional archives |
+| [germany.md](germany.md) | Germany | Archion, Matricula, Archivportal-D, Badische Standesbücher |
 | [netherlands.md](netherlands.md) | Netherlands | WieWasWie, OpenArchives, Delpher |
 | [austria.md](austria.md) | Austria, Vienna | Matricula, ANNO, Lehmann, IKG Wien |
-| [switzerland.md](switzerland.md) | Switzerland | Church book scans by canton, FamilySearch, Register of Swiss Surnames, HLS, e-newspaperarchives.ch |
+| [switzerland.md](switzerland.md) | Switzerland | Church book scans by canton, FamilySearch, Register of Swiss Surnames, HLS, Basel address books and MEMORY.BL (person only), e-newspaperarchives.ch |
 | [hungary.md](hungary.md) | Hungary (historic) | FamilySearch, Matricula, Arcanum |
+| [romania.md](romania.md) | Romania, with notes on Bukovina and Bessarabia | National Archives portal, Genealogica, JewishGen, FamilySearch |
 | [norway.md](norway.md) | Norway | Digitalarkivet, nb.no, FamilySearch |
 | [sweden.md](sweden.md) | Sweden | Arkiv Digital, SVAR, Riksarkivet |
 | [poland.md](poland.md) | Poland, Belarus | Geneteka, Szukaj w Archiwach, Zhnivo |
@@ -55,6 +56,7 @@ Country and region-specific guides for accessing genealogical records. Each guid
 
 | Guide | Focus | Key Databases |
 |---|---|---|
+| [upper-rhine.md](upper-rhine.md) | Upper Rhine, Basel, southern Baden and Alsace | Basel residence records (person only), Lörrach registers, Archives d’Alsace |
 | [jewish-genealogy.md](jewish-genealogy.md) | Jewish genealogy (all countries) | JewishGen, Yad Vashem, Arolsen Archives, Avotaynu |
 
 ## AI Accessibility Legend
@@ -64,6 +66,7 @@ Throughout these guides, databases are marked with accessibility indicators:
 - **AI-searchable**: The database can be queried via web search and results extracted by an AI tool
 - **AI-readable**: The database pages can be fetched and read by AI, but navigation requires specific URLs
 - **Browser-only**: Requires interactive browser navigation (CAPTCHAs, login, JavaScript-heavy interfaces)
+- **Person only** means a human must open the site. AI tools may prepare a lookup and help read material the researcher is allowed to share. Do not send an AI browser or automated requests to the site.
 - **In-person only**: Physical visit or written request required
 
 ## Checked and Unchecked Tips
