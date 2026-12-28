@@ -86,11 +86,11 @@ Do that first. Archives will still be there next year. The [Family Gathering Pac
 
 ### Archive Guides (`archives/`)
 
-28 country and region-specific guides covering where to find records, what is free vs paid, and what AI tools can access directly vs what requires a browser.
+29 country and region-specific guides covering where to find records, what is free vs paid, and what AI tools can access directly vs what requires a browser.
 
 **Europe**: Ireland, England/Wales, Scotland, France, Italy, Spain/Portugal, Germany, Netherlands, Austria, Switzerland, Hungary, Romania, Norway, Sweden, Poland, Russia/Ukraine
 
-**Americas**: USA (colonial, immigration, census, vital records, newspapers, military), African American, Canada, Mexico/Latin America
+**Americas**: USA (colonial, immigration, census, vital records, newspapers, military), African American, Canada, Brazil, Mexico/Latin America
 
 **Oceania**: Australia/New Zealand
 

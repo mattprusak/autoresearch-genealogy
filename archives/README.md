@@ -44,6 +44,7 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [usa-military.md](usa-military.md) | USA (military service) | NARA AAD, FamilySearch, NPS Soldiers and Sailors, Fold3 |
 | [african-american.md](african-american.md) | USA (African American) | Freedmen's Bureau, Freedman's Bank, Enslaved.org |
 | [canada.md](canada.md) | Canada | LAC, provincial archives, PRDH (Quebec) |
+| [brazil.md](brazil.md) | Brazil | FamilySearch by state, Hemeroteca Digital, Arquivo Nacional, registry office directory, state archives |
 | [mexico-latin-america.md](mexico-latin-america.md) | Mexico, Latin America | FamilySearch, Archivo General de la Nación |
 
 ### Oceania
