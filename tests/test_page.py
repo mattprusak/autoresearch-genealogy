@@ -15,7 +15,7 @@ GED = ROOT / "fixtures" / "example-family.ged"
 VAULT = ROOT / "fixtures" / "example-vault"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from treekit import check, dates, model, page, questions
+from treekit import check, dates, i18n, model, page, questions
 
 RECENT = date.today().year - 50
 
@@ -263,6 +263,63 @@ class PageTests(unittest.TestCase):
         self.assertIn("Fay Example", " ".join(data_in(html)["questions"]))
         self.assertIn("Jo Example", page.render(tree, title="Jo Example and family", living="names"))
 
+    def test_living_names_formats_maiden_parentheticals_consistently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp) / "v"
+            vault.mkdir()
+            (vault / "Root_Sample.md").write_text(
+                "---\ntype: person\nname: Анна Петровна Иванова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: living\nborn: 1960\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[Sister_Sample]] | mother | strong_signal | Birth cert | |\n"
+                "| [[Collision_Sample]] | father | strong_signal | Birth cert | |\n",
+                encoding="utf-8",
+            )
+            (vault / "Sister_Sample.md").write_text(
+                "---\ntype: person\nname: Мария Петровна Петрова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: deceased\nborn: 1958\ndied: 2020\n---\n"
+                "## Parent Links\n"
+                "| Parent | Role | Tier | Record that names the parent | What would settle it |\n"
+                "|---|---|---|---|---|\n"
+                "| [[Phone_Sample]] | mother | strong_signal | Birth cert | |\n",
+                encoding="utf-8",
+            )
+            (vault / "Collision_Sample.md").write_text(
+                "---\ntype: person\nname: Татьяна Петровна Смирнова (урожд. Сидорова)\n"
+                "family: Сидоров\nlife_status: living\nborn: 1962\n---\n",
+                encoding="utf-8",
+            )
+            (vault / "Phone_Sample.md").write_text(
+                "---\ntype: person\nname: Ольга Иванова (cell 202-555-0143)\n"
+                "family: Иванов\nlife_status: living\nborn: 1970\n---\n",
+                encoding="utf-8",
+            )
+            tree = model.load(vault, "Root_Sample")
+            html = page.render(tree, living="names", lang="ru")
+            names = {p["name"] for p in data_in(html)["people"].values()}
+            self.assertIn("Анна Петровна Иванова (урожд. Сидорова)", names)
+            self.assertIn("Мария Петровна Петрова (урожд. Сидорова)", names)
+            self.assertIn("Татьяна Петровна Смирнова (урожд. Сидорова)", names)
+            # Phone remarks are still stripped even in living="names".
+            self.assertIn("Ольга Иванова", names)
+            self.assertNotIn("202-555-0143", html)
+
+    def test_living_names_still_drops_remarks_about_somebody_else(self):
+        for name in ("Ann Example (see Fay Sample)", "Ann Example (Fay Sample keeps the file)",
+                     "Ann Example [adoption file, Fay Sample]", "Mother of Fay Sample"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                vault = Path(tmp) / "v"
+                vault.mkdir()
+                (vault / "Ann.md").write_text(
+                    f'---\ntype: person\nname: "{name}"\nfamily: Example\nlife_status: deceased\n'
+                    "born: 1900\ndied: 1970\n---\n", encoding="utf-8")
+                (vault / "Fay.md").write_text(
+                    "---\ntype: person\nname: Fay Sample\nfamily: Sample\nlife_status: living\n"
+                    "born: 1980\n---\n", encoding="utf-8")
+                self.assertNotIn("Fay", page.render(model.load(vault, "Ann"), living="names"))
+
     def test_only_an_unedited_page_counts_as_untouched(self):
         html = page.render(model.load(GED))
         self.assertTrue(page.untouched(html))
@@ -322,6 +379,67 @@ class PageTests(unittest.TestCase):
                          ["start of this tree", "mother", "grandmother", "great-grandmother",
                           "great-great-grandmother", "3 times great-grandmother"])
         self.assertEqual(model.relationship(3, None), "grandparent")
+
+    def test_russian_language_page(self):
+        tree = model.load(GED)
+        html = page.render(tree, lang="ru")
+        self.assertIn('<html lang="ru">', html)
+        self.assertIn("<noscript><p style=\"padding:24px\">Для отображения дерева требуется JavaScript.</p></noscript>", html)
+        self.assertNotIn("{{NOSCRIPT}}", html)
+        data = data_in(html)
+        self.assertEqual(data["lang"], "ru")
+        self.assertEqual(data["title"], "Наше семейное дерево")
+        self.assertEqual(data["ui"]["find_placeholder"], "Найти человека")
+        self.assertEqual(data["ui"]["sum_more"], "Ещё ")
+        self.assertIn("sum_known_tail_one", data["ui"])
+        self.assertIn("sum_generations_few", data["ui"])
+        self.assertEqual(data["people"]["p0"]["relationship"], "Начало дерева")
+        self.assertIn("Дедушка", {p["relationship"] for p in data["people"].values()})
+        self.assertIn("Бабушка", {p["relationship"] for p in data["people"].values()})
+        self.assertIn("Какую семейную историю", data["questions"][-3])
+        self.assertEqual(i18n.translate_reason("The Parent Links table grades this step as speculative.", "ru"),
+                         "В таблице Parent Links этот шаг оценён как предположение.")
+        gedcom_reasons = (
+            "A source is attached, and this file gives it the top rating (3 of 3).",
+            "A source is attached, but this file rates it 2 of 3. Check that it names the parent.",
+            "The best source is rated weak in this file (1 of 3).",
+            "The best source is rated unreliable in this file (0 of 3).",
+            "The source is another family tree, which may repeat a mistake.",
+            "This file marks the link to this family as proven.",
+            "Someone marked this link to the family as challenged.",
+            "Taken as known, because this person may be living. A birth certificate settles it.",
+        )
+        for reason in gedcom_reasons:
+            with self.subTest(reason=reason):
+                self.assertEqual(i18n.translate_reason(reason, "ru"), i18n.REASONS_RU[reason])
+        en_html = page.render(tree)
+        self.assertIn('<html lang="en">', en_html)
+        self.assertIn("This page needs JavaScript to draw the tree.", en_html)
+        with self.assertRaises(ValueError):
+            page.render(tree, lang="xx")
+
+    def test_russian_i18n_helpers_and_questions(self):
+        self.assertEqual([i18n.relationship(n, "F", "ru") for n in range(1, 7)],
+                         ["Начало дерева", "Мать", "Бабушка", "Прабабушка",
+                          "Прапрабабушка", "3-прабабушка"])
+        self.assertEqual(i18n.relationship(3, None, "ru"), "Прародитель")
+        self.assertEqual(i18n.event_word("birth", "ru"), "Рождение")
+        self.assertEqual(i18n.event_word("unknown_event", "ru"), "Unknown event")
+        person = model.Person(id="t1", name="Test", sex="M", events=[
+            model.Event(kind="birth", date=dates.parse_date("ABT 1850")),
+            model.Event(kind="death", date=dates.parse_date("BEF 1920")),
+        ])
+        self.assertEqual(i18n.format_years(person, "ru"), "ок. 1850 — до 1920")
+        self.assertEqual(page.HIDDEN_SOURCE, i18n.UI["en"]["hidden_source"])
+
+        tree = model.load(GED)
+        items = questions.questions(tree, maximum=5, lang="ru")
+        self.assertEqual(len(items), 5)
+        self.assertIn("Какую семейную историю", items[-3])
+        rendered = questions.render(items, lang="ru")
+        self.assertTrue(rendered.startswith("Перед записью спросите разрешения."))
+        with self.assertRaises(ValueError):
+            questions.questions(tree, lang="xx")
 
 
 if __name__ == "__main__":

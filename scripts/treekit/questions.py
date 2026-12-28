@@ -4,23 +4,16 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
 
+from . import i18n
 from .check import trace, weak_steps
-from .model import Person, Tree, normalize, relationship
+from .model import Person, Tree, normalize
 from .private import Living
 
-INTRO = [
-    "Ask permission before you record.",
-    "Write down who said it and when. Family memory gives us clues to check against records.",
-    "The words in brackets say who the person is to the start of this tree.",
-]
-CLOSING = [
-    "What family story would you like the next generation to remember?",
-    "Which object in the family has a story, and who has it now?",
-    "Is there a photograph we could look at together and write the names on?",
-]
+INTRO = i18n.QUESTION_INTRO["en"]
+CLOSING = i18n.QUESTION_CLOSING["en"]
 
 
-def _conflict(person: Person, subject):
+def _conflict(person: Person, subject, tmpl):
     # Never quote free text from a date field or note in an interview sheet.
     years = []
     for event in person.events:
@@ -31,38 +24,39 @@ def _conflict(person: Person, subject):
                     if year not in years:
                         years.append(year)
     if len(years) > 1:
-        return f"The file gives {years[0]} and {years[1]} for {subject}’s birth. Do you remember a birthday?"
+        return tmpl["birthday_conflict"].format(y1=years[0], y2=years[1], subject=subject)
 
 
-def _topics(person, tree, subject, weak):
-    conflict = _conflict(person, subject)
+def _topics(person, tree, subject, weak, tmpl):
+    conflict = _conflict(person, subject, tmpl)
     if conflict:
         yield "birthday", conflict
     if weak:
-        word = {"F": "daughter", "M": "son"}.get((person.sex or "").upper()[:1], "child")
-        yield "parentage", f"What makes us think {subject} was the {word} of {weak}?"
+        word = {"F": tmpl["child_f"], "M": tmpl["child_m"]}.get((person.sex or "").upper()[:1], tmpl["child_u"])
+        yield "parentage", tmpl["parentage"].format(subject=subject, child_word=word, parent=weak)
     female = (person.sex or "").upper().startswith("F")
     if female and (not person.surname or any(
             normalize(person.surname) == normalize(tree.people[s].surname or "")
             for s in person.spouses if not tree.people[s].living)):
-        yield "maiden", f"What was {subject}’s last name before she married?"
+        yield "maiden", tmpl["maiden"].format(subject=subject)
     if not person.parents:
-        yield "parents", f"What do you remember hearing about {subject}’s parents?"
+        yield "parents", tmpl["parents_none"].format(subject=subject)
     elif len(person.parents) == 1:
-        role = {"father": "mother", "mother": "father"}.get(person.parents[0].role, "other parent")
-        yield "parents", f"Do you remember the name of {subject}’s {role}?"
+        role = {"father": tmpl["other_mother"], "mother": tmpl["other_father"]}.get(
+            person.parents[0].role, tmpl["other_parent"])
+        yield "parents", tmpl["parents_one"].format(subject=subject, other_parent=role)
     if person.first("emigration") or person.first("immigration"):
-        yield "migration", f"What town did {subject} live in before leaving the country?"
+        yield "migration", tmpl["migration"].format(subject=subject)
     elif not person.birth or not person.birth.place:
-        yield "birthplace", f"What town was {subject} born in?"
+        yield "birthplace", tmpl["birthplace"].format(subject=subject)
     if not person.first("occupation"):
-        yield "work", f"What did {subject} do for work?"
+        yield "work", tmpl["work"].format(subject=subject)
     if not person.burial or not person.burial.place:
-        yield "burial", f"Where is {subject} buried?"
+        yield "burial", tmpl["burial"].format(subject=subject)
     siblings = {s for link in person.parents for s in tree.people[link.parent].children if s != person.id}
     if not siblings or any(tree.people[s].name == "Name unknown" for s in siblings):
-        yield "siblings", f"What were the names of {subject}’s brothers and sisters, if any?"
-    yield "papers", f"Who might have {subject}’s letters, family Bible or other papers?"
+        yield "siblings", tmpl["siblings"].format(subject=subject)
+    yield "papers", tmpl["papers"].format(subject=subject)
 
 
 def _by_line(candidates, spots):
@@ -84,8 +78,11 @@ def _deceased(person):
         for event in person.events))
 
 
-def questions(tree: Tree, maximum: int = 12) -> list[str]:
+def questions(tree: Tree, maximum: int = 12, lang: str = "en") -> list[str]:
     """Include the three closing questions in the limit. Use each topic once per person."""
+    i18n.check_lang(lang)
+    tmpl = i18n.QUESTION_TEMPLATES[lang]
+    closing = i18n.QUESTION_CLOSING[lang]
     spots = trace(tree, max_generation=6)
     living = Living(tree)
     eligible = {pid: name for pid, spot in spots.items()
@@ -99,14 +96,17 @@ def questions(tree: Tree, maximum: int = 12) -> list[str]:
     for pid in spots:
         if pid in eligible:
             person = tree.people[pid]
-            who = ", ".join(filter(None, [relationship(spots[pid].generation, person.sex), person.years]))
-            topics = _topics(person, tree, eligible[pid], evidence.get(pid))
+            rel = i18n.relationship(spots[pid].generation, person.sex, lang)
+            if lang == "en":
+                rel = rel.lower()
+            who = ", ".join(filter(None, [rel, i18n.format_years(person, lang)]))
+            topics = _topics(person, tree, eligible[pid], evidence.get(pid), tmpl)
             candidates[pid] = {topic: f"{text} ({who})" for topic, text in topics}
 
     priorities = ("parentage", "birthday", "maiden", "migration")
     used = Counter()
     chosen = []
-    limit = maximum - len(CLOSING)
+    limit = maximum - len(closing)
     while candidates and len(chosen) < limit:
         for generation in range(3, 7):
             group = [pid for pid in candidates if spots[pid].generation == generation]
@@ -128,8 +128,9 @@ def questions(tree: Tree, maximum: int = 12) -> list[str]:
                     del candidates[pid]
 
     result = [prompt for _, prompt in sorted(chosen, key=lambda row: row[0])]
-    return result + CLOSING[:max(0, maximum)]
+    return result + closing[:max(0, maximum)]
 
 
-def render(items: list[str]) -> str:
-    return "\n".join(INTRO) + "\n\n" + "".join(f"{i}. {item}\n\n" for i, item in enumerate(items, 1))
+def render(items: list[str], lang: str = "en") -> str:
+    intro = i18n.QUESTION_INTRO[i18n.check_lang(lang)]
+    return "\n".join(intro) + "\n\n" + "".join(f"{i}. {item}\n\n" for i, item in enumerate(items, 1))
