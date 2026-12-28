@@ -615,12 +615,15 @@ class GedcomExporter:
                 grouped[group_key].append(link)
 
             for links in grouped.values():
-                roles = {link.parent: link.role for link in links if link.role in ("father", "mother")}
-                bucket = get_bucket((link.parent for link in links), roles=roles)
-                if child_id not in bucket.children:
-                    bucket.children.append(child_id)
-                bucket.child_links[child_id] = links
-                self._famc_by_child[child_id].append((bucket, links))
+                tier_names = {link.tier for link in links}
+                link_groups = [[link] for link in links] if len(tier_names) > 1 else [links]
+                for link_group in link_groups:
+                    roles = {link.parent: link.role for link in link_group if link.role in ("father", "mother")}
+                    bucket = get_bucket((link.parent for link in link_group), roles=roles)
+                    if child_id not in bucket.children:
+                        bucket.children.append(child_id)
+                    bucket.child_links[child_id] = link_group
+                    self._famc_by_child[child_id].append((bucket, link_group))
 
         # 2. Ensure childless married couples also receive a FAM record.
         for pid in self._selected_ids:
@@ -635,6 +638,11 @@ class GedcomExporter:
         for bucket in buckets_by_key.values():
             partners = bucket.partner_ids
             if len(partners) < 2:
+                continue
+            if self.options.living in ("hide", "names") and any(
+                pid in self.tree.people and self._is_masked(self.tree.people[pid])
+                for pid in partners
+            ):
                 continue
             seen_events: set[tuple[str, str, str, str]] = set()
             for pid in partners:
@@ -670,7 +678,10 @@ class GedcomExporter:
 
     def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1) -> None:
         tag = _EVENT_TO_TAG.get(event.kind, "EVEN")
+        private_export = self.options.living in ("hide", "names")
         detail = _clean_place((event.detail or "").strip())
+        if private_export:
+            detail = self._living.clean(detail)
         writer.line(level, tag, _escape_value(detail) if detail else "")
         if event.kind == "event" and detail:
             writer.line(level + 1, "TYPE", _escape_value(detail))
@@ -680,17 +691,25 @@ class GedcomExporter:
                 writer.line(level + 1, "DATE", formatted)
         if event.place:
             cleaned_place = _clean_place(event.place)
+            if private_export:
+                cleaned_place = self._living.place(cleaned_place)
             if cleaned_place:
                 writer.text(level + 1, "PLAC", cleaned_place)
         if self.options.include_sources:
             seen_src: set[str] = set()
             for src in event.sources:
+                if private_export:
+                    src = self._living.clean(src)
+                    if not src:
+                        continue
                 sx = self._register_source(src)
                 if sx and sx not in seen_src:
                     seen_src.add(sx)
                     writer.line(level + 1, "SOUR", f"@{sx}@")
         if self.options.include_notes and event.note:
-            writer.text(level + 1, "NOTE", event.note)
+            note = self._living.clean(event.note) if private_export else event.note
+            if note:
+                writer.text(level + 1, "NOTE", note)
 
     def _write_individual(self, writer: GedcomWriter, person: Person) -> None:
         writer.line(0, "INDI", xref=self._person_xref[person.id])
@@ -752,13 +771,22 @@ class GedcomExporter:
             writer.line(1, "SEX", sex)
 
         if not masked:
-            for event in person.events:
+            events = (
+                self._living.own_events(self.tree, person)
+                if self.options.living in ("hide", "names")
+                else person.events
+            )
+            for event in events:
                 if event.kind in COUPLE_EVENTS:
                     continue
                 self._write_event(writer, event, level=1)
 
             if self.options.include_sources:
                 for src in person.sources:
+                    if self.options.living in ("hide", "names"):
+                        src = self._living.clean(src)
+                        if not src:
+                            continue
                     sx = self._register_source(src)
                     if sx:
                         writer.line(1, "SOUR", f"@{sx}@")
@@ -766,7 +794,9 @@ class GedcomExporter:
             if self.options.include_notes:
                 for note in person.notes:
                     if note.strip():
-                        writer.text(1, "NOTE", note.strip())
+                        text = self._living.clean(note.strip()) if self.options.living in ("hide", "names") else note.strip()
+                        if text:
+                            writer.text(1, "NOTE", text)
 
         for bucket in self._fams_by_partner.get(person.id, ()):
             writer.line(1, "FAMS", f"@{bucket.id}@")
@@ -790,6 +820,10 @@ class GedcomExporter:
                 seen_src: set[str] = set()
                 for link in links:
                     for src in link.sources:
+                        if self.options.living in ("hide", "names"):
+                            src = self._living.clean(src)
+                            if not src:
+                                continue
                         if src not in seen_src:
                             seen_src.add(src)
                             sx = self._register_source(src)

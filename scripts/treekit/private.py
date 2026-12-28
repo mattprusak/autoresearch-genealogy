@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from datetime import date
 
-from .model import Person, Tree, normalize
+from .model import COUPLE_EVENTS, Person, Tree, normalize
 
 CONTACT = re.compile(
     r"(?<![\w.+-])[\w.+-]{1,64}@{1,2}[\w-]{1,64}(?:\.[\w-]{1,64})+"
@@ -93,6 +94,24 @@ class Living:
                 self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
+
+    def own_events(self, tree: Tree, person: Person) -> list:
+        """Leave out events that belong to a living person or somebody they share with."""
+        parent = any(tree.people[link.parent].living for link in person.parents
+                     if link.parent in tree.people)
+        today = date.today()
+        long_ago = today.replace(year=today.year - 110, day=min(today.day, 28))
+
+        def shared(event):
+            if event.kind == "adoption" and not event.people:
+                return parent
+            couple = event.kind in COUPLE_EVENTS
+            people = event.people or ([person.id, *person.spouses] if couple else [person.id])
+            missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
+            recent = not (event.date and event.date.latest and event.date.latest <= long_ago)
+            return any(tree.people[pid].living for pid in people if pid in tree.people) or (missing and recent)
+
+        return [event for event in person.events if not shared(event)]
 
     def named_in(self, text: str | None, allowed=(), names_only: bool = False) -> bool:
         """Whether a text names a living person.

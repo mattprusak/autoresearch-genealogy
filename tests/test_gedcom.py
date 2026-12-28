@@ -262,6 +262,65 @@ class ExporterTests(unittest.TestCase):
         self.assertNotIn("1 NOTE", target_block)
         self.assertNotIn("Private note", target_block)
 
+    def test_living_include_keeps_birth_and_other_events(self):
+        note_vault = self.folder / "living_include_vault"
+        note_vault.mkdir()
+        (note_vault / "Robin_Example.md").write_text(
+            "---\ntype: person\nname: Robin Example\nborn: 1990-04-12\n"
+            "life_status: living\n---\n",
+            encoding="utf-8",
+        )
+        tree = model.load(note_vault)
+        person = tree.people["Robin_Example"]
+        person.events.append(model.Event("occupation", detail="Engineer"))
+        person.notes.append("Private family note")
+
+        exporter = GedcomExporter(tree, GedcomOptions(living="include", include_notes=True))
+        text, stats = exporter.export()
+        xref = exporter._person_xref["Robin_Example"]
+        block = text.split(f"0 @{xref}@ INDI", 1)[1].split("\n0 ", 1)[0]
+        self.assertIn("1 BIRT", block)
+        self.assertIn("2 DATE 12 APR 1990", block)
+        self.assertIn("1 OCCU Engineer", block)
+        self.assertIn("1 NOTE Private family note", block)
+        self.assertEqual(stats.living_masked, 0)
+
+        private_text, _ = export_gedcom(tree, GedcomOptions(living="hide", include_notes=True))
+        self.assertNotIn("12 APR 1990", private_text)
+        self.assertNotIn("1 OCCU Engineer", private_text)
+
+    def test_shared_family_data_is_hidden_from_private_exports(self):
+        living = model.Person("L", "Robin Example", living=True)
+        dead = model.Person("D", "Pat Example", living=False)
+        living.spouses = ["D"]
+        dead.spouses = ["L"]
+        dead.events = [
+            model.Event(
+                "marriage",
+                place="Robin's home, 1 Elm Street",
+                sources=["Letter from Robin Example"],
+                note="Private call for Robin Example",
+                people=["D", "L"],
+            )
+        ]
+        dead.parents = [
+            model.ParentLink("D", "L", sources=["Birth record naming Robin Example"])
+        ]
+        tree = model.Tree({"L": living, "D": dead}, root="D")
+
+        for mode in ("hide", "names"):
+            text, _ = export_gedcom(tree, GedcomOptions(
+                living=mode,
+                include_notes=True,
+                include_sources=True,
+            ))
+            self.assertNotIn("Robin's home", text)
+            self.assertNotIn("1 Elm Street", text)
+            self.assertNotIn("Letter from Robin Example", text)
+            self.assertNotIn("Birth record naming Robin Example", text)
+            self.assertNotIn("Private call for Robin Example", text)
+            self.assertNotIn("1 MARR", text)
+
     def test_living_exclude_omits_living_people(self):
         tree = model.load(VAULT)
         living_count = sum(1 for p in tree.people.values() if p.living)
@@ -279,6 +338,27 @@ class ExporterTests(unittest.TestCase):
         self.assertGreater(strict_stats.links_filtered, 0)
         self.assertLessEqual(strict_stats.families_exported, all_stats.families_exported)
         self.assertIn("1 CHAR UTF-8", strict_text)
+
+    def test_mixed_parent_tiers_keep_individual_statuses(self):
+        strong = model.Person("Strong", "Strong Parent", life_status="deceased")
+        weak = model.Person("Weak", "Weak Parent", life_status="deceased")
+        child = model.Person("Child", "Child Example", life_status="deceased")
+        child.parents = [
+            model.ParentLink("Child", "Strong", role="father", tier="strong_signal"),
+            model.ParentLink("Child", "Weak", role="mother", tier="speculative"),
+        ]
+        strong.children = ["Child"]
+        weak.children = ["Child"]
+        tree = model.Tree(
+            {"Strong": strong, "Weak": weak, "Child": child},
+            root="Child",
+        )
+
+        text, _ = export_gedcom(tree, GedcomOptions(living="include"))
+        child_block = text.split("1 NAME Child Example", 1)[1].split("\n0 @", 1)[0]
+        self.assertEqual(child_block.count("1 FAMC "), 2)
+        self.assertEqual(child_block.count("2 STAT proven"), 1)
+        self.assertEqual(child_block.count("Evidence tier: speculative."), 1)
 
     def test_adoptive_family_stays_separate_with_pedi_adopted(self):
         tree = model.load(GED, "I47")
