@@ -160,11 +160,13 @@ REPO_FILES = if git_output("rev-parse", "--show-prefix")&.strip == ""
 # Start from the names Git knows. macOS can spell the same name differently on
 # disk, in its accents and in its capitals.
 def repo_files(pattern)
-  return Dir[File.join(ROOT, pattern)].sort unless REPO_FILES
+  return Dir.glob(pattern, base: ROOT).sort.map { |path| File.join(ROOT, path) } unless REPO_FILES
 
   flags = File::FNM_PATHNAME | File::FNM_CASEFOLD | File::FNM_DOTMATCH
-  # A shortcut can lead to a private file. The file it stands for is checked in its own place.
-  REPO_FILES.values.select { |path| File.fnmatch?(pattern, rel(path), flags) && File.file?(path) && !File.symlink?(path) }.sort
+  # A shortcut counts only if it leads to a file of the repository. It can also lead to a private one.
+  REPO_FILES.values.select do |path|
+    File.fnmatch?(pattern, rel(path), flags) && File.file?(path) && (!File.symlink?(path) || in_repo?(File.realpath(path)))
+  end.sort
 end
 
 def in_repo?(path)
@@ -262,8 +264,15 @@ end
 def tracked_text_files
   git_output("ls-files", "-z").to_s.split("\0").select do |path|
     full_path = File.join(ROOT, path)
-    File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
+    File.symlink?(full_path) || File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
   end
+end
+
+# What Git holds for a file. For a shortcut that is only the path it leads to.
+# The file at the other end can be private, and nobody else gets to see it.
+def tracked_text(path)
+  full_path = File.join(ROOT, path)
+  File.symlink?(full_path) ? File.readlink(full_path) : File.read(full_path)
 end
 
 def check_fixtures
@@ -283,7 +292,7 @@ def check_public_privacy_patterns
   tracked_text_files.each do |path|
     next if path == "LICENSE"
 
-    text = File.read(File.join(ROOT, path))
+    text = tracked_text(path)
     PUBLIC_PRIVACY_PATTERNS.each do |rule|
       next unless text.match?(rule[:pattern])
 
@@ -345,7 +354,7 @@ def check_optional_privacy_denylist
   tracked_text_files.each do |path|
     next if path == "LICENSE"
 
-    text = File.read(File.join(ROOT, path))
+    text = tracked_text(path)
     terms.each do |term|
       error("#{path}: contains private denylist term #{term_label(term)}") if text.include?(term)
     end

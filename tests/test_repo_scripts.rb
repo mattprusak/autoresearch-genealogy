@@ -31,12 +31,19 @@ class RepoScriptsTest < Minitest::Test
     File.write(full, text, mode: "a")
   end
 
+  def shortcut(dir, path, target)
+    File.symlink(target, File.join(dir, path))
+    git(dir, "add", path)
+  rescue NotImplementedError, Errno::EACCES
+    skip "This system has no shortcuts."
+  end
+
   # --- privacy-audit-repo -------------------------------------------------
 
   # A repository whose term was added and removed on a side line of history.
   # The block decides which ref keeps that line reachable.
   def audit_passes?(*flags)
-    Dir.mktmpdir do |dir|
+    Dir.mktmpdir("copy [1] ") do |dir|
       FileUtils.mkdir_p(File.join(dir, "scripts"))
       FileUtils.cp(File.join(ROOT, "scripts/privacy-audit-repo"), File.join(dir, "scripts"))
       write(dir, ".private/anonymization-denylist.txt", "#{TERM}\n")
@@ -132,12 +139,20 @@ class RepoScriptsTest < Minitest::Test
   end
 
   def test_audit_refuses_when_git_reads_a_remote_it_does_not_list
-    refute(audit_passes?(*SKIP) do |dir, side|
-      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
-      write(dir, ".git/remotes/other", "URL: ../other\nPull: +refs/heads/*:refs/remotes/upstream/*\n")
-      git(dir, "update-ref", "refs/remotes/upstream/topic", side)
-    end)
-    assert_includes @output, "cannot be told apart"
+    %w[remotes/other remotes/.other branches/other].each do |file|
+      refute(audit_passes?(*SKIP) do |dir, side|
+        git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+        write(dir, ".git/#{file}", "URL: ../other\nPull: +refs/heads/*:refs/remotes/upstream/*\n")
+        git(dir, "update-ref", "refs/remotes/upstream/topic", side)
+      end, file)
+      assert_includes @output, "cannot be told apart"
+    end
+  end
+
+  def test_audit_reads_where_a_shortcut_leads_and_not_the_file_there
+    assert(audit_passes? { |dir, _| shortcut(dir, "terms.txt", ".private/anonymization-denylist.txt") }, @output)
+    refute(audit_passes? { |dir, _| shortcut(dir, "gone.txt", "../#{TERM}/note.md") })
+    assert_includes @output, "1 finding group"
   end
 
   # Somebody's own settings must not decide what is found.
@@ -204,7 +219,7 @@ class RepoScriptsTest < Minitest::Test
 
   # `inside` unpacks the files in a folder of somebody else's repository.
   def validate(with_git: true, inside: false, env: {})
-    Dir.mktmpdir do |top|
+    Dir.mktmpdir("copy [1] ") do |top|
       dir = inside ? File.join(top, "unpacked") : top
       if inside
         write(top, ".gitignore", "/unpacked/reference/new.md\n")
@@ -244,11 +259,20 @@ class RepoScriptsTest < Minitest::Test
   end
 
   def test_validator_does_not_follow_a_shortcut_to_a_private_file
+    number = %w[000 00 0000].join("-")
     out = validate do |dir|
-      write(dir, "Genealogy/Private.md", "[x](gone.md)\n")
-      File.symlink("../Genealogy/Private.md", File.join(dir, "reference/shortcut.md"))
-    rescue NotImplementedError, Errno::EACCES
-      skip "This system has no shortcuts."
+      write(dir, "Genealogy/Private.md", "[x](gone.md) #{number}\n")
+      shortcut(dir, "reference/shortcut.md", "../Genealogy/Private.md")
+    end
+    assert_includes out, "validate-repo: ok"
+    out = validate { |dir| shortcut(dir, "shortcut.md", "../#{number}/note.md") }
+    assert_includes out, "shortcut.md: contains US Social Security number pattern"
+  end
+
+  def test_validator_counts_a_shortcut_to_a_file_of_the_repository
+    out = validate do |dir|
+      git(dir, "mv", "reference/glossary.md", "glossary.md")
+      shortcut(dir, "reference/glossary.md", "../glossary.md")
     end
     assert_includes out, "validate-repo: ok"
   end
