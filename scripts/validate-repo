@@ -3,7 +3,6 @@
 
 require "date"
 require "digest"
-require "shellwords"
 require "yaml"
 
 # Prompt and archive files legitimately contain UTF-8 characters (em dashes,
@@ -141,8 +140,46 @@ rescue Psych::SyntaxError, Psych::DisallowedClass => e
   {}
 end
 
+def git_output(*args)
+  out = IO.popen(["git", "-C", ROOT, *args], err: File::NULL, &:read)
+  out.force_encoding(Encoding::UTF_8) if $?.success?
+rescue SystemCallError
+  nil
+end
+
+# The files that belong to the repository: everything Git tracks, plus new files
+# that it does not ignore. A private folder listed in .gitignore is left out, and
+# a link to an ignored file counts as broken, because nobody else has that file.
+# Without Git, or unpacked from a ZIP inside another repository, every file on
+# disk counts, and the privacy patterns are not checked.
+REPO_FILES = if git_output("rev-parse", "--show-prefix")&.strip == ""
+               paths = git_output("ls-files", "-z", "--cached", "--others", "--exclude-standard").to_s.split("\0")
+               paths.to_h { |path| [File.join(ROOT, path).unicode_normalize(:nfc), File.join(ROOT, path)] } unless paths.empty?
+             end
+
+# Start from the names Git knows. macOS can spell the same name differently on
+# disk, in its accents and in its capitals.
+def repo_files(pattern)
+  return Dir.glob(pattern, base: ROOT).sort.map { |path| File.join(ROOT, path) } unless REPO_FILES
+
+  flags = File::FNM_PATHNAME | File::FNM_CASEFOLD | File::FNM_DOTMATCH
+  # A shortcut counts only if it leads to a file of the repository. It can also lead to a private one.
+  REPO_FILES.values.select do |path|
+    File.fnmatch?(pattern, rel(path), flags) && File.file?(path) && (!File.symlink?(path) || in_repo?(File.realpath(path)))
+  end.sort
+end
+
+def in_repo?(path)
+  return File.exist?(path) unless REPO_FILES
+
+  name = path.unicode_normalize(:nfc)
+  return File.exist?(path) if REPO_FILES[name]
+
+  File.directory?(path) && REPO_FILES.any? { |file, _| file.start_with?("#{name}/") }
+end
+
 def check_prompts
-  prompt_paths = Dir[File.join(ROOT, "prompts/[0-9]*.md")].sort
+  prompt_paths = repo_files("prompts/[0-9]*.md")
   error("expected 20 numbered prompts, found #{prompt_paths.length}") unless prompt_paths.length == 20
 
   prompt_paths.each do |path|
@@ -166,7 +203,7 @@ def check_prompts
 end
 
 def check_vault_frontmatter
-  Dir[File.join(ROOT, "vault-template/**/*.md")].sort.each do |path|
+  repo_files("vault-template/**/*.md").each do |path|
     data = frontmatter_for(path)
     REQUIRED_FRONTMATTER.each do |key|
       error("#{rel(path)}: missing frontmatter key #{key}") unless data.key?(key)
@@ -175,7 +212,7 @@ def check_vault_frontmatter
 end
 
 def check_archive_frontmatter
-  Dir[File.join(ROOT, "archives/*.md")].sort.each do |path|
+  repo_files("archives/*.md").each do |path|
     next if File.basename(path) == "README.md"
 
     data = frontmatter_for(path)
@@ -187,7 +224,7 @@ def check_archive_frontmatter
 end
 
 def check_markdown_links
-  Dir[File.join(ROOT, "**/*.md")].each do |path|
+  repo_files("**/*.md").each do |path|
     text = File.read(path)
     text.scan(/\[[^\]\n]+\]\(([^)]+)\)/).flatten.each do |link|
       next if link.match?(/\A(?:https?:|mailto:|#)/)
@@ -196,7 +233,7 @@ def check_markdown_links
       next if target.empty?
 
       resolved = File.expand_path(target, File.dirname(path))
-      error("#{rel(path)}: broken markdown link #{link}") unless File.exist?(resolved)
+      error("#{rel(path)}: broken markdown link #{link}") unless in_repo?(resolved)
     end
   end
 end
@@ -204,12 +241,12 @@ end
 def check_readme_counts
   readme = read("README.md")
   counts = {
-    "autoresearch prompts" => Dir[File.join(ROOT, "prompts/[0-9]*.md")].length,
-    "Vault Template" => Dir[File.join(ROOT, "vault-template/**/*.md")].length,
-    "Archive Guides" => Dir[File.join(ROOT, "archives/*.md")].reject { |p| File.basename(p) == "README.md" }.length,
-    "Reference Guides" => Dir[File.join(ROOT, "reference/*.md")].length,
-    "Workflows" => Dir[File.join(ROOT, "workflows/*.md")].length,
-    "Examples" => Dir[File.join(ROOT, "examples/*.md")].reject { |p| File.basename(p) == "README.md" }.length
+    "autoresearch prompts" => repo_files("prompts/[0-9]*.md").length,
+    "Vault Template" => repo_files("vault-template/**/*.md").length,
+    "Archive Guides" => repo_files("archives/*.md").reject { |p| File.basename(p) == "README.md" }.length,
+    "Reference Guides" => repo_files("reference/*.md").length,
+    "Workflows" => repo_files("workflows/*.md").length,
+    "Examples" => repo_files("examples/*.md").reject { |p| File.basename(p) == "README.md" }.length
   }
 
   {
@@ -225,10 +262,17 @@ def check_readme_counts
 end
 
 def tracked_text_files
-  `git -C #{ROOT.shellescape} ls-files`.lines.map(&:strip).select do |path|
+  git_output("ls-files", "-z").to_s.split("\0").select do |path|
     full_path = File.join(ROOT, path)
-    File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
+    File.symlink?(full_path) || File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
   end
+end
+
+# What Git holds for a file. For a shortcut that is only the path it leads to.
+# The file at the other end can be private, and nobody else gets to see it.
+def tracked_text(path)
+  full_path = File.join(ROOT, path)
+  File.symlink?(full_path) ? File.readlink(full_path).scrub : File.read(full_path)
 end
 
 def check_fixtures
@@ -248,7 +292,7 @@ def check_public_privacy_patterns
   tracked_text_files.each do |path|
     next if path == "LICENSE"
 
-    text = File.read(File.join(ROOT, path))
+    text = tracked_text(path)
     PUBLIC_PRIVACY_PATTERNS.each do |rule|
       next unless text.match?(rule[:pattern])
 
@@ -258,14 +302,14 @@ def check_public_privacy_patterns
 end
 
 def check_review_cards
-  prompt_paths = Dir[File.join(ROOT, "prompts/[0-9]*.md")].sort
+  prompt_paths = repo_files("prompts/[0-9]*.md")
   prompt_paths.each do |path|
     base = File.basename(path)
     card_path = File.join(ROOT, "review-cards", base)
     error("review-cards/#{base}: missing review card for #{rel(path)}") unless File.exist?(card_path)
   end
 
-  card_paths = Dir[File.join(ROOT, "review-cards/[0-9]*.md")].sort
+  card_paths = repo_files("review-cards/[0-9]*.md")
   error("expected #{prompt_paths.length} review cards, found #{card_paths.length}") unless card_paths.length == prompt_paths.length
 
   card_paths.each do |path|
@@ -310,7 +354,7 @@ def check_optional_privacy_denylist
   tracked_text_files.each do |path|
     next if path == "LICENSE"
 
-    text = File.read(File.join(ROOT, path))
+    text = tracked_text(path)
     terms.each do |term|
       error("#{path}: contains private denylist term #{term_label(term)}") if text.include?(term)
     end

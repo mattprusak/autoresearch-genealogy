@@ -20,6 +20,20 @@ DENYLIST_PATH = File.join(ROOT, ".private/anonymization-denylist.txt")
 DEFAULT_REPORT_DIR = File.join(Dir.home, ".cache", "autoresearch-genealogy", "privacy-audits")
 REPORT_DIR = ENV.fetch("PRIVACY_AUDIT_REPORT_DIR", DEFAULT_REPORT_DIR)
 EXCLUDED_PATHS = ["LICENSE"].freeze
+# The history of every ref is scanned. A fork cannot fix the branches it fetched
+# from the original project, so `--skip-remote upstream` leaves those out. This
+# must be asked for, because a name does not say who owns a remote. A commit that
+# was merged from there is on our own branch, so it is still scanned.
+SKIPPED_REMOTES = ARGV.each_slice(2).map do |flag, name|
+  abort "Usage: scripts/privacy-audit-repo [--skip-remote NAME]..." unless flag == "--skip-remote" && name.to_s.match?(/\A\w[\w.-]*\z/)
+  name
+end.freeze
+# `--exclude` must come before `--all`. `--full-history` also shows commits on a
+# merged line whose changes were undone again before the merge. `-m` also looks
+# at what was typed in during the merge itself. `-s` leaves out the changes, and
+# `--no-textconv` reads the files as they are, whatever somebody's settings say.
+# A term inside a binary or UTF-16 file is not found.
+HISTORY_REFS = ["--full-history", "-m", "-s", "--no-textconv", *SKIPPED_REMOTES.map { |name| "--exclude=refs/remotes/#{name}/*" }, "--all"].freeze
 
 def run_git(*args)
   command = ["git", "-C", ROOT, *args].shelljoin
@@ -28,13 +42,20 @@ def run_git(*args)
 end
 
 def tracked_text_files
-  output, status = run_git("ls-files")
+  output, status = run_git("ls-files", "-z")
   abort "git ls-files failed:\n#{output}" unless status.zero?
 
-  output.lines.map(&:strip).select do |path|
+  output.split("\0").select do |path|
     full_path = File.join(ROOT, path)
-    File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
+    File.symlink?(full_path) || File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
   end
+end
+
+# What Git holds for a file. For a shortcut that is only the path it leads to.
+# The file at the other end can be private, and nobody else gets to see it.
+def tracked_text(path)
+  full_path = File.join(ROOT, path)
+  File.symlink?(full_path) ? File.readlink(full_path).scrub : File.read(full_path)
 end
 
 def load_terms
@@ -58,7 +79,7 @@ def current_head_findings(terms)
   tracked_text_files.each do |path|
     next if EXCLUDED_PATHS.include?(path)
 
-    text = File.read(File.join(ROOT, path))
+    text = tracked_text(path)
     terms.each do |term|
       next unless text.include?(term)
 
@@ -78,13 +99,13 @@ end
 def history_findings(terms)
   findings = []
   terms.each do |term|
-    output, status = run_git("log", "--all", "--format=%H %s", "-S#{term}", "--", ".", ":(exclude)LICENSE")
+    output, status = run_git("-c", "log.diffMerges=separate", "log", *HISTORY_REFS, "--format=%H %s", "-S#{term}", "--", ".", ":(exclude)LICENSE")
     unless [0, 1].include?(status)
         findings << { term_label: term_label(term), error: "git log failed: #{output.strip}" }
       next
     end
 
-    commits = output.lines.map(&:strip).reject(&:empty?)
+    commits = output.lines.map(&:strip).reject(&:empty?).uniq
     findings << { term_label: term_label(term), commits: commits } unless commits.empty?
   end
   findings
@@ -103,7 +124,8 @@ def write_report(terms, head_findings, git_history_findings)
   content << "- HEAD: `#{head_sha.strip}`\n"
   content << "- Reachable commits on current branch: #{log_count.strip}\n"
   content << "- Denylist terms checked: #{terms.length}\n"
-  content << "- Excluded paths: #{EXCLUDED_PATHS.join(', ')}\n\n"
+  content << "- Excluded paths: #{EXCLUDED_PATHS.join(', ')}\n"
+  content << "- History scanned: every ref#{SKIPPED_REMOTES.map { |name| ", without the fetched branches of `#{name}`" }.join}\n\n"
 
   content << "## Current HEAD Findings\n\n"
   if head_findings.empty?
@@ -141,16 +163,49 @@ def write_report(terms, head_findings, git_history_findings)
   path
 end
 
+if run_git("rev-parse", "--is-shallow-repository").first.strip == "true"
+  abort "This clone holds only part of the history. Run `git fetch --unshallow` and try again."
+end
+
+def fetches(remote)
+  run_git("config", "--get-all", "remote.#{remote}.fetch").first.split("\n")
+end
+
+# Leave out only what this one remote fetched. Every other remote must keep its
+# branches in a place of its own. One called upstream/own does not, nor does
+# Upstream on a computer that ignores capitals.
+remotes = run_git("remote").first.split("\n")
+# Git once kept remotes in files of their own. It still reads them, but does not list them.
+old_remotes = (SKIPPED_REMOTES.empty? ? [] : %w[remotes branches]).flat_map do |kind|
+  folder = File.expand_path(run_git("rev-parse", "--git-path", kind).first.strip, ROOT)
+  Dir.exist?(folder) ? Dir.children(folder) : []
+end
+SKIPPED_REMOTES.each do |name|
+  abort "There is no remote called #{name}." unless remotes.include?(name)
+  apart = old_remotes.empty? && (remotes - [name]).all? do |other|
+    !"#{other}/".downcase.start_with?("#{name}/".downcase) && fetches(other).all? do |fetch|
+      !fetch.include?(":") || fetch.split(":", 2).last.start_with?("refs/remotes/#{other}/", "refs/tags/")
+    end
+  end
+  unless apart && fetches(name) == ["+refs/heads/*:refs/remotes/#{name}/*"]
+    abort "The branches of #{name} cannot be told apart from others, so nothing was scanned. Run without --skip-remote."
+  end
+end
+
 terms = load_terms
 head_findings = current_head_findings(terms)
 git_history_findings = history_findings(terms)
 report_path = write_report(terms, head_findings, git_history_findings)
 
+puts "not scanned: fetched branches of #{SKIPPED_REMOTES.join(', ')}" unless SKIPPED_REMOTES.empty?
 if head_findings.empty? && git_history_findings.empty?
   puts "privacy-audit-repo: ok"
   puts "report: #{report_path}"
 else
   warn "privacy-audit-repo: #{head_findings.length + git_history_findings.length} finding group(s)"
   warn "report: #{report_path}"
+  if !git_history_findings.empty? && SKIPPED_REMOTES.empty? && remotes.include?("upstream")
+    warn "In a fork, `--skip-remote upstream` leaves out the branches of the original project."
+  end
   exit 1
 end
