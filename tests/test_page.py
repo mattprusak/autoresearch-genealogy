@@ -306,6 +306,20 @@ class PageTests(unittest.TestCase):
             self.assertIn("Ольга Иванова", names)
             self.assertNotIn("202-555-0143", html)
 
+    def test_living_names_still_drops_remarks_about_somebody_else(self):
+        for name in ("Ann Example (see Fay Sample)", "Ann Example (Fay Sample keeps the file)",
+                     "Ann Example [adoption file, Fay Sample]", "Mother of Fay Sample"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                vault = Path(tmp) / "v"
+                vault.mkdir()
+                (vault / "Ann.md").write_text(
+                    f'---\ntype: person\nname: "{name}"\nfamily: Example\nlife_status: deceased\n'
+                    "born: 1900\ndied: 1970\n---\n", encoding="utf-8")
+                (vault / "Fay.md").write_text(
+                    "---\ntype: person\nname: Fay Sample\nfamily: Sample\nlife_status: living\n"
+                    "born: 1980\n---\n", encoding="utf-8")
+                self.assertNotIn("Fay", page.render(model.load(vault, "Ann"), living="names"))
+
     def test_only_an_unedited_page_counts_as_untouched(self):
         html = page.render(model.load(GED))
         self.assertTrue(page.untouched(html))
