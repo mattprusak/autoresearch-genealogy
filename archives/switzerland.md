@@ -1,16 +1,16 @@
 ---
 type: archive-guide
 title: "Switzerland"
-last_verified: 2026-12-24
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
 
 # Switzerland
 
-Swiss records are well preserved, but there is no national portal. Church books and older civil registers are held by cantonal archives, municipalities, and churches, and what is online differs from canton to canton. The key to Swiss records is the place of citizenship (German: Heimatort or Bürgerort, French: lieu d'origine, Italian: luogo d'attinenza), not the place of birth.
+Swiss records are well preserved, but there is no national portal. Church books and older civil registers are held by cantonal archives, municipalities, and churches, and what is online differs from canton to canton. For Swiss citizens, a key to finding family registers is the place of citizenship (German: Heimatort or Bürgerort, French: lieu d'origine, Italian: luogo d'attinenza). Keep it separate from birthplace and residence.
 
-This guide lists only what can be used online for free, without a visit or an inquiry to an archive. Read [Archive Manners](../reference/archive-manners.md) before an AI tool opens any of these sites.
+Most routes below are free online. The Basel section also covers inquiries and records that may require a visit. The December 28 update covers access to the two Basel archives. Other canton notes retain their December 24 review. Read [Archive Manners](../reference/archive-manners.md) before an AI tool opens any of these sites.
 
 ## Start Here: The Place of Citizenship
 
@@ -102,7 +102,8 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 |---|---|---|
 | Aargau | Selected parishes only, among them Erlinsbach and Kirchberg, as PDF files in the archive catalog | https://www.ag.ch/staatsarchiv/suche/detail.aspx?ID=2403 |
 | Appenzell Ausserrhoden | 163 books, about 50,000 pages | https://www.kirchenbuecher-ar.ch/ |
-| Basel-Stadt | Church records as images on FamilySearch, open to all users. The state archive has its own digital reading room. | [Collection 1640373](https://www.familysearch.org/en/search/collection/1640373), https://dls.staatsarchiv.bs.ch/ |
+| Basel-Landschaft | **Person only** for MEMORY.BL. Check the historical parish and the volume in the cantonal catalog. See the Basel section for access and requests. | [MEMORY.BL](https://memory.bl.ch/familienforschung/kirchenbuecher) |
+| Basel-Stadt | **Person only** for the state archive’s digital reading room. FamilySearch hosts church book images separately. See the Basel section for indexes and addresses. | [Collection 1640373](https://www.familysearch.org/en/search/collection/1640373), https://dls.staatsarchiv.bs.ch/ |
 | Bern | Most parishes from the Reformation to 1875. Frutigen, Guttannen, Lenk, and Saanen are missing. | https://dls.sta.be.ch/records/hierarchy/37 |
 | Geneva | Parish and civil registers from the 16th century to 1900, in the Adhémar database | https://archives-etat-ge.ch/ |
 | Lucerne | Parish records from about 1600 to 1875, most of them online | https://dls.staatsarchiv.lu.ch/dls/nav/kirchenbuecher/ |
@@ -114,7 +115,7 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 | Vaud | More than 4,000 registers: parishes 1562 to 1821, cantonal civil registers 1821 to 1875, and federal registers from 1876 as far as they are open | https://davel-vd.ch/ |
 | Zurich | See the section below | |
 
-**AI accessibility**: Browser-only, almost without exception. The portals of Basel-Stadt, Bern, Lucerne, St. Gallen, and Schaffhausen exclude programs in `robots.txt`, and automated requests to those of Bern, Lucerne, St. Gallen, and Schaffhausen end at a bot check. Vaud checks the browser first. Appenzell Ausserrhoden excludes AI tools by name. Respect this and do not send programs to these servers. Let the AI work out parish, volume, and years, and let a person open the scan.
+**AI accessibility**: Browser-only, almost without exception. The two Basel archive portals are **person only**. The portals of Bern, Lucerne, St. Gallen, and Schaffhausen exclude programs in `robots.txt`, and automated requests to those of Bern, Lucerne, St. Gallen, and Schaffhausen end at a bot check. Vaud checks the browser first. Appenzell Ausserrhoden excludes AI tools by name. Respect this and do not send programs to these servers. Let the AI work out parish, volume, and years, and let a person open the scan.
 
 **Verification note**: The canton of Geneva had switched off its online applications for security reasons from December 23, 2026 to January 4, 2027, so the entry rests on the archive's own announcement. The archive catalog of Aargau was also offline over the holidays, so its entry rests on search results. The portals behind a bot check were not opened. Their entries rest on the official pages of the archives.
 
@@ -123,6 +124,29 @@ All of these are free scans. Most are not indexed by name, so you need parish, y
 For Fribourg, Graubünden, Solothurn, Thurgau, and Valais, no free scans published by the canton were found. FamilySearch may hold films, so check its [catalog](https://www.familysearch.org/en/search/catalog). Graubünden received part of the FamilySearch scans in 2026 and is adding them to its archive database. Whether they can be opened from home was not confirmed.
 
 The remaining cantons were not verified for this guide. That is not evidence that nothing is online.
+
+## Basel-Stadt and Basel-Landschaft
+
+A record that says “Basel” may describe a residence, a birthplace or a place of citizenship. Preserve the wording. A foreign resident may have no Swiss place of citizenship. In that case, prioritize local addresses and residence records. For a move between Basel, Baden and Alsace use the [Upper Rhine guide](upper-rhine.md).
+
+**Person only.** Both the Basel-Stadt digital reading room (`dls.staatsarchiv.bs.ch`) and the Basel-Landschaft archive (`memory.bl.ch`) block AI tools. Only a person should open their catalogs, PDFs and scans. An assistant can prepare a lookup and read excerpts the researcher is permitted to share. See [Archive Manners](../reference/archive-manners.md).
+
+### Basel-Stadt
+
+| Question | Route | What to check |
+|---|---|---|
+| Which parish book contains the event? | In the [digital reading room](https://dls.staatsarchiv.bs.ch/), search for `JD-REG 6e` and select *digital verfügbar*. The regional [GHGRB source list](https://www.ghgrb.ch/technisches/linkliste/) identifies these as indexes. | Copy the parish, event, date and book reference. Look for the full page in [FamilySearch collection 1640373](https://www.familysearch.org/en/search/collection/1640373) or ask the archive. A register index and the corresponding entry are one evidence trail. |
+| Where did someone live or work? | [Basel address books](https://dls.staatsarchiv.bs.ch/records/1225845), spanning 1789 to 1954 according to the [archive announcement](https://blog.staatsarchiv-bs.ch/neu-fuer-sie-adressbuch-der-stadt-basel-1789-bis-1954/) | Search the name section, then the street and business sections where present. Compare adjacent editions. A first listing documents an address for that edition. Establish the move date separately. |
+| Did a resident come from abroad? | The [regional society](https://www.ghgrb.ch/technisches/linkliste/) points to *Aufenthaltskontrolle* from 1845, [catalog node 1398636](https://dls.staatsarchiv.bs.ch/records/hierarchy?path=0001%2F0001%2F0001%2F001H%2F0017%2F0001&activeNode=1398636&context=%2Frecords%2F1398636). | Check the description for the population covered, dates, index and access. Record origin, previous residence and destination separately if present. For a departure also check [Auswanderung](https://dls.staatsarchiv.bs.ch/records/1231168). |
+| Is the civil or family register unavailable online? | [Bevölkerungsamt, Ahnenforschung](https://www.bs.ch/en/node/29273) handles requests for Basel, Riehen and Bettingen. | Choose the form for private family research or research on behalf of others as applicable. The requester supplies any required identity documents directly to the authority. Ask about costs before ordering. |
+
+### Basel-Landschaft
+
+1. Establish the historical parish. The canton archive's [history of the church books](https://memory.bl.ch/geschichte_der_kirchenbuecher.pdf) explains why the former territories of the Prince-Bishopric and the old Basel countryside need separate treatment. For older events check historical boundaries even if the modern postal address is clear.
+2. Open [MEMORY.BL church books](https://memory.bl.ch/familienforschung/kirchenbuecher). If the link changes, use [MEMORY.BL](https://memory.bl.ch/) and search *Kirchenbücher* with the parish. Use the [search tips](https://memory.bl.ch/dls/tipps/tipps-zur-suche/) to narrow a large result set. Confirm years, denomination and access at volume level.
+3. For an undigitized item, give the [archive ordering service](https://oslvb.bl.ch/Behoerdengang/710) the reference and the narrowest date range possible. Search work may incur a charge. For a civil record still held by the registry, have a person ask the [Basel-Landschaft Zivilstandsamt](https://www.baselland.ch/politik-und-behorden/direktionen/sicherheitsdirektion/bv-sid/zivilrechtsverwaltung/zivilstandsamt) (**person only**).
+
+**Manual lookup.** Have a person open the viewer and return the signature, image number, column headings and relevant lines where permitted. If access fails, have a person check the [archive notices](https://www.baselland.ch/politik-und-behorden/besondere-behoerden/landeskanzlei/staatsarchiv) (**person only**) and leave the lookup pending. The references above identify collections. Individual pages have to be checked separately.
 
 ## Zurich
 
@@ -191,8 +215,8 @@ Record the date as written and note the calendar. Do not convert silently. Sourc
 
 ## Search Strategy
 
-1. Find the place of citizenship in family papers, naturalization records, or immigrant church registers
-2. If only the surname is known, list candidate municipalities with the Register of Swiss Surnames
+1. Find the place of citizenship in family papers, naturalization records, or immigrant church registers. For a foreign resident start with the local residence record.
+2. If only the surname is known, list candidate municipalities with the Register of Swiss Surnames. A missing surname does not exclude residence in Switzerland.
 3. Read the HLS article on the municipality to learn its canton, denomination, and parish
 4. Work back to 1876 with family papers, obituaries, and the civil registers that are online
 5. Before 1876, find the church books of the parish in the canton table, or on FamilySearch

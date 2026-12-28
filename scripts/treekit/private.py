@@ -36,6 +36,8 @@ _REMARK = re.compile(rf"\b(?:living|alive|cell|phone|call|email|informant|by|{_K
 _TAIL = re.compile(
     rf"(?<=\w)\W+(?:the )?(?:{_KIN})s? (?:of|to)\b.*"
     rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
+# "(née Example)" is part of a name. "(see Robin Example)" is a remark about somebody else.
+_MAIDEN = re.compile(r"\W*(?:née|nee|born|maiden name|урожд\w*|рожд\w*)\W+[\w'\u2019-]+\W*", re.I)
 # A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
 _VISIT = re.compile(
     rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
@@ -130,15 +132,20 @@ class Living:
                     return True
         return False
 
-    def name(self, person: Person) -> str:
+    def name(self, person: Person, *, check_living: bool = True) -> str:
         """The name to show, or nothing. Some files keep a phone number or a remark in it."""
         def aside(found):
-            remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or self.named_in(found[0])
+            remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or (
+                self.named_in(found[0]) and (check_living or not _MAIDEN.fullmatch(found[0]))
+            )
             return " " if remark else found[0]
 
         words = _ASIDE.sub(aside, person.name).split()
         text = _TAIL.sub("", " ".join(word for word in words if not re.search(r"[\d@]", word))).strip(" ,;:-")
         words = normalize(text).split()
+        # "Mother of Robin" is a remark, so it is checked even when living names are shown.
+        if not check_living and words[1:2] != ["of"]:
+            return text
         # A father and a son often share a name. The father keeps his.
         last = [word for word in normalize(person.surname or "").split() + words if word not in _SUFFIXES]
         surname = normalize(person.surname or "").split()[-1:] or last[-1:]

@@ -12,7 +12,7 @@ from pathlib import Path
 # Run directly from a read-only download without creating cache files.
 sys.dont_write_bytecode = True
 
-from treekit import check, model, questions
+from treekit import check, i18n, model, questions
 
 
 class Parser(argparse.ArgumentParser):
@@ -37,6 +37,8 @@ def _arguments(argv):
             sub.add_argument("--strict", action="store_true", help="Return exit code 1 for errors in the tree.")
         elif command == "questions":
             sub.add_argument("--max", type=int, default=12, metavar="N", help="Number of questions, including the last three.")
+            sub.add_argument("--lang", choices=i18n.LANGS, default="en",
+                              help="Language for the interview questions.")
         elif command == "gedcom":
             sub.add_argument("--living", choices=("hide", "names", "exclude", "include"), default="hide",
                              help="How to handle living people (default: hide).")
@@ -52,6 +54,8 @@ def _arguments(argv):
                              help="Add a Latin alternate NAME (TYPE aka) for Cyrillic names to improve matching.")
         else:
             sub.add_argument("--title", help="Title for the family page.")
+            sub.add_argument("--lang", choices=i18n.LANGS, default="en",
+                             help="Language for the family page interface.")
             sub.add_argument("--living", choices=("hide", "names"), default="hide",
                              help="Hide living people or show only their names.")
             sub.add_argument("--details", action="store_true",
@@ -89,7 +93,7 @@ def main(argv=None):
             # A family page that nobody edited holds no notes, so a new one may take its place.
             replaceable["replaceable"] = untouched
 
-            text = render(tree, title=args.title, living=args.living, details=args.details)
+            text = render(tree, title=args.title, living=args.living, details=args.details, lang=args.lang)
             args.out = args.out or Path("family-page.html")
         elif args.command == "gedcom":
             from treekit.gedcom import GedcomOptions, export_gedcom
@@ -115,11 +119,11 @@ def main(argv=None):
             else:
                 text = check.render(tree, report)
         else:
-            items = questions.questions(tree, args.max)
+            items = questions.questions(tree, args.max, lang=args.lang)
             if args.json:
-                text = json.dumps({"instructions": questions.INTRO, "questions": items}, ensure_ascii=False, indent=2)
+                text = json.dumps({"instructions": i18n.QUESTION_INTRO[args.lang], "questions": items}, ensure_ascii=False, indent=2)
             else:
-                text = questions.render(items)
+                text = questions.render(items, lang=args.lang)
 
         if not text.endswith("\n"):
             text += "\n"
