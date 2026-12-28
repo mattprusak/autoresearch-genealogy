@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Jewish Genealogy"
-last_verified: 2026-05-19
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -25,6 +25,8 @@ Jewish genealogy is organized by record type and challenge rather than by countr
 - **Cost**: Free
 - **Searchable**: Yes (by name, place, date)
 - **AI accessibility**: AI-searchable
+- **Search by submitter**: The advanced search has fields for the submitter's last and first name. A relative who survived may have submitted pages for several family members, so search for known survivors and emigrants as submitters, not only for victims. (Fields checked 2026-12-27)
+- **Caution**: A page is a relative's testimony, often written decades later. Use it as a lead to names and relationships, and confirm them in a record.
 
 ### ITS / Arolsen Archives
 - **URL**: https://arolsen-archives.org/
@@ -60,6 +62,14 @@ Jewish genealogy is organized by record type and challenge rather than by countr
 - **Cost**: Free (some collections require membership)
 - **Searchable**: Yes (some collections indexed)
 - **AI accessibility**: AI-searchable for indexed collections
+
+### JRI-Poland (Jewish Records Indexing, Poland)
+- **URL**: https://www.jri-poland.org/search/
+- **Coverage**: An index of Jewish birth, marriage and death records from Poland, by town
+- **Cost**: Free account on its own site. It is not the JewishGen account. Some extra search tools are for paying members. (Checked 2026-12-28)
+- **Searchable**: Yes
+- **AI accessibility**: Browser-only (needs your own account)
+- **Use**: The first index to try for a Polish-Jewish line. Gesher Galicia covers the former Galicia only. An index holds what has been transcribed, not what survives, so an empty town may only mean "not indexed yet".
 
 ### All Russia Family Tree (VGD)
 - **URL**: https://www.vgd.ru/
@@ -144,6 +154,19 @@ Jewish names changed across multiple transitions, creating one of the most chall
 - **At immigration**: Americanization was common. Moyshe became Morris, Rivka became Rebecca, Chaim became Hyman, Shmuel became Samuel.
 - **Surname changes**: Some families changed surnames at immigration or later. Others adopted surnames only when required by law (e.g., the 1787 Austrian decree requiring Jews to take fixed surnames).
 
+### Galicia: children under the mother's surname
+
+Most Galician Jewish couples married only in a religious ceremony, which the Austrian state did not recognize. Their children were recorded as illegitimate, and often under the mother's surname. (Checked 2026-12-27 in Suzan Wynne, [Marriage and Family Laws in Galicia](https://www.wmjgs.org/marriage-and-family-laws-in-galicia.php), first published in The Galitzianer in 2003.)
+
+- **Practice varied by district and year.** Under rules in force from 1877, a father was named only if he followed a set procedure. In some districts, registers of 1877 to 1885 still give his surname. From about 1885 some give the child no surname, and by 1900 some districts name only the mother and her parents.
+- **Search every child under both surnames**, and also by given name with the mother's name.
+- **The mother may carry her own mother's surname** for the same reason. A surname that changes between generations is not by itself a sign of a different family.
+- **Read the margins of the birth entry.** Couples often married in a civil ceremony years later, for example before emigrating. Registrars then noted the marriage on the children's entries, usually changing the surname to the father's.
+- **Look for a civil marriage long after the children were born.**
+- **"Illegitimate" here describes the law, not the family.** It does not mean the parents were unmarried in their community, and it does not identify the father. Naming him takes a record.
+
+This source covers Galicia only. Check the local law before applying it to another region.
+
 **Search tools**: Standard Soundex misses many Jewish name variants. The Daitch-Mokotoff Soundex was designed specifically for Eastern European Jewish names and should always be used alongside standard Soundex. JewishGen's search tools use Daitch-Mokotoff by default.
 
 ## DNA and Jewish Genealogy
@@ -164,7 +187,7 @@ Sephardic and Mizrachi Jewish ancestry is harder to detect genetically because t
 3. **Search JewishGen databases** for that town: vital records indexes, Yizkor Book entries, family trees.
 4. **Search Yad Vashem** for Holocaust-era records: Pages of Testimony, transport lists, community documentation.
 5. **Search ITS/Arolsen Archives** for camp records, DP records, and tracing files.
-6. **Check FamilySearch** for digitized metric books from the relevant archive.
+6. **Check FamilySearch** for digitized metric books from the relevant archive. For a Ukrainian town, the [Metric Book Catalog and Duck Inspector](russia-ukraine.md#duck-inspector-ukraine) show which books survive and whether scans are listed. For a Belarusian town, start with [the Belarus section of the Poland guide](poland.md#belarusian-connection).
 7. **Search JOWBR** for cemetery records in both the origin country and the destination country.
 8. **Search YIVO and landsmanshaftn records** for immigrant community documentation.
 9. **DNA matching** for connecting to unknown relatives, particularly valuable when paper records are destroyed.
