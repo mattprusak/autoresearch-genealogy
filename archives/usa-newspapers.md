@@ -19,7 +19,7 @@ The labels **Checked** and **Unchecked** are explained in the [archive guide ind
 - **Coverage**: Selected newspaper pages published through 1963, from all 50 states, the District of Columbia, Puerto Rico and the US Virgin Islands (Checked 2026-12-28: https://guides.loc.gov/chronicling-america/about-the-collection)
 - **It is a selection.** Each state partner picks about 100,000 pages for an award. Many towns and years have no paper here, so an empty result usually says nothing about the person. (Checked 2026-12-28, same page)
 - **Cost**: Free (Checked 2026-12-28: https://guides.loc.gov/chronicling-america/)
-- **Searchable**: Yes, by word. Advanced search can narrow to a state, county or city, or to one newspaper. (Checked 2026-12-28: https://guides.loc.gov/chronicling-america/search-tips)
+- **Searchable**: Yes, by word. Advanced search can narrow to a state, county or city, or to one newspaper. The normal search looks for issues, so set "Display Level" to Pages to search the text of each page. (Checked 2026-12-28: https://guides.loc.gov/chronicling-america/search-tips)
 - **The text was read by machine and is not corrected.** (Checked 2026-12-28, same page) A surname in small or broken type may not be found at all.
 - **AI accessibility**: AI-searchable. See "Using the Library of Congress site politely" below.
 
@@ -60,7 +60,7 @@ Newspapers.com asks AI tools to stay out, including assistants that act for a pe
 - **AI accessibility**: Browser-only for page images
 
 ### City directories
-- **The Library of Congress does not offer its city directories as free scans.** The file at https://data.labs.loc.gov/directories/ is a list of the volumes it holds, not the pages. Its guide sends readers to state and local libraries. (Checked 2026-12-28: https://guides.loc.gov/united-states-city-telephone-directories/online-resources)
+- **The Library of Congress has scanned some city directories.** Look for the place in https://www.loc.gov/collections/united-states-local-history-collection/ first. The file at https://data.labs.loc.gov/directories/ is a list of the volumes it holds, not the pages. (Checked 2026-12-28: https://guides.loc.gov/united-states-city-telephone-directories/city-directories)
 - **Where to look**: the city's public library or historical society, the Internet Archive (https://archive.org/), then the collections on Ancestry, MyHeritage and FamilySearch.
 - **Read forward and back**: note the first and last year a name appears. **Unchecked**: many directories mark a widow with her late husband's name, and some report a death or a move in the next year's volume.
 
@@ -77,6 +77,7 @@ Newspapers.com asks AI tools to stay out, including assistants that act for a pe
 ## Using the Library of Congress Site Politely
 
 - **No key or account is needed** for its data service. (Checked 2026-12-28: https://www.loc.gov/apis/json-and-yaml/)
+- **Wait 5 seconds between pages.** The site's `robots.txt` asks for it. (Checked 2026-12-28)
 - **Limit**: 20 requests a minute. Going over it blocks you for an hour. (Checked 2026-12-28: https://www.loc.gov/apis/json-and-yaml/working-within-limits/)
 - **Go slower than the limit.** When the site is busy it lowers the limits and may show a human check. (Checked 2026-12-28, same page)
 - **Some pages refuse automated readers.** On 2026-12-28 one plain data request worked, while three "About this collection" pages refused an automated reader. If a page refuses, stop. Do not work around it. Open it in an ordinary browser.

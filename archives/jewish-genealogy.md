@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Jewish Genealogy"
-last_verified: 2026-05-19
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -63,10 +63,10 @@ Jewish genealogy is organized by record type and challenge rather than by countr
 - **Searchable**: Yes (some collections indexed)
 - **AI accessibility**: AI-searchable for indexed collections
 
-### JRI-Poland (Jewish Records Indexing - Poland)
+### JRI-Poland (Jewish Records Indexing, Poland)
 - **URL**: https://www.jri-poland.org/search/
 - **Coverage**: An index of Jewish birth, marriage and death records from Poland, by town
-- **Cost**: Free account on its own site. It is not the JewishGen account. (Checked 2026-12-28)
+- **Cost**: Free account on its own site. It is not the JewishGen account. Some extra search tools are for paying members. (Checked 2026-12-28)
 - **Searchable**: Yes
 - **AI accessibility**: Browser-only (needs your own account)
 - **Use**: The first index to try for a Polish-Jewish line. Gesher Galicia covers the former Galicia only. An index holds what has been transcribed, not what survives, so an empty town may only mean "not indexed yet".
@@ -158,7 +158,7 @@ Jewish names changed across multiple transitions, creating one of the most chall
 
 Most Galician Jewish couples married only in a religious ceremony, which the Austrian state did not recognize. Their children were recorded as illegitimate, and often under the mother's surname. (Checked 2026-12-27 in Suzan Wynne, [Marriage and Family Laws in Galicia](https://www.wmjgs.org/marriage-and-family-laws-in-galicia.php), first published in The Galitzianer in 2003.)
 
-- **Practice varied by district and year.** Under rules in force from 1877, a father was named only if he followed a set procedure. Many registers of 1877 to 1885 still give his surname. From about 1885 some give the child no surname, and by 1900 some districts name only the mother and her parents.
+- **Practice varied by district and year.** Under rules in force from 1877, a father was named only if he followed a set procedure. In some districts, registers of 1877 to 1885 still give his surname. From about 1885 some give the child no surname, and by 1900 some districts name only the mother and her parents.
 - **Search every child under both surnames**, and also by given name with the mother's name.
 - **The mother may carry her own mother's surname** for the same reason. A surname that changes between generations is not by itself a sign of a different family.
 - **Read the margins of the birth entry.** Couples often married in a civil ceremony years later, for example before emigrating. Registrars then noted the marriage on the children's entries, usually changing the surname to the father's.

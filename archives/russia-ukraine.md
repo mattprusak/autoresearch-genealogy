@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Russia and Ukraine"
-last_verified: 2026-05-19
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -56,13 +56,13 @@ Genealogical research in Russia and Ukraine presents significant challenges: Cyr
 ### Duck Inspector (Ukraine)
 - **URL**: https://inspector.duckarchive.com/
 - **Coverage**: Shows whether a Ukrainian archive file has already been scanned, and links to the scans. A [published walkthrough](https://larasgenealogy.blogspot.com/2025/09/ukrainan-online-records-use-duck.html) gets FamilySearch and Wikisource links for one register.
-- **Searchable**: By call number, not by name. Pick the archive, then enter the fond, opys and sprava (record group, inventory, file). Leave the later ones blank to list a whole fond or opys.
-- **AI accessibility**: Browser-only (refuses automated requests)
-- **Use**: When an index or an inventory gives you a Ukrainian call number, check here before writing to the archive. No result means no scan is listed, not that the file is lost. (Described from the walkthrough, 2026-12-22; the site itself was not opened.)
+- **Searchable**: By call number, or by a file's title, author, place, years and tags. For a call number, pick the archive, then enter the fond, opys and sprava (record group, inventory, file). Leave the later ones blank to list a whole fond or opys.
+- **AI accessibility**: AI-readable (in Ukrainian). The home and search pages opened for a plain automated request. (Checked 2026-12-28)
+- **Use**: When an index or an inventory gives you a Ukrainian call number, check here before writing to the archive. No result means no scan is listed, not that the file is lost. (Links described from the walkthrough, 2026-12-22. Search checked on the site, 2026-12-28.)
 
 ### Ukrainian Metric Book Catalog (genealogia.com.ua)
 - **URL**: https://genealogia.com.ua/ (English at `/en/`)
-- **Coverage**: Which metric books survive for a place, in which archive, with call numbers and years. States 27 archives and about 17,500 localities.
+- **Coverage**: Which metric books survive for a place, in which archive, with call numbers and years. States 27 archives and about 16,750 localities. (Checked 2026-12-28)
 - **Cost**: Free
 - **Searchable**: By place, including old names and Polish spellings. It does not search people's names in metric books and holds no scans of them. A separate database section has some name lists.
 - **AI accessibility**: AI-readable

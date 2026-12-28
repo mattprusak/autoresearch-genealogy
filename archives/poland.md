@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Poland"
-last_verified: 2026-05-19
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -41,7 +41,7 @@ Polish genealogical records are extensive but access varies significantly by reg
 - **AI accessibility**: Browse-only images. The site asks for 60 seconds between pages (`robots.txt`, checked 2026-12-24).
 
 ### JRI-Poland
-- **Use**: The first stop for a Polish-Jewish line. See [the Jewish genealogy guide](jewish-genealogy.md#jri-poland-jewish-records-indexing---poland).
+- **Use**: The first stop for a Polish-Jewish line. See [the Jewish genealogy guide](jewish-genealogy.md#jri-poland-jewish-records-indexing-poland).
 
 ### Poznan Project
 - **URL**: https://poznan-project.psnc.pl/
@@ -62,8 +62,10 @@ Polish genealogical records are extensive but access varies significantly by reg
 
 ### Genealogia w Archiwach
 - **URL**: https://www.genealogiawarchiwach.pl/
-- **Coverage**: Unchecked: scans from state archives in northern Poland.
-- **Unchecked**: Plain text search often returns nothing, so browse by town instead. Many digitized Evangelical volumes have no date recorded, and a year filter hides them.
+- **Coverage**: Civil registry books of the Kuyavia and Pomerania province, mostly 1874 to 1910, scanned by two state archives. Only part of them is indexed by name. (Checked 2026-12-28 in the [Bydgoszcz archive's guide](https://www.bydgoszcz.ap.gov.pl/wp-content/uploads/2024/11/Przewodnik-Genealoga-Archiwum-Panstwowe-w-Bydgoszczy.pdf))
+- **Cost**: Free, and no login (Checked 2026-12-28, same guide)
+- **Use**: Search by the town where the registry office sat, then narrow by date and type of act.
+- **Unchecked**: Plain text search often returns nothing. Many digitized Evangelical volumes have no date recorded, and a year filter hides them.
 
 ### Mapa Nazwisk (Surname Map)
 - **URL**: https://www.mapanazwisk.eu/en/
