@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Austria"
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 access_checked: mixed
 tags: [genealogy, archives]
 ---
@@ -18,7 +18,7 @@ Start with one event. Write down its date range, the place as recorded, the deno
 | Where is an older baptism, marriage or death? | [Matricula Austria](https://data.matricula-online.eu/de/oesterreich/) for individual human browsing, [FamilySearch Catholic registers](https://www.familysearch.org/en/search/collection/5000002) or [Familia Austria marriages](https://familia-austria.at/index.php/datensammlungen/hochzeiten?view=query) | Check coverage for the specific denomination, locality, event and year. |
 | Where did someone live in Vienna? | [Lehmann](https://www.digital.wienbibliothek.at/nav/classification/2612509) and [population cards](https://www.familysearch.org/en/search/collection/1404451) | Match occupation and household, then identify the historical parish. |
 | Who died in Vienna, and how? | [Vienna death index](https://m.familia-austria.at/index.php/en/data-collections/sterbefaelle-wien/query) and [city archive](https://www.wien.gv.at/bildung/wiener-stadt-landesarchiv-recherche-nach-personen) | Check the register or death inspection record. A grave locator may give only the burial date. |
-| Where was someone buried? | [Find a Grave](https://www.findagrave.com/) — search individual cemeteries directly, e.g. [Friedhof Mödling](https://www.findagrave.com/cemetery/2422314/friedhof-m%C3%B6dling) | Search independently of FamilySearch, as memorials may not be linked there. Inspect gravestone photographs, inscriptions, shared graves and family relationships. Verify user-contributed information against primary records. |
+| Where was someone buried? | **Person only.** Open [Find a Grave](https://www.findagrave.com/) in your own browser and search the cemetery directly, for example [Friedhof Mödling](https://www.findagrave.com/cemetery/2422314/friedhof-m%C3%B6dling). | FamilySearch may lack a link. Compare the photograph and inscription with the burial register. Check suggested relationships independently, even for a shared grave. |
 | Was an event reported publicly? | [ANNO advanced search](https://anno.onb.ac.at/anno-suche/complex) | Read the entire item and check each person's role. |
 | Which archive holds a court, estate or military file? | [ArchivNet](https://www.archivnet.at/), [provincial archives](https://www.oesta.gv.at/services/archivregister/landesarchive.html) and the [State Archives research guide](https://www.oesta.gv.at/benutzung/Recherche-zu-Hause/forschungshinweise/allgemein-zu-familienforschung-personenforschung.html) | Record the creating office, series, file number and repository before requesting a copy. |
 
@@ -33,6 +33,7 @@ Read public finding aids where allowed, propose queries and identify likely volu
 | Find a public catalogue or finding aid | AI-searchable or AI-readable where permitted | Collection, archive, approximate dates and gaps |
 | Search GenTeam or view a restricted FamilySearch image | Browser-only, subject to login and collection permissions | Lookup instructions, index ID or a note about the access limit |
 | Open a Matricula volume or its descriptive metadata | Browser-only, human reader | Parish, shelfmark, folio, entry and a permitted reading |
+| Look up a Find a Grave memorial | Person only. The site disallows AI tools, including browser agents. See [Archive Manners](../reference/archive-manners.md). | An assistant can suggest spellings and compare the researcher's permitted notes with other records. |
 | Request an undigitized file | In-person only or written request | Repository, series and a draft enquiry for the researcher |
 
 ## Who kept the register?
@@ -84,7 +85,11 @@ Begin with the public [IKG cemetery search](https://secure.ikg-wien.at/). Try a 
 
 Use [FamilySearch 2028320](https://www.familysearch.org/de/search/collection/2028320) for Vienna Jewish registers covering 1784 to 1938, [JewishGen's Vienna index](https://www.jewishgen.org/databases/austriaczech/viennavrs.html) and GenTeam to locate a volume. For missing images or gaps, check [IKG holdings](https://www.ikg-wien.at/service-archiv) and [reading room access](https://www.ikg-wien.at/benutzung-des-archivs). Ask for a specific event and volume when possible. Fees can apply.
 
-Search for changes of affiliation using conversion indexes, adult baptisms, departure records and annotations. A surname or grave alone cannot establish religious affiliation throughout life, biological parentage or identity. See [Jewish genealogy](jewish-genealogy.md).
+### Conversions in Vienna
+
+A Catholic burial does not rule out an earlier Jewish affiliation. Check [GenTeam](https://www.genteam.at/de/) for resignations from the Jewish community and the parish *Taufbuch* for an adult baptism or marginal note. Record the two events separately. A resignation (*Austritt*) alone does not establish a conversion.
+
+[JewishGen’s Vienna indexes](https://www.jewishgen.org/databases/AustriaCzech/index.asp) cover conversions to Judaism from 1868 to 1945 and from Judaism from 1915 to 1945. Check the original entry against birth date, parents and address before linking records. A surname or grave alone cannot establish identity or parentage. See [Jewish genealogy](jewish-genealogy.md).
 
 ## Burgenland and historical western Hungary
 
