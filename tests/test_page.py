@@ -385,6 +385,19 @@ class PageTests(unittest.TestCase):
         self.assertIn("Какую семейную историю", data["questions"][-3])
         self.assertEqual(i18n.translate_reason("The Parent Links table grades this step as speculative.", "ru"),
                          "В таблице Parent Links этот шаг оценён как предположение.")
+        gedcom_reasons = (
+            "A source is attached, and this file gives it the top rating (3 of 3).",
+            "A source is attached, but this file rates it 2 of 3. Check that it names the parent.",
+            "The best source is rated weak in this file (1 of 3).",
+            "The best source is rated unreliable in this file (0 of 3).",
+            "The source is another family tree, which may repeat a mistake.",
+            "This file marks the link to this family as proven.",
+            "Someone marked this link to the family as challenged.",
+            "Taken as known, because this person may be living. A birth certificate settles it.",
+        )
+        for reason in gedcom_reasons:
+            with self.subTest(reason=reason):
+                self.assertEqual(i18n.translate_reason(reason, "ru"), i18n.REASONS_RU[reason])
         en_html = page.render(tree)
         self.assertIn('<html lang="en">', en_html)
         self.assertIn("This page needs JavaScript to draw the tree.", en_html)
