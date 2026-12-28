@@ -126,6 +126,7 @@ class Living:
         self._surnames = defaultdict(set)
         self._single = set()
         self._first = set()
+        self._initials = defaultdict(set)
         for person in tree.people.values():
             if person.living:
                 pairs, single = _pairs(tree, person)
@@ -133,22 +134,23 @@ class Living:
                 self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
+                    self._initials[surname].update(word[0] for word in normalize(person.name).split())
 
-    def named_in(self, text: str | None, allowed=(), names_only: bool = False) -> bool:
+    def named_in(self, text: str | None, allowed=(), names_only: bool = False, apart: bool = False) -> bool:
         """Whether a text names a living person.
 
         ``allowed`` holds pairs of names that may stand here. ``names_only`` skips
-        names of one word, because Rose can also be a hill.
+        names of one word, because Rose can also be a hill. With ``apart`` the first
+        name and the surname may stand anywhere in the text.
         """
         words = normalize(text or "").split()
         for i, word in enumerate(words):
             if word in self._single and not names_only:
                 return True
-            for surname in self._surnames.get(word, ()):
-                # "Robin Lee Example", and "Example, Robin" as an index writes it.
-                if (word, surname) not in allowed and (
-                        surname in words[i + 1:i + 4] or (i and words[i - 1] == surname)):
-                    return True
+            # "Robin Lee Example", and "Example, Robin" as an index writes it.
+            near = words[:i] + words[i + 1:] if apart else words[max(i - 1, 0):i] + words[i + 1:i + 4]
+            if any((word, surname) not in allowed and surname in near for surname in self._surnames.get(word, ())):
+                return True
         return False
 
     def name(self, person: Person, *, check_living: bool = True, first: list[str] | None = None) -> str:
@@ -175,7 +177,8 @@ class Living:
         # Sisters share a maiden name, and the one who died keeps hers.
         surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
         own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
-        return "" if self.named_in(text, own, names_only=not remark) else text
+        # "Robin (as a girl) Example" is still Robin Example, so in a name every word counts.
+        return "" if self.named_in(text, own, names_only=not remark, apart=True) else text
 
     def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
         """Another name somebody went by, or nothing if it says who they were to somebody."""
@@ -211,9 +214,11 @@ class Living:
         Macon, Georgia is a town, and St. Mary's, King County is not Mary King.
         """
         def fits(first, surnames):
-            return max(sum(surname in self._surnames.get(word, ()) for word in set(first)) for surname in surnames)
+            found = [(sum(surname in self._surnames.get(word, ()) for word in set(first)), surname) for surname in surnames]
+            # "Robin L., Example" counts like "Robin Lee, Example".
+            return max(count + (count == 1 and any(len(w) == 1 and w in self._initials[surname] for w in first)) for count, surname in found)
 
-        words = [normalize(part).split() for part in parts]
+        words = [normalize(re.sub(r"['\u2019]s\b", "", part)).split() or [""] for part in parts]
         return any((len(b) > 1 or b[0] not in _REGIONS) and fits(b, a[-1:]) or max(fits(a, b), fits(b, a)) > 1
                    for a, b in zip(words, words[1:]))
 

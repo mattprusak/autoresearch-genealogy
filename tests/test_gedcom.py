@@ -523,7 +523,7 @@ class ExporterTests(unittest.TestCase):
                 self.assertEqual(format_gedcom_date(parse_date(text)), shown)
 
     def test_a_nickname_does_not_become_the_name_of_a_living_relative(self):
-        for nickname in ("Nika", "(Nika)", "[Nika]", "Nika (Nik)"):
+        for nickname in ("Nika", "(Nika)", "[Nika]", "Nika (Nik)", "Nika (as a girl)", "Nika, as a young girl", "Nika (as a girl) Vale", "Vale (as a girl) Nika"):
             lines = ("0 @D@ INDI", "1 NAME Ada /Vale/", f"1 NAME {nickname}", "1 NAME Addie", "1 DEAT Y", "0 @L@ INDI", "1 NAME Nika /Vale/")
             for mode in ("hide", "exclude"):
                 with self.subTest(nickname=nickname, mode=mode):
@@ -540,7 +540,7 @@ class ExporterTests(unittest.TestCase):
 
     def test_a_name_in_two_parts_of_a_place_is_found_as_it_is_written(self):
         for place in ("Quill, Jordan Luma", "Quill,, Jordan Luma", "Quill, 12 Mill Street, Jordan Luma", "van Quill, Jordan Luma",
-                      "Quill, Mrs Jordan Luma", "Quill, (, Jordan Luma", "Jordan Luma, Quill", "Jordan Luma, Mrs Quill"):
+                      "Quill, Mrs Jordan Luma", "Quill, (, Jordan Luma", "Jordan Luma, Quill", "Jordan Luma, Mrs Quill", "Jordan L., Quill"):
             with self.subTest(place=place):
                 tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", f"2 PLAC {place}", "0 @L@ INDI", "1 NAME Jordan Luma /Quill/")
                 self.assertNotIn("PLAC", export_gedcom(tree)[0])
@@ -601,6 +601,17 @@ class ExporterTests(unittest.TestCase):
                     Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\ndied: 2020\n{extra}---\n", encoding="utf-8")
                 tina = model.load(folder).people["Tina"]
                 self.assertEqual([*tina.spouses, *(link.parent for link in tina.parents)], [found])
+
+    def test_brackets_inside_a_name_belong_to_it(self):
+        for cell, found in (("Ora [May] Fen (divorced)", ["C"]), ("Ora (May) Fen [divorced] (1998)", ["C"]), ("Ora Fen (divorced)", ["B"]),
+                            ("Ora Fen (divorced), [1998]", ["B"]), ("Ora [Ann] Fen (divorced)", []), ("[Ora Fen](B.md)", ["B"])):
+            for kind in ("spouse", "Mother"):
+                with self.subTest(cell=cell, kind=kind), tempfile.TemporaryDirectory() as folder:
+                    row, cell_row = (f'spouse: "{cell}"\n', "") if kind == "spouse" else ("", f"## Vitals\n| Mother | {cell} |\n")
+                    for key, name, extra, body in (("A", "Tavi Kell", row, cell_row), ("B", "Ora Fen", "", ""), ("C", "Ora May Fen", "", "")):
+                        Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\ndied: 2020\n{extra}---\n{body}", encoding="utf-8")
+                    tavi = model.load(folder).people["A"]
+                    self.assertEqual([*tavi.spouses, *(link.parent for link in tavi.parents)], found)
 
     def test_a_long_text_never_continues_with_a_link(self):
         for length in range(200, 260):

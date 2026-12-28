@@ -818,24 +818,32 @@ def _vault_person(key, name, data, vital):
     return person
 
 
-def _without_asides(ref: str, linked: bool = False) -> str:
-    """Drop remarks in brackets, or only those with a link. "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" still name the person."""
-    kept, aside, depth = "", "", 0
+def _readings(ref: str):
+    """What a cell can call somebody. Remarks in brackets go from the end, one at a time.
+
+    Those with a link to somebody else go at once, but "[[P (senior)]]" and "Ira ([[Ira_Yurova]])"
+    name the person. Brackets inside a name are part of it: "Ora [May] Fen" may not be Ora Fen.
+    """
+    pieces, aside, depth = [], "", 0
     for part in re.findall(r"\[\[[^\[\]]*\]\]|[()\[\]]|[^()\[\]]+", ref):
         depth += part in ("(", "[")
         if not depth:
-            kept += part
+            pieces.append((part, False))
             continue
         aside += part
         depth -= part in (")", "]")
         if not depth:
-            link = aside[1:-1].strip()
-            if re.fullmatch(r"\[\[[^\[\]]*\]\]", link):
-                kept += link
+            if re.fullmatch(r"\W*\[\[[^\[\]]*\]\]\W*", aside):
+                pieces.append((aside[1:-1], False))
             else:
-                kept += aside if linked and "[[" not in aside else " "
+                pieces.append((" ", False) if "[[" in aside else (aside, True))
             aside = ""
-    return " ".join(kept.split())
+    while pieces:
+        yield " ".join("".join(text for text, _ in pieces).split())
+        while pieces and not pieces[-1][1] and not normalize(pieces[-1][0]):
+            pieces.pop()
+        if not pieces or not pieces.pop()[1]:
+            return
 
 
 def _vault(path, tree):
@@ -884,9 +892,9 @@ def _vault(path, tree):
     def resolve(ref):
         nonlocal missing
         # Avoid relatives mentioned only in a remark, such as "Ира (daughter of [[Pyotr_Yurov]])".
-        # A note can also be called "P (senior)", so brackets without a link are tried as part of the name first.
+        # A note can also be called "P (senior)", so brackets are tried as part of the name first.
         value = ""
-        for text in (_without_asides(ref, linked=True), _without_asides(ref)):
+        for text in _readings(ref):
             m = re.search(r"\[\[([^\]|#]+)", text)
             value = (m[1] if m else text).split("/")[-1].removesuffix(".md")
             if value in tree.people:
