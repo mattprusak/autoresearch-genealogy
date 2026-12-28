@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Brazil"
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 access_checked: manual
 tags: [genealogy, archives]
 ---
@@ -21,7 +21,7 @@ Read [Archive Manners](../reference/archive-manners.md) before an AI tool opens 
 |---|---|---|
 | Before 1889 | Catholic church books | They were the general record of births, marriages, and burials |
 | From January 1, 1889 | Civil registers, and church books beside them | Civil registration became compulsory on this date, but many families did not comply |
-| From May 24, 1890 | Civil marriages | From this day the law only recognized civil marriages. Many couples still married only in church. |
+| From May 24, 1890 | Civil marriages | From this day the law only recognized civil marriages. Many couples still married only in church. From 1934 a church marriage could count if it was [entered in the civil register](https://www2.camara.leg.br/legin/fed/consti/1930-1939/constituicao-1934-16-julho-1934-365196-publicacaooriginal-1-pl.html) (article 146). |
 | 1931 to 1937 | Late birth registrations too | See the section below |
 
 Sources: [Decree 9,886 of 1888](https://www2.camara.leg.br/legin/fed/decret/1824-1899/decreto-9886-7-marco-1888-542304-publicacaooriginal-50566-pe.html) (rules for the civil register), [Decree 10,044 of 1888](https://www2.camara.leg.br/legin/fed/decret/1824-1899/decreto-10044-22-setembro-1888-542833-publicacaooriginal-52347-pe.html) (start on January 1, 1889), [Decree 19,710 of 1931](https://legis.senado.leg.br/norma/437557/publicacao/15619002) (says that a large part of the population did not comply), [Decree 181 of 1890](https://www2.camara.leg.br/legin/fed/decret/1824-1899/decreto-181-24-janeiro-1890-507282-publicacaooriginal-1-pe.html), article 108 (civil marriage).
@@ -81,7 +81,7 @@ Sources: [Decree 9,886 of 1888](https://www2.camara.leg.br/legin/fed/decret/1824
 
 ### Colégio Brasileiro de Genealogia (Link Directory)
 - **URL**: https://cbg.org.br/links-uteis
-- **Coverage**: Links to cemetery searches, immigrant lists, archives, and genealogical societies by state
+- **Coverage**: Links to cemetery searches, immigrant lists, archives, and historical institutes
 - **Cost**: Free
 - **AI accessibility**: AI-readable
 
@@ -94,16 +94,16 @@ The page of every source in this table was reached on 2026-12-27, but the databa
 | Espírito Santo | Immigrant database built from ship lists, hostels, passports, and colony registers. The state archive issues a record of arrival on request. | https://imigrantes.es.gov.br/ |
 | Maranhão | Digitized newspapers and books of the public library, from the 19th century on | https://casas.cultura.ma.gov.br/portal/bpbl/acervodigital/ |
 | Minas Gerais | Registers of immigrants in the state archive (APM) | https://www.siaapm.cultura.mg.gov.br/modules/imigrantes/index.php |
-| Paraná | Catalog of documents on immigrants, 1861 to 1984, in two volumes. The second is a PDF of 764 pages: names, year, nationality, book, and page. | [Volume 2](https://www.administracao.pr.gov.br/sites/seap/files/documento/2023-04/09.2.pdf), [State archive](https://www.administracao.pr.gov.br/ArquivoPublico) |
+| Paraná | Catalog of documents on immigrants, 1861 to 1984, in two volumes, as large PDF files: names, year, nationality, book, and page. The second starts at surnames in M. | [Volume 1](https://www.administracao.pr.gov.br/sites/seap/files/documento/2023-04/9.1.pdf), [Volume 2](https://www.administracao.pr.gov.br/sites/seap/files/documento/2023-04/09.2.pdf), [State archive](https://www.administracao.pr.gov.br/ArquivoPublico) |
 | Rio Grande do Sul | State Public Archive (APERS): court files, estate inventories, and civil marriage files, some with images | https://apers.rs.gov.br/ |
 | Rio Grande do Sul | Historical Archive (AHRS): list of the volumes on immigration and colonies. It names volumes, not people. | [PDF](https://arquivos.cultura.rs.gov.br/downloads/br-rs-ahrs-img.pdf) |
 | Santa Catarina | Name indexes of immigrants in several volumes | [1847 to 1889](https://acervo.arquivopublico.sc.gov.br/index.php/indice-onomastico-de-imigrantes-1847-1889-v-1), [1832 to 1933](https://acervo.arquivopublico.sc.gov.br/index.php/indice-onomastico-de-imigrantes-1832-1933-v-2), [1820 to 1895](https://acervo.arquivopublico.sc.gov.br/index.php/indice-onomastico-de-imigrantes-1820-1895-v-4) |
 | Santa Catarina | Immigrants of Joinville, 1851 to 1891 and 1897 to 1902 | [PDF](https://www.joinville.sc.gov.br/wp-content/uploads/2016/06/Listas-de-imigrantes-de-Joinville-de-1851-a-1891-e-de-1897-a-1902.pdf) |
 | Santa Catarina | Newspapers of the state, as PDF files (Hemeroteca Digital Catarinense) | https://hemeroteca.ciasc.sc.gov.br/ |
 | São Paulo | Museu da Imigração: registers of the immigrant hostel, 1881 to 1958, plus ship lists and letters of call | https://museudaimigracao.org.br/acervo/registro-de-matricula |
-| São Paulo | State archive (APESP) | https://web.arquivoestado.sp.gov.br/web/ |
+| São Paulo | State archive (APESP): lists of passengers who landed at the port of Santos, 1888 to 1978, and registers of the immigrant hostel, 1882 to 1973. Both have gaps. An official certificate carries a fee. | [Immigration records](https://web.arquivoestado.sp.gov.br/web/acervo/solicitacao_certidoes/imigracao) |
 
-**AI accessibility**: The catalogs of Paraná, Joinville, and the AHRS are PDF files that can be fetched directly. They are large, so save them once and search the copy. Treat the databases as browser-only. In Maranhão, `robots.txt` excludes the folder that holds the digitized newspapers, so a person has to open them.
+**AI accessibility**: The catalog of Joinville is a PDF file that can be fetched directly. The two volumes of Paraná are PDF files too, but on 2026-12-28 the site answered some automated requests with a browser check, and the AHRS list was refused (HTTP 401). A person has to open those. They are large, so save them once and search the copy. Treat the databases as browser-only. In Maranhão, `robots.txt` excludes the folder that holds the digitized newspapers, so a person has to open them.
 
 **Verification note**: On 2026-12-27 the document search of the APERS (https://buscadocumentos.apers.rs.gov.br/) did not answer when it was tested. The Hemeroteca Digital Catarinense announced that its text search was out of order. The dates of the FamilySearch collections rest on search results, because the pages could not be opened by a program.
 
@@ -118,7 +118,7 @@ The National Council of Justice sets the rules in its [Provimento 149 of 2023](h
 - **Short certificate**: anybody can ask, without giving a reason.
 - **Death certificate**: no written request or court order, not even for the full transcript.
 - **Full transcript of a birth or marriage**: a written request that names the applicant, the reason, the relationship, and whether the person has died. It can be signed at the office, certified by a notary, or signed digitally, for example through gov.br, and sent by e-mail.
-- **Sensitive data**: if the certificate would contain any, a third party needs a court order. After the person has died, relatives in the direct line do not.
+- **Sensitive data**: if the certificate would contain any, a third party needs a court order. After the person has died, relatives in the direct line do not. Article 119 adds that the limits on sensitive data do not apply to a person who has died.
 
 These rules were read in a compiled text from 2024 and can change, so ask the office. Ask for the price before it issues anything.
 
@@ -142,7 +142,7 @@ Sources: [Decree 19,710](https://legis.senado.leg.br/norma/437557/publicacao/156
 
 ### Marriage Files (Habilitação de Casamento)
 
-Before a civil marriage the couple handed in papers, and these were kept as a separate file. A file can hold birth or baptism certificates, consent of the parents, statements by witnesses, and foreign documents. It often names a birthplace that the marriage entry leaves out. Some files went to state archives, others are still at the registry office or the court. Under article 120 of Provimento 149, an office gives copies of such papers only to the people concerned, their representatives, or by court order, so try the archives and FamilySearch first.
+Before a civil marriage the couple handed in papers, and these were kept as a separate file. A file can hold birth or baptism certificates, consent of the parents, statements by witnesses, and foreign documents. It often names a birthplace that the marriage entry leaves out. Some files went to state archives, others are still at the registry office or the court. Under article 120 of Provimento 149, an office gives copies of such papers to the people concerned, their representatives, by court order, or when the document is public without restriction. After the person has died, it may give them to an applicant who shows the death certificate. Try the archives and FamilySearch too.
 
 Church marriages have the same kind of file. When the couple were related, look for the **dispensa matrimonial** in the diocesan archive: it explains the relationship, sometimes with a small family tree.
 
@@ -160,7 +160,7 @@ For immigrants who were given land, look for registers of lots, debts, and ratio
 
 ## Enslaved and Freed People
 
-Slavery ended on May 13, 1888. Baptism, marriage, and burial entries, estate inventories, sales, and letters of freedom (cartas de alforria) are the main sources. Before 1888 many people appear only with a first name, so work with the owner's name, the place, the mother, and the godparents.
+Slavery ended on [May 13, 1888](https://www2.camara.leg.br/legin/fed/leimp/1824-1899/lei-3353-13-maio-1888-533138-publicacaooriginal-16269-pl.html). Two registrations of enslaved people came before that. The [first](https://www2.camara.leg.br/legin/fed/decret/1824-1899/decreto-4835-1-dezembro-1871-552265-publicacaooriginal-69374-pe.html) ran from April 1 to September 30, 1872, with late entries until September 30, 1873. The [second](https://www2.camara.leg.br/legin/fed/leimp/1824-1899/lei-3270-28-setembro-1885-543466-publicacaooriginal-53780-pl.html), under a law of 1885, asked for the parents where they were known. Baptism, marriage, and burial entries, estate inventories, sales, and letters of freedom (cartas de alforria) are the main sources. Before 1888 many people appear only with a first name, so work with the owner's name, the place, the mother, and the godparents.
 
 ### Slave Societies Digital Archive (Brazil)
 - **URL**: https://archive.slavesocieties.org/?collection=brazil

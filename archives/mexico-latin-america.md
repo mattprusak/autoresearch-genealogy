@@ -140,7 +140,7 @@ Mexican guest workers in the United States from 1942 to 1964. Records are held a
 See [brazil.md](brazil.md) for registry offices, state archives, and immigrant databases.
 
 ### Immigration Records
-Brazil received massive immigration from Italy, Portugal, Germany, Japan, and other countries in the late 1800s and early 1900s. Ship manifests are held at the Arquivo Nacional and the Museu da Imigração (São Paulo, formerly Memorial do Imigrante). Many are digitized on FamilySearch.
+Brazil received massive immigration from Italy, Portugal, Germany, Japan, and other countries in the late 1800s and early 1900s. Passenger lists are held at the Arquivo Nacional (Rio de Janeiro) and the Arquivo Público do Estado de São Paulo (port of Santos). The Museu da Imigração (São Paulo, formerly Memorial do Imigrante) has an online search of the immigrant hostel registers. Many are digitized on FamilySearch.
 
 ### Slavery Records
 Brazil was the last country in the Americas to abolish slavery (1888). Records include:
