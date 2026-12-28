@@ -28,8 +28,8 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [hungary.md](hungary.md) | Hungary (historic) | FamilySearch, Matricula, Arcanum |
 | [norway.md](norway.md) | Norway | Digitalarkivet, nb.no, FamilySearch |
 | [sweden.md](sweden.md) | Sweden | Arkiv Digital, SVAR, Riksarkivet |
-| [poland.md](poland.md) | Poland, Belarus | Geneteka, Szukaj w Archiwach |
-| [russia-ukraine.md](russia-ukraine.md) | Russia, Ukraine | FamilySearch, JewishGen, state archives |
+| [poland.md](poland.md) | Poland, Belarus | Geneteka, Szukaj w Archiwach, Zhnivo |
+| [russia-ukraine.md](russia-ukraine.md) | Russia, Ukraine | FamilySearch, JewishGen, Duck Inspector, state archives |
 
 ### Americas
 
@@ -39,6 +39,7 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [usa-immigration.md](usa-immigration.md) | USA (immigration) | Ellis Island, Castle Garden, USCIS |
 | [usa-census.md](usa-census.md) | USA (census) | FamilySearch, Ancestry, NARA |
 | [usa-vital-records.md](usa-vital-records.md) | USA (vital records) | State vital records offices, county clerks |
+| [usa-newspapers.md](usa-newspapers.md) | USA (newspapers, directories, maps) | Chronicling America, US Newspaper Directory, Sanborn maps |
 | [usa-military.md](usa-military.md) | USA (military service) | NARA AAD, FamilySearch, NPS Soldiers and Sailors, Fold3 |
 | [african-american.md](african-american.md) | USA (African American) | Freedmen's Bureau, Freedman's Bank, Enslaved.org |
 | [canada.md](canada.md) | Canada | LAC, provincial archives, PRDH (Quebec) |
@@ -64,6 +65,15 @@ Throughout these guides, databases are marked with accessibility indicators:
 - **AI-readable**: The database pages can be fetched and read by AI, but navigation requires specific URLs
 - **Browser-only**: Requires interactive browser navigation (CAPTCHAs, login, JavaScript-heavy interfaces)
 - **In-person only**: Physical visit or written request required
+
+## Checked and Unchecked Tips
+
+Some tips in these guides carry a label:
+
+- **Checked** (with a date): somebody saw it on the archive's own site, or in the source named beside it. The label covers only what the sentence says.
+- **Unchecked**: not confirmed yet. Treat it as a lead, and test it before you log a "found nothing" that depends on it.
+
+Some of these tips were prompted by other people's work, then checked and written in new words: the [genealogy-research skill](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914) by Steve Ruiz, [genealogy-research-skill](https://github.com/anihakutin/genealogy-research-skill) by Heshie Brody, and the [Ethical Genealogy Agent Kit](https://github.com/starl3xx/ethical-genealogy-agent-kit).
 
 ## Maintenance
 

@@ -53,6 +53,28 @@ Genealogical research in Russia and Ukraine presents significant challenges: Cyr
 - **Cost**: Free (basic), subscription for full access
 - **AI accessibility**: AI-readable
 
+### Duck Inspector (Ukraine)
+- **URL**: https://inspector.duckarchive.com/
+- **Coverage**: Shows whether a Ukrainian archive file has already been scanned, and links to the scans. A [published walkthrough](https://larasgenealogy.blogspot.com/2025/09/ukrainan-online-records-use-duck.html) gets FamilySearch and Wikisource links for one register.
+- **Searchable**: By call number, not by name. Pick the archive, then enter the fond, opys and sprava (record group, inventory, file). Leave the later ones blank to list a whole fond or opys.
+- **AI accessibility**: Browser-only (refuses automated requests)
+- **Use**: When an index or an inventory gives you a Ukrainian call number, check here before writing to the archive. No result means no scan is listed, not that the file is lost. (Described from the walkthrough, 2026-12-22; the site itself was not opened.)
+
+### Ukrainian Metric Book Catalog (genealogia.com.ua)
+- **URL**: https://genealogia.com.ua/ (English at `/en/`)
+- **Coverage**: Which metric books survive for a place, in which archive, with call numbers and years. States 27 archives and about 17,500 localities.
+- **Cost**: Free
+- **Searchable**: By place, including old names and Polish spellings. It does not search people's names in metric books and holds no scans of them. A separate database section has some name lists.
+- **AI accessibility**: AI-readable
+- **Use**: The first stop once you know the town. Take the call number it gives to Duck Inspector. (Checked 2026-12-22)
+
+### Inter-Archive Search Portal (Ukraine)
+- **URL**: https://searcharchives.net.ua/archives/
+- **Coverage**: One search across the finding aids of the Ukrainian archives that use the Archium platform: record groups, inventories, files, and documents where titled.
+- **Searchable**: Full text of descriptions, in Ukrainian. It can be limited to digitized files. It searches titles and descriptions, not the names inside a register.
+- **AI accessibility**: AI-readable (in Ukrainian)
+- **Use**: Finding files by town or subject. Follow the link to the holding archive for the record itself. (Checked 2026-12-22)
+
 ### Ukrainian State Archives (various)
 - **Coverage**: The Central State Historical Archive of Ukraine in Kyiv (CDIAK) and Lviv (CDIAuL) hold the most extensive collections. Individual oblast archives hold records for their regions. Some have online catalogs; most require in-person or email research.
 - **Cost**: Research fees may apply
@@ -145,6 +167,7 @@ Jewish families in the Russian Empire were required to adopt fixed surnames in t
 
 1. **Determine the guberniya and uyezd** from immigration records. Ship manifests and naturalization papers often list the town of origin or guberniya.
 2. **Search FamilySearch** for digitized metric books from that area. Browse by guberniya, uyezd, and parish.
+   For Ukraine, find the surviving books for the town in the Metric Book Catalog, then look up their call numbers in Duck Inspector. For Belarus, see [the Belarus section of the Poland guide](poland.md#belarusian-connection).
 3. **For Jewish families**, search JewishGen town databases and vital records indexes. The JewishGen Locality Database identifies which records exist for each town.
 4. **Check revision lists** for serf families (pre-1861). These link families to specific estates and villages.
 5. **For WWII-era research**, search Pamyat Naroda (military service) and OBD Memorial (casualties).
