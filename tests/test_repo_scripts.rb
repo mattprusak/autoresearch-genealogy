@@ -32,7 +32,7 @@ class RepoScriptsTest < Minitest::Test
 
   # A repository whose term was added and removed on a side line of history.
   # The block decides which ref keeps that line reachable.
-  def audit_passes?
+  def audit_passes?(*flags)
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "scripts"))
       FileUtils.cp(File.join(ROOT, "scripts/privacy-audit-repo"), File.join(dir, "scripts"))
@@ -52,24 +52,56 @@ class RepoScriptsTest < Minitest::Test
       git(dir, "branch", "-qD", "side")
       yield dir, side
       env = GIT_ENV.merge("PRIVACY_AUDIT_REPORT_DIR" => File.join(dir, ".private/reports"))
-      _, status = Open3.capture2e(env, "ruby", File.join(dir, "scripts/privacy-audit-repo"))
+      @output, status = Open3.capture2e(env, "ruby", File.join(dir, "scripts/privacy-audit-repo"), *flags)
       status.success?
     end
   end
 
-  def test_audit_skips_fetched_upstream_branches
-    assert(audit_passes? { |dir, side| git(dir, "update-ref", "refs/remotes/upstream/main", side) })
+  SKIP = %w[--skip-remote upstream].freeze
+
+  def test_audit_skips_a_remote_only_when_asked
+    fork = lambda do |dir, side|
+      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+      git(dir, "update-ref", "refs/remotes/upstream/main", side)
+    end
+    refute(audit_passes?(&fork))
+    assert_includes @output, "--skip-remote upstream"
+    assert(audit_passes?(*SKIP, &fork))
+    assert_includes @output, "not scanned: fetched branches of upstream"
   end
 
   def test_audit_scans_every_other_ref
     refs = %w[refs/heads/work refs/tags/v1 refs/remotes/origin/main refs/remotes/upstream-copy/main]
     refs.each do |ref|
-      refute(audit_passes? { |dir, side| git(dir, "update-ref", ref, side) }, ref)
+      refute(audit_passes?(*SKIP) { |dir, side| git(dir, "update-ref", ref, side) }, ref)
+      assert_includes @output, "finding group"
     end
   end
 
+  def test_audit_refuses_flags_it_does_not_know
+    [%w[--skip-remote], %w[--skip-remote *], %w[--all upstream]].each do |flags|
+      refute(audit_passes?(*flags) { nil }, flags.join(" "))
+      assert_includes @output, "Usage:"
+    end
+  end
+
+  def test_audit_reads_files_with_accents_in_their_names
+    refute(audit_passes? do |dir, _side|
+      write(dir, "Café.md", "#{TERM}\n")
+      git(dir, "add", ".")
+    end)
+    assert_includes @output, "finding group"
+  end
+
+  def test_audit_refuses_a_clone_without_the_whole_history
+    refute(audit_passes? do |dir, _side|
+      File.write(File.join(dir, ".git/shallow"), "#{git(dir, 'rev-parse', 'HEAD')}\n")
+    end)
+    assert_includes @output, "part of the history"
+  end
+
   def test_audit_scans_upstream_commits_once_merged
-    refute(audit_passes? do |dir, side|
+    refute(audit_passes?(*SKIP) do |dir, side|
       git(dir, "update-ref", "refs/remotes/upstream/main", side)
       git(dir, "merge", "-q", "--no-edit", side)
     end)
@@ -77,8 +109,14 @@ class RepoScriptsTest < Minitest::Test
 
   # --- validate-repo ------------------------------------------------------
 
-  def validate(with_git: true)
-    Dir.mktmpdir do |dir|
+  # `inside` unpacks the files in a folder of somebody else's repository.
+  def validate(with_git: true, inside: false, env: {})
+    Dir.mktmpdir do |top|
+      dir = inside ? File.join(top, "unpacked") : top
+      if inside
+        write(top, ".gitignore", "/unpacked/reference/new.md\n")
+        git(top, "init", "-q")
+      end
       files, = Open3.capture2(GIT_ENV, "git", "-C", ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
       files.force_encoding("UTF-8").split("\0").each do |path|
         next unless File.file?(File.join(ROOT, path))
@@ -91,7 +129,7 @@ class RepoScriptsTest < Minitest::Test
         git(dir, "add", ".")
       end
       yield dir if block_given?
-      Open3.capture2e(GIT_ENV, "ruby", File.join(dir, "scripts/validate-repo")).first
+      Open3.capture2e(GIT_ENV.merge(env), RbConfig.ruby, File.join(dir, "scripts/validate-repo")).first
     end
   end
 
@@ -119,5 +157,28 @@ class RepoScriptsTest < Minitest::Test
 
   def test_validator_works_without_git
     assert_includes validate(with_git: false), "validate-repo: ok"
+    Dir.mktmpdir do |bin|
+      # Ruby on a Mac asks uname which system it runs on.
+      uname = `which uname`.strip
+      FileUtils.ln_s(uname, bin) unless uname.empty?
+      assert_includes validate(with_git: false, env: { "PATH" => bin }), "validate-repo: ok"
+    end
+  end
+
+  def test_validator_checks_a_zip_unpacked_inside_another_repository
+    out = validate(with_git: false, inside: true) { |dir| write(dir, "reference/new.md", "[x](gone.md)\n") }
+    assert_includes out, "reference/new.md: broken markdown link gone.md"
+  end
+
+  # macOS keeps both spellings of an accent on disk, and Git reports the short one.
+  def test_validator_reads_files_with_accents_in_their_names
+    ["Samplé.md", "Sample\u0301.md"].each do |name|
+      out = validate do |dir|
+        write(dir, "reference/#{name}", "[x](gone.md) #{%w[123 45 6789].join('-')}\n")
+        git(dir, "add", ".")
+      end
+      assert_match(/reference\/Sampl.+: broken markdown link gone.md/, out)
+      assert_match(/reference\/Sampl.+: contains US Social Security number pattern/, out)
+    end
   end
 end

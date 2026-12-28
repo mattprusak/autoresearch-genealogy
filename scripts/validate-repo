@@ -3,7 +3,6 @@
 
 require "date"
 require "digest"
-require "shellwords"
 require "yaml"
 
 # Prompt and archive files legitimately contain UTF-8 characters (em dashes,
@@ -141,23 +140,28 @@ rescue Psych::SyntaxError, Psych::DisallowedClass => e
   {}
 end
 
-# The files that belong to the repository: everything Git tracks, plus new files
-# that it does not ignore. A private folder listed in .gitignore is left out, and
-# a link to an ignored file counts as broken, because nobody else has that file.
-# Without Git (a ZIP download) every file on disk counts.
-REPO_FILES = begin
-  out = IO.popen(["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                 err: File::NULL, &:read)
-  if $?.success? && !out.empty?
-    out.force_encoding(Encoding::UTF_8).split("\0").to_h { |path| [File.join(ROOT, path), true] }
-  end
+def git_output(*args)
+  out = IO.popen(["git", "-C", ROOT, *args], err: File::NULL, &:read)
+  out.force_encoding(Encoding::UTF_8) if $?.success?
 rescue SystemCallError
   nil
 end
 
+# The files that belong to the repository: everything Git tracks, plus new files
+# that it does not ignore. A private folder listed in .gitignore is left out, and
+# a link to an ignored file counts as broken, because nobody else has that file.
+# Without Git, or unpacked from a ZIP inside another repository, every file on
+# disk counts.
+REPO_FILES = if git_output("rev-parse", "--show-prefix")&.strip == ""
+               paths = git_output("ls-files", "-z", "--cached", "--others", "--exclude-standard").to_s.split("\0")
+               paths.to_h { |path| [File.join(ROOT, path), true] } unless paths.empty?
+             end
+
+# Start from the names Git knows. macOS can spell the same name differently on disk.
 def repo_files(pattern)
-  paths = Dir[File.join(ROOT, pattern)].sort
-  REPO_FILES ? paths.select { |path| REPO_FILES[path] } : paths
+  return Dir[File.join(ROOT, pattern)].sort unless REPO_FILES
+
+  REPO_FILES.keys.select { |path| File.fnmatch?(pattern, rel(path), File::FNM_PATHNAME) && File.file?(path) }.sort
 end
 
 def in_repo?(path)
@@ -251,7 +255,7 @@ def check_readme_counts
 end
 
 def tracked_text_files
-  `git -C #{ROOT.shellescape} ls-files`.lines.map(&:strip).select do |path|
+  git_output("ls-files", "-z").to_s.split("\0").select do |path|
     full_path = File.join(ROOT, path)
     File.file?(full_path) && !File.binread(full_path, 1024).include?("\x00")
   end
