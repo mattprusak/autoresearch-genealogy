@@ -9,6 +9,9 @@ require "minitest/autorun"
 require "open3"
 require "tmpdir"
 
+# Test names and output hold accents, also where the system says ASCII.
+Encoding.default_external = Encoding::UTF_8
+
 class RepoScriptsTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   TERM = "Zzyzxfamily"
@@ -73,16 +76,60 @@ class RepoScriptsTest < Minitest::Test
   def test_audit_scans_every_other_ref
     refs = %w[refs/heads/work refs/tags/v1 refs/remotes/origin/main refs/remotes/upstream-copy/main]
     refs.each do |ref|
-      refute(audit_passes?(*SKIP) { |dir, side| git(dir, "update-ref", ref, side) }, ref)
+      refute(audit_passes?(*SKIP) do |dir, side|
+        git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+        git(dir, "update-ref", ref, side)
+      end, ref)
       assert_includes @output, "finding group"
     end
   end
 
   def test_audit_refuses_flags_it_does_not_know
-    [%w[--skip-remote], %w[--skip-remote *], %w[--all upstream]].each do |flags|
+    [%w[--skip-remote], %w[--skip-remote *], %w[--skip-remote --all], %w[--all upstream]].each do |flags|
       refute(audit_passes?(*flags) { nil }, flags.join(" "))
       assert_includes @output, "Usage:"
     end
+  end
+
+  def test_audit_skips_only_the_branches_of_one_known_remote
+    url = "https://example.com/original.git"
+    { [] => "no remote called upstream", %w[upstream/own] => "no remote called upstream",
+      %w[upstream upstream/own] => "cannot be told apart" }.each do |names, message|
+      refute(audit_passes?(*SKIP) do |dir, side|
+        # Git itself no longer adds two remotes that share a place, but old settings can hold them.
+        names.each do |name|
+          git(dir, "config", "remote.#{name}.url", url)
+          git(dir, "config", "remote.#{name}.fetch", "+refs/heads/*:refs/remotes/#{name}/*")
+        end
+        git(dir, "update-ref", "refs/remotes/upstream/own/main", side)
+      end, names.join(" "))
+      assert_includes @output, message
+    end
+    refute(audit_passes?(*SKIP) do |dir, side|
+      git(dir, "remote", "add", "upstream", url)
+      git(dir, "remote", "add", "mine", url)
+      git(dir, "config", "--add", "remote.mine.fetch", "+refs/heads/*:refs/remotes/upstream/mine/*")
+      git(dir, "update-ref", "refs/remotes/upstream/mine/main", side)
+    end)
+    assert_includes @output, "cannot be told apart"
+  end
+
+  # The merge leaves no trace of the term in the files, so a plain `git log` skips that line.
+  def test_audit_scans_a_merged_line_that_undid_its_changes
+    refute(audit_passes?(*SKIP) do |dir, side|
+      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
+      git(dir, "checkout", "-q", "--detach", side)
+      git(dir, "rm", "-q", "note.txt")
+      git(dir, "commit", "-qm", "undo")
+      undone = git(dir, "rev-parse", "HEAD")
+      git(dir, "checkout", "-q", "main")
+      write(dir, "other.txt", "other\n")
+      git(dir, "add", ".")
+      git(dir, "commit", "-qm", "other")
+      git(dir, "merge", "-q", "--no-edit", undone)
+      git(dir, "update-ref", "refs/remotes/upstream/main", undone)
+    end)
+    assert_includes @output, "finding group"
   end
 
   def test_audit_reads_files_with_accents_in_their_names
@@ -102,6 +149,7 @@ class RepoScriptsTest < Minitest::Test
 
   def test_audit_scans_upstream_commits_once_merged
     refute(audit_passes?(*SKIP) do |dir, side|
+      git(dir, "remote", "add", "upstream", "https://example.com/original.git")
       git(dir, "update-ref", "refs/remotes/upstream/main", side)
       git(dir, "merge", "-q", "--no-edit", side)
     end)
@@ -168,6 +216,11 @@ class RepoScriptsTest < Minitest::Test
   def test_validator_checks_a_zip_unpacked_inside_another_repository
     out = validate(with_git: false, inside: true) { |dir| write(dir, "reference/new.md", "[x](gone.md)\n") }
     assert_includes out, "reference/new.md: broken markdown link gone.md"
+  end
+
+  def test_validator_reads_files_with_capitals_in_the_ending
+    out = validate { |dir| write(dir, "reference/NEW.MD", "[x](gone.md)\n") }
+    assert_includes out, "reference/NEW.MD: broken markdown link gone.md"
   end
 
   # macOS keeps both spellings of an accent on disk, and Git reports the short one.

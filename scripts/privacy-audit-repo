@@ -25,11 +25,12 @@ EXCLUDED_PATHS = ["LICENSE"].freeze
 # must be asked for, because a name does not say who owns a remote. A commit that
 # was merged from there is on our own branch, so it is still scanned.
 SKIPPED_REMOTES = ARGV.each_slice(2).map do |flag, name|
-  abort "Usage: scripts/privacy-audit-repo [--skip-remote NAME]..." unless flag == "--skip-remote" && name.to_s.match?(/\A[\w.-]+\z/)
+  abort "Usage: scripts/privacy-audit-repo [--skip-remote NAME]..." unless flag == "--skip-remote" && name.to_s.match?(/\A\w[\w.-]*\z/)
   name
 end.freeze
-# `--exclude` must come before `--all`.
-HISTORY_REFS = [*SKIPPED_REMOTES.map { |name| "--exclude=refs/remotes/#{name}/*" }, "--all"].freeze
+# `--exclude` must come before `--all`. `--full-history` also shows commits on a
+# merged line whose changes were undone again before the merge.
+HISTORY_REFS = ["--full-history", *SKIPPED_REMOTES.map { |name| "--exclude=refs/remotes/#{name}/*" }, "--all"].freeze
 
 def run_git(*args)
   command = ["git", "-C", ROOT, *args].shelljoin
@@ -156,19 +157,32 @@ if run_git("rev-parse", "--is-shallow-repository").first.strip == "true"
   abort "This clone holds only part of the history. Run `git fetch --unshallow` and try again."
 end
 
+# Leave out only what this one remote fetched. A remote called upstream/own
+# keeps its branches in the same place.
+remotes = run_git("remote").first.split("\n")
+SKIPPED_REMOTES.each do |name|
+  abort "There is no remote called #{name}." unless remotes.include?(name)
+  shared = remotes.any? { |other| other.start_with?("#{name}/") }
+  fetches = run_git("config", "--get-all", "remote.#{name}.fetch").first.split("\n")
+  others = (remotes - [name]).flat_map { |other| run_git("config", "--get-all", "remote.#{other}.fetch").first.split("\n") }
+  if shared || fetches != ["+refs/heads/*:refs/remotes/#{name}/*"] || others.any? { |fetch| fetch.include?(":refs/remotes/#{name}/") }
+    abort "The branches of #{name} cannot be told apart from others, so nothing was scanned. Run without --skip-remote."
+  end
+end
+
 terms = load_terms
 head_findings = current_head_findings(terms)
 git_history_findings = history_findings(terms)
 report_path = write_report(terms, head_findings, git_history_findings)
 
+puts "not scanned: fetched branches of #{SKIPPED_REMOTES.join(', ')}" unless SKIPPED_REMOTES.empty?
 if head_findings.empty? && git_history_findings.empty?
   puts "privacy-audit-repo: ok"
-  puts "not scanned: fetched branches of #{SKIPPED_REMOTES.join(', ')}" unless SKIPPED_REMOTES.empty?
   puts "report: #{report_path}"
 else
   warn "privacy-audit-repo: #{head_findings.length + git_history_findings.length} finding group(s)"
   warn "report: #{report_path}"
-  if !git_history_findings.empty? && SKIPPED_REMOTES.empty? && run_git("remote").first.split.include?("upstream")
+  if !git_history_findings.empty? && SKIPPED_REMOTES.empty? && remotes.include?("upstream")
     warn "In a fork, `--skip-remote upstream` leaves out the branches of the original project."
   end
   exit 1

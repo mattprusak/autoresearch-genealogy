@@ -151,24 +151,28 @@ end
 # that it does not ignore. A private folder listed in .gitignore is left out, and
 # a link to an ignored file counts as broken, because nobody else has that file.
 # Without Git, or unpacked from a ZIP inside another repository, every file on
-# disk counts.
+# disk counts, and the privacy patterns are not checked.
 REPO_FILES = if git_output("rev-parse", "--show-prefix")&.strip == ""
                paths = git_output("ls-files", "-z", "--cached", "--others", "--exclude-standard").to_s.split("\0")
-               paths.to_h { |path| [File.join(ROOT, path), true] } unless paths.empty?
+               paths.to_h { |path| [File.join(ROOT, path).unicode_normalize(:nfc), File.join(ROOT, path)] } unless paths.empty?
              end
 
-# Start from the names Git knows. macOS can spell the same name differently on disk.
+# Start from the names Git knows. macOS can spell the same name differently on
+# disk, in its accents and in its capitals.
 def repo_files(pattern)
   return Dir[File.join(ROOT, pattern)].sort unless REPO_FILES
 
-  REPO_FILES.keys.select { |path| File.fnmatch?(pattern, rel(path), File::FNM_PATHNAME) && File.file?(path) }.sort
+  flags = File::FNM_PATHNAME | File::FNM_CASEFOLD
+  REPO_FILES.values.select { |path| File.fnmatch?(pattern, rel(path), flags) && File.file?(path) }.sort
 end
 
 def in_repo?(path)
   return File.exist?(path) unless REPO_FILES
-  return File.exist?(path) if REPO_FILES[path]
 
-  File.directory?(path) && REPO_FILES.any? { |file, _| file.start_with?("#{path}/") }
+  name = path.unicode_normalize(:nfc)
+  return File.exist?(path) if REPO_FILES[name]
+
+  File.directory?(path) && REPO_FILES.any? { |file, _| file.start_with?("#{name}/") }
 end
 
 def check_prompts
