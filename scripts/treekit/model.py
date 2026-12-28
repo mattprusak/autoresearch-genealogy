@@ -492,11 +492,16 @@ def _events(record, titles, notes):
         if item.tag in _ENDINGS and _ending(item) != "deceased":
             continue
         detail = "" if item.value.upper() == "Y" else item.value.strip()
+        kind, people = _EVENT_TAGS[item.tag], []
         if item.tag in ("EVEN", "FACT"):
-            detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
+            if (called := item.text("TYPE").strip().casefold()) in COUPLE_EVENTS:
+                # A wedding outside a family record. It does not say with whom.
+                kind, people = called, [record.key, ""]
+            else:
+                detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
         note = "\n".join(filter(None, (_resolve(n.value, notes) for n in item.all("NOTE"))))
-        yield Event(_EVENT_TAGS[item.tag], parse_date(item.text("DATE")), item.text("PLAC") or None,
-                    _sources(item, titles), note or None, detail or None)
+        yield Event(kind, parse_date(item.text("DATE")), item.text("PLAC") or None,
+                    _sources(item, titles), note or None, detail or None, people)
 
 
 _ALSO_CALLED = ("NICK", "_AKA", "_AKAN")
@@ -815,15 +820,19 @@ def _vault_person(key, name, data, vital):
 
 def _without_asides(ref: str) -> str:
     """Drop remarks in brackets. "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" still name the person."""
-    links = re.findall(r"\[\[[^\]]*\]\]", ref)
-    text = re.sub(r"\[\[[^\]]*\]\]", "\0", ref)
-    before = ""
-    while text != before:
-        before, text = text, re.sub(r"\((?!\s*\0\s*\))[^()]*(?:\)|$)", lambda found: "\1" * found[0].count("\0"), text)
-    for link in links:
-        mark = min(filter(lambda i: i >= 0, (text.find("\0"), text.find("\1"))))
-        text = text[:mark] + (link if text[mark] == "\0" else " ") + text[mark + 1:]
-    return text
+    kept, aside, depth = "", "", 0
+    for part in re.findall(r"\[\[[^\]]*\]\]|[()\[]|[^()\[]+", ref):
+        depth += part == "("
+        if not depth:
+            kept += part
+            continue
+        aside += part
+        depth -= part == ")"
+        if not depth:
+            link = aside[1:-1].strip()
+            kept += link if re.fullmatch(r"\[\[[^\]]*\]\]", link) else " "
+            aside = ""
+    return kept
 
 
 def _vault(path, tree):
@@ -871,15 +880,18 @@ def _vault(path, tree):
 
     def resolve(ref):
         nonlocal missing
-        m = re.search(r"\[\[([^\]|#]+)", ref)
-        value = m[1] if m else ref
-        value = value.split("/")[-1].removesuffix(".md")
-        if value in tree.people:
-            return value
-        matches = aliases.get(normalize(value), set())
-        if len(matches) == 1:
-            return next(iter(matches))
-        if value:
+        # Avoid relatives mentioned only in a remark, such as "Ира (daughter of [[Pyotr_Yurov]])".
+        # A note can also be called "P (senior)", so a name without a link is tried as it is first.
+        value = ""
+        for text in ([] if "[[" in ref else [ref]) + [_without_asides(ref)]:
+            m = re.search(r"\[\[([^\]|#]+)", text)
+            value = (m[1] if m else text).split("/")[-1].removesuffix(".md")
+            if value in tree.people:
+                return value
+            matches = aliases.get(normalize(value), set())
+            if len(matches) == 1:
+                return next(iter(matches))
+        if value.strip():
             missing += 1
         return None
 
@@ -888,10 +900,11 @@ def _vault(path, tree):
         partners = {resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref}
         for spouse in sorted(filter(None, partners)):
             _marry(person, tree.people[spouse])
-        if len(partners) == 1:
+        if len(partners) == 1 or None in partners:
             # The wedding is with the partner in this note, also if that partner has no note.
+            # With several, and one of them without a note, nobody can say whose it was.
             for event in person.marriages:
-                event.people = [key, *(partner or "" for partner in partners)]
+                event.people = [key, partners.copy().pop() or "" if len(partners) == 1 else ""]
         if links:
             tree.rated = True
             for ref, role, grade, source, settle in links:
@@ -913,9 +926,7 @@ def _vault(path, tree):
         roles = {link.role for link in person.parents}
         for role in ("father", "mother"):
             ref, source = vital.get(role, ("", ""))
-            # Avoid resolving relatives mentioned only in a parenthetical note,
-            # such as "Ира (daughter of [[Pyotr_Yurov]])".
-            pid = resolve(ref if ref in tree.people else _without_asides(ref))
+            pid = resolve(ref)
             if pid and pid not in graded and role not in roles:
                 link = ParentLink(key, pid, role)
                 if source:

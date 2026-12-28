@@ -201,7 +201,7 @@ class Living:
         if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
                 or any(self.named_in(part, names_only=True) for part in parts)
                 # "Example, Robin Lee" is how an index writes a name. Macon, Georgia is a town.
-                or any(first and first[0] not in _REGIONS and normalize(last) in self._surnames.get(first[0], ())
+                or any(first and (len(first) > 1 or first[0] not in _REGIONS) and normalize(last) in self._surnames.get(first[0], ())
                        for last, first in zip(parts, (normalize(part).split() for part in parts[1:])))):
             return ""
         return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))

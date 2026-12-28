@@ -150,9 +150,15 @@ def _split_utf8(text: str, max_bytes: int) -> list[str]:
     for ch in text:
         ch_size = len(ch.encode("utf-8"))
         if current and size + ch_size > max_bytes:
-            chunks.append("".join(current))
-            current = [ch]
-            size = ch_size
+            # No line may begin with an @, because that would start a link to a record.
+            keep = len(current)
+            while ch == "@" and keep > 1:
+                keep -= 1
+                if current[keep] != "@":
+                    break
+            chunks.append("".join(current[:keep]))
+            current = [*current[keep:], ch]
+            size = len("".join(current).encode("utf-8"))
         else:
             current.append(ch)
             size += ch_size
@@ -387,14 +393,13 @@ _RUSSIAN_DATES = [(re.compile(rf"(?<!\w)(?:{word})(?!\w)\.?", re.I), text) for w
     (r"янв(?:ар[ья])?", "JAN"), (r"фев(?:рал[ья])?", "FEB"), (r"мар(?:та?)?", "MAR"), (r"апр(?:ел[ья])?", "APR"),
     (r"ма[йя]", "MAY"), (r"июн[ья]?", "JUN"), (r"июл[ья]?", "JUL"), (r"авг(?:уста?)?", "AUG"), (r"сент?(?:ябр[ья])?", "SEP"),
     (r"окт(?:ябр[ья])?", "OCT"), (r"ноя(?:бр[ья])?", "NOV"), (r"дек(?:абр[ья])?", "DEC"))]
-# Words that belong to a date. Anything after another word can be about somebody else.
-_DATE_WORD_RE = re.compile(
-    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|abt|about|around|approx\w*|circa|ca?|"
-    r"est(?:imated)?|cal|calc|calculated|before|bef|after|aft|between|bet|btw|and|or|from|to|s", re.I)
+_NO_DATE_RE = re.compile(r"\W*(?:date |дата )?(?:unknown|not known|unk|n/?a|none|неизвестн\w*)?\W*", re.I)
 _GEDCOM_DAY = r"(?:\d{1,2} )?(?:[A-Z]{3} )?\d{3,4}(?:/\d\d)?"
 _VALID_GEDCOM_DATE_RE = re.compile(
     rf"(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO) )?{_GEDCOM_DAY}|BET {_GEDCOM_DAY} AND {_GEDCOM_DAY}|FROM {_GEDCOM_DAY} TO {_GEDCOM_DAY}"
-    r"|@#D(?:JULIAN|HEBREW|FRENCH R)@ (?:\d{1,2} )?(?:[A-Z]{3,4} )?\d{1,4}")
+    r"|@#DJULIAN@ (?:(?:\d{1,2} )?(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?\d{3,4}(?:/\d\d)?"
+    r"|@#DHEBREW@ (?:(?:\d{1,2} )?(?:TSH|CSH|KSL|TVT|SHV|ADR|ADS|NSN|IYR|SVN|TMZ|AAV|ELL) )?\d{4}"
+    r"|@#DFRENCH R@ (?:(?:\d{1,2} )?(?:VEND|BRUM|FRIM|NIVO|PLUV|VENT|GERM|FLOR|PRAI|MESS|THER|FRUC|COMP) )?\d{1,2}")
 _DISPLAY_WORDS = (("ABOUT ", "ABT "), ("ESTIMATED ", "EST "), ("CALCULATED ", "CAL "), ("BEFORE ", "BEF "), ("AFTER ", "AFT "),
                   ("BETWEEN ", "BET "), ("INTERPRETED AS ", ""))
 
@@ -404,16 +409,17 @@ def _bounds(value: DateValue | None) -> tuple[date | None, date | None]:
 
 
 def _read_date(raw: str) -> DateValue | None:
-    """Read a date in Russian, or one with a remark behind it."""
+    """Read a date in Russian, or two dates with "to" between them.
+
+    A date with a remark is not read. "1942 or later" and "1942 (est.)" are not
+    1942, and "1970, Robin born 2001" is partly about somebody else.
+    """
     text = _MARKDOWN_BOLD_RE.sub(r"\1", _MARKDOWN_CODE_RE.sub(r"\1", raw))
-    text = re.sub(r"(\d{3}0)-?(?:е|х|ые|ых)\b", r"\1s", re.sub(r"\([^)]*\)?", " ", text))
+    text = re.sub(r"(\d{3}0)-?(?:е|х|ые|ых)\b", r"\1s", text)
     for pattern, word in _RUSSIAN_DATES:
         text = pattern.sub(word, text)
-    # "1970, Robin born 2001-06-26" says 1970. What follows is a remark.
-    stop = next((word.start() for word in re.finditer(r"[^\W\d_]+", text) if not _DATE_WORD_RE.fullmatch(word[0])), len(text))
-    text = re.sub(r"(?:\W+(?:and|or|to|in))*[^\w?]*$", "", " ".join(text[:stop].split()), flags=re.I)
-    days = re.findall(r"\d{4}-\d\d-\d\d", text)
-    return parse_date(f"BET {days[0]} AND {days[1]}" if len(days) == 2 else text)
+    text = " ".join(text.split())
+    return parse_date(re.sub(r"^(\d.*?) to (?=.*\d)", r"FROM \1 TO ", text, flags=re.I))
 
 
 def format_gedcom_date(value: DateValue | None) -> str:
@@ -421,7 +427,8 @@ def format_gedcom_date(value: DateValue | None) -> str:
     if value and not any(_bounds(value)):
         value = _read_date(value.raw)
     first, last = _bounds(value)
-    if not (first or last):
+    # "194?" is more likely the 1940s than the year 194.
+    if not (first or last) or re.search(r"(?<!\d)\d{3}\?", value.raw):
         return ""
 
     def day(when: date) -> str:
@@ -728,8 +735,9 @@ class GedcomExporter:
         tag = "EVEN" if loose else _EVENT_TO_TAG.get(event.kind, "EVEN")
         detail = _clean_place((event.detail or "").strip()) if self._details else ""
         when = format_gedcom_date(event.date)
-        if event.date and not when and not self._private and re.search(r"\d", event.date.raw):
-            when = f"({' '.join(event.date.raw.split()).strip('()')})"  # A date in words, as the standard writes it.
+        if event.date and not when and not self._private and not _NO_DATE_RE.fullmatch(event.date.raw):
+            when = " ".join(event.date.raw.split())  # A date in words stands in brackets.
+            when = when if re.fullmatch(r"\([^()]*\)", when) else f"({when})"
         place = _clean_place(event.place or "")
         if self._private:
             place = self._checked(self._living.place, place)
@@ -794,6 +802,9 @@ class GedcomExporter:
                     if alias_surname and bool(_CYRILLIC_RE.search(alias)) != bool(_CYRILLIC_RE.search(alias_surname)):
                         alias_surname = None
                     alias_parsed = parse_gedcom_name(alias, alias_surname)
+                    # A nickname gets the surname here. Together they can be the name of a living relative.
+                    if not self._shown_name(person, " ".join(alias_parsed.gedcom.replace("/", " ").split()), alias=True):
+                        continue
                     key = alias_parsed.gedcom.casefold()
                     if key in seen_names:
                         continue
