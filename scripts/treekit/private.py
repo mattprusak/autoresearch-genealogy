@@ -67,6 +67,9 @@ _INSTITUTION = re.compile(
 _TITLES = {"mr", "mrs", "ms", "miss", "dr", "rev", "sir", "living", "private"}
 # Nicknames that are also ordinary words in the title of a record.
 _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
+# First names that also follow the name of a town.
+_REGIONS = {"alberta", "arizona", "carolina", "chad", "cuba", "dakota", "florida", "georgia", "india", "indiana", "ireland",
+            "israel", "jordan", "kenya", "malta", "montana", "nevada", "victoria", "virginia"}
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
 
 
@@ -148,7 +151,7 @@ class Living:
                     return True
         return False
 
-    def name(self, person: Person, *, check_living: bool = True) -> str:
+    def name(self, person: Person, *, check_living: bool = True, first: list[str] | None = None) -> str:
         """The name to show, or nothing. Some files keep a phone number or a remark in it."""
         def aside(found):
             remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or (
@@ -171,14 +174,15 @@ class Living:
         remark = words[1:2] == ["of"]
         # Sisters share a maiden name, and the one who died keeps hers.
         surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
-        own = {(word, mine) for word in words for mine in surname} if not remark else ()
+        own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
         return "" if self.named_in(text, own, names_only=not remark) else text
 
     def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
         """Another name somebody went by, or nothing if it says who they were to somebody."""
-        if _REMARK.search(name) or normalize(name).split()[1:2] == ["of"]:
+        if re.search(r"[\d@]", name) or _REMARK.search(name) or normalize(name).split()[1:2] == ["of"]:
             return ""
-        return self.name(replace(person, name=name), check_living=check_living)
+        # A living relative can share the surname, so only the first names of the main name count as their own.
+        return self.name(replace(person, name=name), check_living=check_living, first=normalize(person.name).split())
 
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
@@ -196,8 +200,9 @@ class Living:
         # Each part alone, because St. Mary's in King County is not Mary King.
         if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
                 or any(self.named_in(part, names_only=True) for part in parts)
-                # "Example, Robin" is how an index writes a name.
-                or any(normalize(last) in self._surnames.get(normalize(first), ()) for last, first in zip(parts, parts[1:]))):
+                # "Example, Robin Lee" is how an index writes a name. Macon, Georgia is a town.
+                or any(first and first[0] not in _REGIONS and normalize(last) in self._surnames.get(first[0], ())
+                       for last, first in zip(parts, (normalize(part).split() for part in parts[1:])))):
             return ""
         return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))
 

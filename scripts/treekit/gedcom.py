@@ -16,10 +16,10 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from typing import Iterable
 
-from .dates import DateValue
+from .dates import DateValue, parse_date
 from .model import COUPLE_EVENTS, TIERS, Event, ParentLink, Person, Tree
 from .private import PLAIN_EVENTS, Living, any_living, own_events
 
@@ -66,7 +66,6 @@ _EVENT_TO_TAG = {
     "property record": "PROP",
     "recorded fact": "FACT",
 }
-_HAPPENED = ("BIRT", "CHR", "DEAT", "MARR")
 _PEDIGREE_TAGS = {"birth": "birth", "adopted": "adopted", "foster": "foster", "step": "step"}
 _MAX_LINE_BYTES = 248  # Margin below the GEDCOM 5.5.1 limit of 255 characters/bytes.
 
@@ -381,74 +380,69 @@ def format_gedcom_name(name: str, surname: str | None = None) -> str:
     return parse_gedcom_name(name, surname).gedcom
 
 
-_ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-_ISO_YM_RE = re.compile(r"\b(\d{4})-(\d{2})\b")
-_YEAR_RE = re.compile(r"\b(1[5-9]\d{2}|20\d{2})\b")
+# Russian date words, in the form that parse_date reads.
+_RUSSIAN_DATES = [(re.compile(rf"(?<!\w)(?:{word})(?!\w)\.?", re.I), text) for word, text in (
+    (r"около|ок|приблиз\w*|примерно", "ABT"), (r"расч[её]тн\w*", "CAL"), ("до", "BEF"), ("после", "AFT"),
+    ("между", "BET"), ("и", "AND"), ("или", "OR"), ("с", "FROM"), ("по", "TO"), (r"г|гг|год\w*|в", ""),
+    (r"янв(?:ар[ья])?", "JAN"), (r"фев(?:рал[ья])?", "FEB"), (r"мар(?:та?)?", "MAR"), (r"апр(?:ел[ья])?", "APR"),
+    (r"ма[йя]", "MAY"), (r"июн[ья]?", "JUN"), (r"июл[ья]?", "JUL"), (r"авг(?:уста?)?", "AUG"), (r"сент?(?:ябр[ья])?", "SEP"),
+    (r"окт(?:ябр[ья])?", "OCT"), (r"ноя(?:бр[ья])?", "NOV"), (r"дек(?:абр[ья])?", "DEC"))]
+# Words that belong to a date. Anything after another word can be about somebody else.
+_DATE_WORD_RE = re.compile(
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|abt|about|around|approx\w*|circa|ca?|"
+    r"est(?:imated)?|cal|calc|calculated|before|bef|after|aft|between|bet|btw|and|or|from|to|s", re.I)
+_GEDCOM_DAY = r"(?:\d{1,2} )?(?:[A-Z]{3} )?\d{3,4}(?:/\d\d)?"
 _VALID_GEDCOM_DATE_RE = re.compile(
-    r"^(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO)\s+)?(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}$"
-)
+    rf"(?:(?:ABT|EST|CAL|BEF|AFT|FROM|TO) )?{_GEDCOM_DAY}|BET {_GEDCOM_DAY} AND {_GEDCOM_DAY}|FROM {_GEDCOM_DAY} TO {_GEDCOM_DAY}"
+    r"|@#D(?:JULIAN|HEBREW|FRENCH R)@ (?:\d{1,2} )?(?:[A-Z]{3,4} )?\d{1,4}")
+_DISPLAY_WORDS = (("ABOUT ", "ABT "), ("ESTIMATED ", "EST "), ("CALCULATED ", "CAL "), ("BEFORE ", "BEF "), ("AFTER ", "AFT "),
+                  ("BETWEEN ", "BET "), ("INTERPRETED AS ", ""))
+
+
+def _bounds(value: DateValue | None) -> tuple[date | None, date | None]:
+    return (value.earliest, value.latest) if value else (None, None)
+
+
+def _read_date(raw: str) -> DateValue | None:
+    """Read a date in Russian, or one with a remark behind it."""
+    text = _MARKDOWN_BOLD_RE.sub(r"\1", _MARKDOWN_CODE_RE.sub(r"\1", raw))
+    text = re.sub(r"(\d{3}0)-?(?:е|х|ые|ых)\b", r"\1s", re.sub(r"\([^)]*\)?", " ", text))
+    for pattern, word in _RUSSIAN_DATES:
+        text = pattern.sub(word, text)
+    # "1970, Robin born 2001-06-26" says 1970. What follows is a remark.
+    stop = next((word.start() for word in re.finditer(r"[^\W\d_]+", text) if not _DATE_WORD_RE.fullmatch(word[0])), len(text))
+    text = re.sub(r"(?:\W+(?:and|or|to|in))*[^\w?]*$", "", " ".join(text[:stop].split()), flags=re.I)
+    days = re.findall(r"\d{4}-\d\d-\d\d", text)
+    return parse_date(f"BET {days[0]} AND {days[1]}" if len(days) == 2 else text)
 
 
 def format_gedcom_date(value: DateValue | None) -> str:
-    """Convert a parsed ``DateValue`` into a GEDCOM 5.5.1 date string."""
-    if not value:
+    """Write a date in GEDCOM 5.5.1. It says exactly as much as the original, or it is left out."""
+    if value and not any(_bounds(value)):
+        value = _read_date(value.raw)
+    first, last = _bounds(value)
+    if not (first or last):
         return ""
-    raw = " ".join((value.raw or "").split())
-    if not raw:
-        return ""
-    low = raw.casefold()
-    if low.startswith(("unknown", "n/a", "none", "?", "неизвестн")):
-        return ""
-    # Preserve GEDCOM modifiers directly when the raw string already uses standard syntax.
-    core = re.sub(r"\([^)]*\)", " ", raw)
-    core = " ".join(_MARKDOWN_BOLD_RE.sub(r"\1", _MARKDOWN_CODE_RE.sub(r"\1", core)).split())
-    upper = core.upper()
-    if _VALID_GEDCOM_DATE_RE.fullmatch(upper) or re.fullmatch(
-        r"BET\s+(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}\s+AND\s+(?:\d{1,2}\s+)?(?:[A-Z]{3}\s+)?\d{3,4}",
-        upper,
-    ):
-        return upper
-    iso_days = _ISO_DATE_RE.findall(core)
-    if len(iso_days) == 2:
-        y1, m1, d1 = map(int, iso_days[0])
-        y2, m2, d2 = map(int, iso_days[1])
-        if 1 <= m1 <= 12 and 1 <= d1 <= 31 and 1 <= m2 <= 12 and 1 <= d2 <= 31:
-            return f"BET {d1} {_GEDCOM_MONTHS[m1 - 1]} {y1} AND {d2} {_GEDCOM_MONTHS[m2 - 1]} {y2}"
-    if len(iso_days) == 1:
-        y, m, d = map(int, iso_days[0])
-        if 1 <= m <= 12 and 1 <= d <= 31:
-            return f"{d} {_GEDCOM_MONTHS[m - 1]} {y}"
-    iso_ym = _ISO_YM_RE.findall(core)
-    if len(iso_ym) == 1:
-        y, m = map(int, iso_ym[0])
-        if 1 <= m <= 12:
-            return f"{_GEDCOM_MONTHS[m - 1]} {y}"
-    years = [int(y) for y in _YEAR_RE.findall(core)]
-    if (" or " in low or "или" in low) and len(years) >= 2:
-        return f"BET {years[0]} AND {years[1]}"
-    if value.exact_day and value.earliest:
-        d = value.earliest
-        return f"{d.day} {_GEDCOM_MONTHS[d.month - 1]} {d.year}"
-    if value.earliest and value.latest:
-        if value.earliest.year == value.latest.year:
-            if value.earliest.month == value.latest.month and value.earliest.day == 1:
-                return f"{_GEDCOM_MONTHS[value.earliest.month - 1]} {value.earliest.year}"
-            return str(value.earliest.year)
-        if re.match(r"^(?:ABT|EST|CAL|ABOUT|CIRCA|CA\.?|~|около|приблиз)", low):
-            mid = (value.earliest.year + value.latest.year) // 2
-            return f"ABT {mid}"
-        if value.latest.year - value.earliest.year <= 2:
-            return f"BET {value.earliest.year} AND {value.latest.year}"
-    if years:
-        if re.search(r"(?:^|\b)(?:before|bef\.?|до )", low):
-            return f"BEF {years[0]}"
-        if re.search(r"(?:^|\b)(?:after|aft\.?|после )", low):
-            return f"AFT {years[0]}"
-        if len(years) >= 2 and re.search(r"(?:около|abt|circa|расчётн)", low):
-            return f"BET {years[0]} AND {years[1]}"
-        if len(years) == 1:
-            return f"ABT {years[0]}" if re.search(r"(?:около|abt|circa)", low) else str(years[0])
-    return ""
+
+    def day(when: date) -> str:
+        return f"{when.day} {_GEDCOM_MONTHS[when.month - 1]} {when.year}"
+
+    text = value.display.upper()
+    for word, tag in _DISPLAY_WORDS:
+        text = text.replace(word, tag)
+    choices = [" ".join(value.raw.upper().split()), text]
+    parts = re.fullmatch(r"(?:FROM )?(.+?) (?:TO|OR) (.+)", text)
+    if parts:
+        choices.append(f"BET {parts[1]} AND {parts[2]}")
+    if first and last:
+        if (first.month, first.day, last.month, last.day) == (1, 1, 12, 31):
+            choices.append(f"BET {first.year} AND {last.year}")
+        choices.append(f"BET {day(first)} AND {day(last)}")
+    elif last:
+        choices.append(f"BEF {day(last + timedelta(days=1))}")
+    else:
+        choices.append(f"AFT {day(first - timedelta(days=1))}")
+    return next((text for text in choices if _VALID_GEDCOM_DATE_RE.fullmatch(text) and _bounds(parse_date(text)) == (first, last)), "")
 
 
 def _link_allowed(link: ParentLink, min_tier: str) -> bool:
@@ -497,6 +491,7 @@ class GedcomExporter:
         self._families: list[_FamilyBucket] = []
         self._famc_by_child: dict[str, list[tuple[_FamilyBucket, list[ParentLink]]]] = defaultdict(list)
         self._fams_by_partner: dict[str, list[_FamilyBucket]] = defaultdict(list)
+        self._placed: set[int] = set()  # Weddings and the like that a family record holds.
         self._links_filtered = 0
         self._people_excluded = 0
         self._living_masked = 0
@@ -558,15 +553,24 @@ class GedcomExporter:
             who = replace(person, surname=hit[2] if hit else person.surname)
             shown = check(who, text, check_living=self.options.living != "names")
             latin = transliterate_cyrillic(shown)
-            who = replace(who, surname=transliterate_cyrillic(who.surname or ""))
+            who = replace(who, name=transliterate_cyrillic(who.name), surname=transliterate_cyrillic(who.surname or ""))
             if shown and (latin == shown or check(who, latin, check_living=self.options.living != "names") == latin):
                 return shown
         return ""
 
-    def _shown_surname(self, person: Person) -> str | None:
-        if not self._private or not person.surname:
-            return person.surname
+    def _shown_surname(self, person: Person, shown: str) -> str | None:
+        candidates = _split_surname_candidates(person.surname)
+        # A surname read from the end of the name went away with the remark that held it.
+        if not self._private or not person.surname or (
+                _find_surname_token(person.name, candidates) and not _find_surname_token(shown, candidates)):
+            return None if self._private else person.surname
         return self._living.name(replace(person, name=person.surname), check_living=False)
+
+    def _checked(self, check, text: str) -> str:
+        """A text that names nobody living, in its own letters or in Latin ones."""
+        shown = check(text)
+        latin = transliterate_cyrillic(shown)
+        return shown if latin == shown or check(latin) else ""
 
     def _known_events(self, person: Person) -> list[Event]:
         """The events this file may hold, by the same rule as the family page."""
@@ -694,8 +698,10 @@ class GedcomExporter:
                     if event.kind not in COUPLE_EVENTS:
                         continue
                     # An empty place is a partner nobody named, so it is not this couple.
-                    if event.people and not all(p in partners for p in event.people):
+                    # With two spouses and no name beside the wedding, nobody can say whose it was.
+                    if not (all(p in partners for p in event.people) if event.people else len(person.spouses) == 1):
                         continue
+                    self._placed.add(id(event))
                     key = _event_dedupe_key(event)
                     if key not in seen_events:
                         seen_events.add(key)
@@ -718,30 +724,34 @@ class GedcomExporter:
         writer.line(0, "SUBM", xref="SUBM1")
         writer.line(1, "NAME", self.options.source_name)
 
-    def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1) -> None:
-        tag = _EVENT_TO_TAG.get(event.kind, "EVEN")
+    def _write_event(self, writer: GedcomWriter, event: Event, *, level: int = 1, loose: bool = False) -> None:
+        tag = "EVEN" if loose else _EVENT_TO_TAG.get(event.kind, "EVEN")
         detail = _clean_place((event.detail or "").strip()) if self._details else ""
         when = format_gedcom_date(event.date)
+        if event.date and not when and not self._private and re.search(r"\d", event.date.raw):
+            when = f"({' '.join(event.date.raw.split()).strip('()')})"  # A date in words, as the standard writes it.
         place = _clean_place(event.place or "")
         if self._private:
-            place = self._living.place(place)
+            place = self._checked(self._living.place, place)
             if detail:
-                detail = self._living.clean(detail)
+                detail = self._checked(self._living.clean, detail)
                 if not (detail or when or place):
                     return
         # "1 DEAT" alone says nothing. "1 DEAT Y" says that it happened.
-        writer.text(level, tag, detail or ("Y" if tag in _HAPPENED and not (when or place) else ""))
-        if event.kind == "event" and detail:
+        writer.text(level, tag, detail or ("Y" if tag == "DEAT" and not (when or place) else ""))
+        if loose:
+            writer.line(level + 1, "TYPE", event.kind)
+        elif event.kind == "event" and detail:
             writer.text(level + 1, "TYPE", detail)
         if when:
-            writer.line(level + 1, "DATE", when)
+            writer.text(level + 1, "DATE", when, escape=False)
         if place:
             writer.text(level + 1, "PLAC", place)
         if self._sources:
             seen_src: set[str] = set()
             for src in event.sources:
                 if self._private:
-                    src = self._living.clean(src)
+                    src = self._checked(self._living.clean, src)
                     if not src:
                         continue
                 sx = self._register_source(src)
@@ -749,7 +759,7 @@ class GedcomExporter:
                     seen_src.add(sx)
                     writer.line(level + 1, "SOUR", f"@{sx}@")
         if self.options.include_notes and event.note:
-            note = self._living.clean(event.note) if self._private else event.note
+            note = self._checked(self._living.clean, event.note) if self._private else event.note
             if note:
                 writer.text(level + 1, "NOTE", note)
 
@@ -762,12 +772,13 @@ class GedcomExporter:
         elif masked and self.options.living == "names":
             safe_name = self._shown_name(person, person.name)
             if safe_name and safe_name != "Living":
-                writer.text(1, "NAME", format_gedcom_name(safe_name, self._shown_surname(person)), escape=False)
+                writer.text(1, "NAME", format_gedcom_name(safe_name, self._shown_surname(person, safe_name)), escape=False)
             else:
                 writer.line(1, "NAME", "Living")
         else:
-            surname = self._shown_surname(person)
-            parsed = parse_gedcom_name(self._shown_name(person, person.name), surname)
+            shown = self._shown_name(person, person.name)
+            surname = self._shown_surname(person, shown)
+            parsed = parse_gedcom_name(shown, surname)
             writer.text(1, "NAME", parsed.gedcom, escape=False)
             if parsed.givn:
                 writer.text(2, "GIVN", parsed.givn, escape=False)
@@ -815,14 +826,14 @@ class GedcomExporter:
 
         if not masked:
             for event in self._known_events(person):
-                if event.kind in COUPLE_EVENTS:
-                    continue
-                self._write_event(writer, event, level=1)
+                loose = event.kind in COUPLE_EVENTS
+                if not (loose and id(event) in self._placed):
+                    self._write_event(writer, event, level=1, loose=loose)
 
             if self._sources:
                 for src in person.sources:
                     if self._private:
-                        src = self._living.clean(src)
+                        src = self._checked(self._living.clean, src)
                         if not src:
                             continue
                     sx = self._register_source(src)
@@ -832,7 +843,7 @@ class GedcomExporter:
             if self.options.include_notes:
                 for note in person.notes:
                     if note.strip():
-                        text = self._living.clean(note.strip()) if self._private else note.strip()
+                        text = self._checked(self._living.clean, note.strip()) if self._private else note.strip()
                         if text:
                             writer.text(1, "NOTE", text)
 
@@ -862,7 +873,7 @@ class GedcomExporter:
                 for link in links:
                     for src in link.sources:
                         if self._private:
-                            src = self._living.clean(src)
+                            src = self._checked(self._living.clean, src)
                             if not src:
                                 continue
                         if src not in seen_src:

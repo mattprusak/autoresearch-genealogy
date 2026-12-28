@@ -432,8 +432,22 @@ class ExporterTests(unittest.TestCase):
             "0 @A@ INDI", "1 NAME Al /Example/", "1 DEAT Y", "1 FAMS @F@", "1 FAMS @G@", "0 @B@ INDI", "1 NAME Bo /Example/",
             "1 DEAT Y", "1 FAMS @F@", "0 @F@ FAM", "1 HUSB @A@", "1 WIFE @B@", "0 @G@ FAM", "1 HUSB @A@",
             "1 MARR", "2 DATE 1923", "2 PLAC Hiddentown")
-        for mode in gedcom.LIVING_MODES:
+        # The full export keeps it with the one person it names. Nobody knows whether the other one lives.
+        text = export_gedcom(tree, GedcomOptions(living="include"))[0]
+        self.assertIn("1 EVEN\n2 TYPE marriage\n2 DATE 1923\n2 PLAC Hiddentown\n", text.split("0 @I2@")[0])
+        self.assertEqual(text.count("Hiddentown"), 1)
+        for mode in ("hide", "names", "exclude"):
             self.assertNotIn("Hiddentown", export_gedcom(tree, GedcomOptions(living=mode))[0])
+
+    def test_wedding_in_a_note_belongs_to_the_partner_in_that_note(self):
+        for spouse, married in (("[[Cat]]", False), ("[[Bob]]", True)):
+            with self.subTest(spouse=spouse), tempfile.TemporaryDirectory() as tmp:
+                for name, more in (("Ada", f'died: 2021\nspouse: "{spouse}"\nmarried: 2009\n'),
+                                   ("Bob", 'died: 2020\nspouse: "[[Ada]]"\n')):
+                    (Path(tmp) / f"{name}.md").write_text(f"---\ntype: person\nname: {name} Vale\n{more}---\n", encoding="utf-8")
+                text = export_gedcom(model.load(tmp, "Ada"), GedcomOptions(living="include"))[0]
+                self.assertEqual("1 MARR\n2 DATE 2009" in text, married)
+                self.assertEqual("1 EVEN\n2 TYPE marriage\n2 DATE 2009" in text, not married)
 
     def test_a_guess_never_comes_back_as_proven(self):
         tree = self._ged(
@@ -451,8 +465,66 @@ class ExporterTests(unittest.TestCase):
         self.assertTrue(tree.people["C"].parents[0].known)
         self.assertNotIn("STAT", export_gedcom(tree, GedcomOptions(living="include"))[0])
 
+    def test_another_name_cannot_carry_a_living_person_or_an_address(self):
+        for alias in ("Contact Mira Vale at 42 Fable Lane", "Mira Vale", "Мира Вале", "Ada Vale 212-555-0119"):
+            tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", f"1 NAME {alias}", "1 DEAT Y",
+                             "0 @L@ INDI", "1 NAME Mira /Vale/")
+            for mode in ("hide", "exclude"):
+                with self.subTest(alias=alias, mode=mode):
+                    text = export_gedcom(tree, GedcomOptions(living=mode, transliterate=True))[0]
+                    self.assertNotRegex(text, "Mira|Мира|Fable|0119|aka")
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 NAME Adele /Vale/", "1 DEAT Y", "0 @L@ INDI", "1 NAME Mira /Vale/")
+        self.assertIn("1 NAME Adele /Vale/", export_gedcom(tree)[0])
+
+    def test_surname_from_a_remark_goes_with_the_remark(self):
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada Vale, mother of Mira Quill", "1 DEAT Y", "0 @L@ INDI", "1 NAME Mira /Quill/")
+        text = export_gedcom(tree)[0]
+        self.assertIn("1 NAME Ada Vale\n", text)
+        self.assertNotIn("Quill", text)
+
+    def test_places_that_are_names_are_checked_in_both_alphabets(self):
+        for alive, place, shown in (("Mira /Tumova/", "Мира Тумова", False), ("Мира /Тумова/", "Mira Tumova", False),
+                                    ("Mira Lynn /Quill/", "Quill, Mira Lynn", False), ("Georgia /Macon/", "Macon, Georgia", True)):
+            with self.subTest(place=place):
+                tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", f"2 PLAC {place}", "0 @L@ INDI", f"1 NAME {alive}")
+                self.assertEqual(f"2 PLAC {place}" in export_gedcom(tree)[0], shown)
+
+    def test_dates_say_exactly_as_much_as_the_original(self):
+        for text, shown in (
+                ("about 1850", "ABT 1850"), ("c. 1850", "ABT 1850"), ("1850?", "ABT 1850"), ("estimated 1850", "EST 1850"),
+                ("before 12 March 1900", "BEF 12 MAR 1900"), ("before March 1850", "BEF MAR 1850"), ("about March 1850", "ABT MAR 1850"),
+                ("between 1850 and 1860", "BET 1850 AND 1860"), ("1850-1860", "BET 1850 AND 1860"), ("1850s", "BET 1850 AND 1859"),
+                ("from 1850 to 1860", "FROM 1850 TO 1860"), ("1850 or 1860", "BET 1850 AND 1860"), ("11 FEB 1731/32", "11 FEB 1731/32"),
+                ("03/05/1901", "BET 5 MAR 1901 AND 3 MAY 1901"), ("13/05/1901", "13 MAY 1901"),
+                ("JAN-FEB-MAR 1850", "BET 1 JAN 1850 AND 31 MAR 1850"), ("@#DJULIAN@ 12 MAR 1850", "@#DJULIAN@ 12 MAR 1850"),
+                ("@#DFRENCH R@ 12 VEND 3", "@#DFRENCH R@ 12 VEND 3"), ("INT 1850 (from the stone)", "1850"),
+                ("12 марта 1850 г.", "12 MAR 1850"), ("между 1850 и 1860", "BET 1850 AND 1860"), ("1850-е", "BET 1850 AND 1859"),
+                ("ок. 1850", "ABT 1850"), ("расчётный 1850", "CAL 1850"), ("Мария 1850", ""), ("unknown", "")):
+            with self.subTest(text=text):
+                value = parse_date(text)
+                written = format_gedcom_date(value)
+                self.assertEqual(written, shown)
+                if value.earliest or value.latest:
+                    again = parse_date(written)
+                    self.assertEqual((again.earliest, again.latest), (value.earliest, value.latest))
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "2 DATE the winter Mira was born, 1901",
+                         "0 @L@ INDI", "1 NAME Mira /Quill/")
+        self.assertIn("2 DATE (the winter Mira was born, 1901)\n", export_gedcom(tree, GedcomOptions(living="include"))[0])
+        self.assertNotIn("Mira", export_gedcom(tree)[0])
+
+    def test_a_remark_behind_a_date_is_not_a_date(self):
+        for text, shown in (("1970, Mira Quill born 2001-06-26", "1970"), ("see Mira, born 2001", ""), ("1970 per gravestone", "1970"),
+                            ("2 FEB 1901, or so they say in 1950", "2 FEB 1901"), ("около 1850", "ABT 1850"), ("до 1900 г.", "BEF 1900"),
+                            ("1850 или 1851", "BET 1850 AND 1851")):
+            with self.subTest(text=text):
+                self.assertEqual(format_gedcom_date(parse_date(text)), shown)
+
+    def test_a_christening_that_never_was_gets_no_yes(self):
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "1 CHR", "2 NOTE Never christened")
+        self.assertIn("1 CHR\n", export_gedcom(tree, GedcomOptions(living="include"))[0])
+
     def test_long_jobs_stay_within_the_line_limit(self):
-        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "1 OCCU " + "x" * 240)
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "1 OCCU " + "x" * 260)
         text, _ = export_gedcom(tree, GedcomOptions(living="include"))
         self.assertLessEqual(max(map(len, text.splitlines())), 255)
 
@@ -480,7 +552,9 @@ class ExporterTests(unittest.TestCase):
     def test_parent_cell_ignores_other_people_in_brackets(self):
         for cell, parents in (("Ann Example (daughter of [[Pat]])", ["Ann"]), ("Someone (daughter of [[Pat]])", []),
                               ("([[Ann]])", ["Ann"]), ("[[Ann]] (birth record)", ["Ann"]), ("(aunt of [[Pat]])", []),
-                              ("[[Ann (senior)]]", ["Ann (senior)"]), ("[[Ann (senior)]] (see [[Pat]])", ["Ann (senior)"])):
+                              ("[[Ann (senior)]]", ["Ann (senior)"]), ("[[Ann (senior)]] (see [[Pat]])", ["Ann (senior)"]),
+                              ("Ann (senior)", ["Ann (senior)"]), ("Ann Example (daughter of [[Pat]] (b. 1890))", ["Ann"]),
+                              ("Ann Example (daughter of [[Pat]]", ["Ann"]), ("Annie ([[Ann]])", ["Ann"])):
             with self.subTest(cell=cell), tempfile.TemporaryDirectory() as tmp:
                 for name in ("Ann", "Ann (senior)", "Pat"):
                     (Path(tmp) / f"{name}.md").write_text(

@@ -813,6 +813,19 @@ def _vault_person(key, name, data, vital):
     return person
 
 
+def _without_asides(ref: str) -> str:
+    """Drop remarks in brackets. "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" still name the person."""
+    links = re.findall(r"\[\[[^\]]*\]\]", ref)
+    text = re.sub(r"\[\[[^\]]*\]\]", "\0", ref)
+    before = ""
+    while text != before:
+        before, text = text, re.sub(r"\((?!\s*\0\s*\))[^()]*(?:\)|$)", lambda found: "\1" * found[0].count("\0"), text)
+    for link in links:
+        mark = min(filter(lambda i: i >= 0, (text.find("\0"), text.find("\1"))))
+        text = text[:mark] + (link if text[mark] == "\0" else " ") + text[mark + 1:]
+    return text
+
+
 def _vault(path, tree):
     tree.rated = False
     notes = {}
@@ -872,10 +885,13 @@ def _vault(path, tree):
 
     for key, (data, vital, links) in notes.items():
         person = tree.people[key]
-        for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]]:
-            spouse = resolve(ref)
-            if spouse:
-                _marry(person, tree.people[spouse])
+        partners = {resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref}
+        for spouse in sorted(filter(None, partners)):
+            _marry(person, tree.people[spouse])
+        if len(partners) == 1:
+            # The wedding is with the partner in this note, also if that partner has no note.
+            for event in person.marriages:
+                event.people = [key, *(partner or "" for partner in partners)]
         if links:
             tree.rated = True
             for ref, role, grade, source, settle in links:
@@ -899,10 +915,7 @@ def _vault(path, tree):
             ref, source = vital.get(role, ("", ""))
             # Avoid resolving relatives mentioned only in a parenthetical note,
             # such as "Ира (daughter of [[Pyotr_Yurov]])".
-            # "[[P (senior)]]" and "Ira ([[Ira_Yurova]])" name the parent.
-            primary_ref = re.sub(r"(\[\[[^\]]*\]\])|\((?!\s*\[\[[^\]]*\]\]\s*\))(?:\[\[[^\]]*\]\]|[^()])*\)",
-                                 lambda found: found[1] or " ", ref)
-            pid = resolve(primary_ref)
+            pid = resolve(ref if ref in tree.people else _without_asides(ref))
             if pid and pid not in graded and role not in roles:
                 link = ParentLink(key, pid, role)
                 if source:

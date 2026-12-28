@@ -28,7 +28,7 @@ python3 TOOLKIT/scripts/family_tree.py gedcom TREE --out FILE [options]
 | `--notes` | off | Includes free-text notes. Read them first, because they can mention living people. |
 | `--no-sources` | off | Omits `SOUR` records and citations. |
 | `--no-status-notes` | off | Omits `2 STAT` (`proven` / `challenged`) and `2 NOTE Evidence tier: ...` annotations on `FAMC`. |
-| `--transliterate` | off | Adds a Latin alternate `1 NAME` (`2 TYPE aka`, `2 GIVN`, `2 SURN`, and `2 _MARNM` when present) for Cyrillic names to improve matching across Cyrillic and Latin trees. |
+| `--transliterate` | off | Adds a Latin alternate `1 NAME` (`2 TYPE aka`, `2 GIVN`, `2 SURN`, and `2 _MARNM` when present) for Cyrillic names to improve matching across Cyrillic and Latin trees. With `--living names`, living people keep only the name as written. |
 | `--root WHO` | auto | Starts ordering with the given person's name or ID. |
 
 ## Steps
