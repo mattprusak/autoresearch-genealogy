@@ -28,7 +28,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from heapq import heapify, heappop, heappush
+from itertools import takewhile
 from pathlib import Path
+from urllib.parse import unquote
 
 from .dates import DateValue, parse_date
 
@@ -818,12 +820,22 @@ def _vault_person(key, name, data, vital):
     return person
 
 
-def _readings(ref: str):
-    """What a cell can call somebody. Remarks in brackets go from the end, one at a time.
+def _wikilink(found) -> str:
+    """[Ora](people/Ora_May_Fen.md) leads to a note. The words of a link to a website are only text."""
+    target = re.sub(r'\s+"[^"]*"$', "", found[2].strip()).strip("<>")
+    if re.match(r"[a-z][a-z\d+.-]*:", target, re.I):
+        return found[1]
+    return found[0] if re.search(r"\s", target) and ".md" not in target else f"[[{unquote(target)}]]"
 
-    Those with a link to somebody else go at once, but "[[P (senior)]]" and "Ira ([[Ira_Yurova]])"
-    name the person. Brackets inside a name are part of it: "Ora [May] Fen" may not be Ora Fen.
+
+def _readings(ref: str):
+    """What a cell can call somebody, starting with all of it.
+
+    A remark in brackets with a link is about somebody else, but "Ira ([[Ira_Yurova]])" names the
+    person. Other brackets can belong to the name, as in "P (senior)", so they go only from the two
+    ends, and as few as possible. Those inside a name stay: "Ora [May] Fen" may not be Ora Fen.
     """
+    ref = re.sub(r"(?<!\[)\[([^\[\]]*)\]\(((?:[^()]|\([^()]*\))*)\)", _wikilink, ref)
     pieces, aside, depth = [], "", 0
     for part in re.findall(r"\[\[[^\[\]]*\]\]|[()\[\]]|[^()\[\]]+", ref):
         depth += part in ("(", "[")
@@ -833,17 +845,17 @@ def _readings(ref: str):
         aside += part
         depth -= part in (")", "]")
         if not depth:
-            if re.fullmatch(r"\W*\[\[[^\[\]]*\]\]\W*", aside):
-                pieces.append((aside[1:-1], False))
-            else:
-                pieces.append((" ", False) if "[[" in aside else (aside, True))
+            link = aside[1:-1].strip()
+            if re.fullmatch(r"\[\[[^\[\]]*\]\]", link):
+                pieces.append((link, False))
+            elif "[[" not in aside:
+                pieces.append((aside, True))
             aside = ""
-    while pieces:
-        yield " ".join("".join(text for text, _ in pieces).split())
-        while pieces and not pieces[-1][1] and not normalize(pieces[-1][0]):
-            pieces.pop()
-        if not pieces or not pieces.pop()[1]:
-            return
+    pieces = [piece for piece in pieces if normalize(piece[0])]
+    before, after = (len(list(takewhile(lambda piece: piece[1], side))) for side in (pieces, pieces[::-1]))
+    cuts = [(a, b) for a in range(before + 1) for b in range(after + 1) if a + b < len(pieces)]
+    for a, b in sorted(cuts, key=lambda cut: (sum(cut), cut[1])):
+        yield " ".join(" ".join(text for text, _ in pieces[a:len(pieces) - b]).split())
 
 
 def _vault(path, tree):

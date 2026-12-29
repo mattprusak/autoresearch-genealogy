@@ -538,6 +538,14 @@ class ExporterTests(unittest.TestCase):
         self.assertNotIn("Luma", text)
         self.assertIn("2 PLAC Quill, Jordan\n", text)  # That is how a town in Jordan is written.
 
+    def test_a_name_somebody_alive_also_goes_by_counts_in_a_place(self):
+        tree = self._ged("0 @D@ INDI", "1 NAME Ada /Vale/", "1 DEAT Y", "2 PLAC Nika L., Quill", "0 @L@ INDI", "1 NAME Nika /Fenn/", "1 NAME Nika L. /Quill/")
+        self.assertNotIn("PLAC", export_gedcom(tree)[0])
+
+    def test_the_dead_keep_their_name_when_somebody_alive_has_it_the_other_way_round(self):
+        tree = self._ged("0 @D@ INDI", "1 NAME Rowan Ellis /Reed/", "1 DEAT Y", "0 @L@ INDI", "1 NAME Reed /Rowan/")
+        self.assertIn("1 NAME Rowan Ellis /Reed/\n", export_gedcom(tree)[0])
+
     def test_a_name_in_two_parts_of_a_place_is_found_as_it_is_written(self):
         for place in ("Quill, Jordan Luma", "Quill,, Jordan Luma", "Quill, 12 Mill Street, Jordan Luma", "van Quill, Jordan Luma",
                       "Quill, Mrs Jordan Luma", "Quill, (, Jordan Luma", "Jordan Luma, Quill", "Jordan Luma, Mrs Quill", "Jordan L., Quill"):
@@ -604,7 +612,9 @@ class ExporterTests(unittest.TestCase):
 
     def test_brackets_inside_a_name_belong_to_it(self):
         for cell, found in (("Ora [May] Fen (divorced)", ["C"]), ("Ora (May) Fen [divorced] (1998)", ["C"]), ("Ora Fen (divorced)", ["B"]),
-                            ("Ora Fen (divorced), [1998]", ["B"]), ("Ora [Ann] Fen (divorced)", []), ("[Ora Fen](B.md)", ["B"])):
+                            ("Ora Fen (divorced), [1998]", ["B"]), ("Ora [Ann] Fen (divorced)", []), ("(adoptive) Ora May Fen (divorced)", ["C"]),
+                            ("Ora May Fen (\u26ad [[B]])", ["C"]), ("Ora May Fen (sister of [Ora Fen](B.md))", ["C"]), ("[Ora Fen](B.md)", ["B"]),
+                            ("[Ora Fen](people/C.md)", ["C"]), ("[Ora Fen](gone.md)", []), ("[Ora Fen](https://example.com/c)", ["B"])):
             for kind in ("spouse", "Mother"):
                 with self.subTest(cell=cell, kind=kind), tempfile.TemporaryDirectory() as folder:
                     row, cell_row = (f'spouse: "{cell}"\n', "") if kind == "spouse" else ("", f"## Vitals\n| Mother | {cell} |\n")

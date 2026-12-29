@@ -134,7 +134,7 @@ class Living:
                 self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
-                    self._initials[surname].update(word[0] for word in normalize(person.name).split())
+                    self._initials[surname].update(word[0] for name in [person.name, *person.aliases] for word in normalize(name).split())
 
     def named_in(self, text: str | None, allowed=(), names_only: bool = False, apart: bool = False) -> bool:
         """Whether a text names a living person.
@@ -177,8 +177,8 @@ class Living:
         # Sisters share a maiden name, and the one who died keeps hers.
         surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
         own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
-        # "Robin (as a girl) Example" is still Robin Example, so in a name every word counts.
-        return "" if self.named_in(text, own, names_only=not remark, apart=True) else text
+        # "Robin (as a girl) Example" is still Robin Example, so in another name every word counts.
+        return "" if self.named_in(text, own, names_only=not remark, apart=first is not None) else text
 
     def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
         """Another name somebody went by, or nothing if it says who they were to somebody."""
