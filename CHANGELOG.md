@@ -1,9 +1,28 @@
 # Changelog
 
-## Unreleased
+## 2026-12-28
+
+Four new guides, a file for other family tree programs, and the family page in Russian.
 
 ### Added
-- `archives/brazil.md`: districts and registry offices, late birth registrations of the 1930s, marriage files, immigrant databases by state, records of enslaved people, and naming.
+- `scripts/family_tree.py gedcom` and the `gedcom-export` skill from Anton (@R-Zer0): save your tree as a GEDCOM 5.5.1 file for MyHeritage, Ancestry, FamilySearch, Geni and other programs. By default living people appear only as "Living", and jobs, sources and notes stay out. `--transliterate` adds Latin spellings of Cyrillic names.
+- `--lang ru` for the family page and the interview questions, also from Anton (@R-Zer0).
+- `archives/romania.md` from Eyal Itskovits: which region a village belonged to, what is online by county, Jewish records, Bukovina and Bessarabia, and the calendar change.
+- `archives/brazil.md` from Fred Estante: districts and registry offices, late birth registrations of the 1930s, marriage files, immigrant databases by state, records of enslaved people, and naming.
+- `archives/upper-rhine.md` from Christian Schwendemann: how to follow a family across the borders between Basel, southern Baden and Alsace.
+- `archives/usa-newspapers.md` from Dominic Delmolino: newspapers, city and telephone directories, and fire insurance maps.
+- From Dominic Delmolino: more databases for Poland, Belarus and Ukraine, Italian draft lists, and why Jewish children in Galicia are often recorded under the mother's surname.
+
+### Changed
+- `archives/austria.md`, rewritten by Christian Schwendemann: choose the record first, then find out who kept the register. Burgenland is new, and there is more on Vienna and on newspapers. The guides for France, Germany and Switzerland have more on the Upper Rhine.
+- `archives/italy.md`, corrected by Dominic Delmolino: civil registration began in 1809 on the southern mainland and in 1820 in Sicily, with separate dates for the northern states.
+- `archives/usa-vital-records.md`, corrected by Dominic Delmolino: the years covered by New York City death certificates.
+- `scripts/validate-repo` checks only files that belong to the repository, and `scripts/privacy-audit-repo` also finds text typed in during a merge. A fork can leave out the original project's branches with `--skip-remote upstream`. Both changes are from Dominic Delmolino.
+
+### Fixed
+- The family page could show a living person's name when a place held it as "Example, Robin" or "Robin Lee, Example". It now leaves such a place out.
+- The family page took a birth year such as "199?" for the year 199 and showed that person as if they had died. It now treats them as living.
+- An empty parent row could be linked to a note named "???". It now stays empty.
 
 ## 2026-12-25
 
