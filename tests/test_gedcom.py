@@ -595,6 +595,31 @@ class ExporterTests(unittest.TestCase):
                     self.assertNotIn("1997", text)
                     self.assertNotIn("Plovermere", text)
 
+    def test_an_old_wedding_with_nobody_named_is_hidden_beside_a_living_spouse(self):
+        # In a note the row may mean the spouse who is alive. In a file the family says that it was somebody else.
+        with tempfile.TemporaryDirectory() as folder:
+            for key, extra in (("Tavo", "died: 1950\nspouse: Somebody\nmarried: 1910\nmarriage_place: Plovermere\n"), ("Mira", 'life_status: living\nspouse: "[[Tavo]]"\n')):
+                Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {key} Dell\n{extra}---\n", encoding="utf-8")
+            note = model.load(folder, "Tavo")
+        file = self._ged("0 @A@ INDI", "1 NAME Tavo /Dell/", "1 DEAT Y", "0 @B@ INDI", "1 NAME Mira /Tev/", "1 BIRT", "2 DATE 1930", "0 @F@ FAM", "1 HUSB @A@",
+                         "1 MARR", "2 DATE 1910", "2 PLAC Plovermere", "0 @G@ FAM", "1 HUSB @A@", "1 WIFE @B@")
+        for tree, shown in ((note, False), (file, True)):
+            for mode in ("hide", "names", "exclude"):
+                with self.subTest(shown=shown, mode=mode):
+                    self.assertEqual("Plovermere" in export_gedcom(tree, GedcomOptions(living=mode))[0], shown)
+
+    def test_a_wedding_does_not_go_to_the_other_parent_of_a_child(self):
+        for parents in ('"[[Tavo]]", "[[Riva]]"', '"[[Tavo]]", "[[Riva]]", "[[Mira]]"'):
+            with self.subTest(parents=parents), tempfile.TemporaryDirectory() as folder:
+                for key, extra in (("Tavo", 'spouse: "[[Mira]]"\nmarried: 1997\n'), ("Mira", ""), ("Riva", ""), ("Zeli", f"parents: [{parents}]\n")):
+                    Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {key} Dell\ndied: 2020\n{extra}---\n", encoding="utf-8")
+                text = export_gedcom(model.load(folder), GedcomOptions(living="include"))[0]
+                people = {part.split("\n1 NAME ")[1].split()[0]: "@" + part.split("@")[1] + "@" for part in text.split("\n0 ") if "\n1 NAME " in part}
+                weddings = [part for part in text.split("\n0 ") if "1 MARR" in part]
+                self.assertEqual(len(weddings), 1)
+                self.assertIn(people["Mira"], weddings[0])
+                self.assertNotIn(people["Riva"], weddings[0])
+
     def test_partners_stay_in_the_order_of_the_note(self):
         with tempfile.TemporaryDirectory() as folder:
             for key, extra in (("Tavo", 'spouse: ["[[Zev]]", "[[Ava]]"]\n'), ("Ava", ""), ("Zev", "")):

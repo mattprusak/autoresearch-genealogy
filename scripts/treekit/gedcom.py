@@ -702,7 +702,9 @@ class GedcomExporter:
                         continue
                     # An empty place is a partner nobody named, so it is not this couple.
                     # With two spouses and no name beside the wedding, nobody can say whose it was.
-                    if not (all(p in partners for p in event.people) if event.people else len(person.spouses) == 1):
+                    # The other parents of a child are not part of the couple either.
+                    couple = event.people or ([pid, *person.spouses] if len(person.spouses) == 1 else [])
+                    if set(couple) != set(partners):
                         continue
                     self._placed.add(id(event))
                     key = _event_dedupe_key(event)

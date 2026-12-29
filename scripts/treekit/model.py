@@ -877,15 +877,14 @@ def _vault(path, tree):
             missing += 1
         return None
 
+    unsure = []
     for key, (data, vital, links) in notes.items():
         person = tree.people[key]
         partners = [resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref]
         for spouse in filter(None, partners):
             _marry(person, tree.people[spouse])
         if None in partners or key in partners:
-            # One partner has no note, or the row only leads back here. Nobody can say whose wedding it was.
-            for event in person.marriages:
-                event.people = [key, ""]
+            unsure.append(person)
         if links:
             tree.rated = True
             for ref, role, grade, source, settle in links:
@@ -919,6 +918,10 @@ def _vault(path, tree):
             pid = resolve(ref)
             if pid and not any(link.parent == pid for link in person.parents) and not (graded and len(person.parents) > 1):
                 _connect(tree, ParentLink(key, pid))
+    for person in unsure:
+        # One partner has no note, or the row only leads back here. It could be a wedding with anybody.
+        for event in person.marriages:
+            event.people = [person.id, "", *person.spouses]
     if missing:
         tree.warnings.append(f"{missing} links could not be matched to one person. Check the note names or IDs.")
 
