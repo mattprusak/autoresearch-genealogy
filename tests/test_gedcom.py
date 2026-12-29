@@ -5,7 +5,6 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -213,6 +212,13 @@ class ExporterTests(unittest.TestCase):
         out = self.folder / "exported.ged"
         out.write_text(text, encoding="utf-8")
         return model.load(out)
+
+    def test_a_blank_parent_row_is_not_a_note_without_a_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for key, name, body in (("Nameless", "???", ""), ("Tavo", "Tavo Dell", "## Vitals\n| Mother | |\n")):
+                Path(folder, f"{key}.md").write_text(f'---\ntype: person\nname: "{name}"\ndied: 1900\n---\n{body}', encoding="utf-8")
+            tavo = model.load(folder, "Tavo").people["Tavo"]
+            self.assertEqual((tavo.parents, tavo.spouses), ([], []))
 
     def test_export_vault_and_roundtrip_load(self):
         tree = model.load(VAULT)
@@ -592,67 +598,6 @@ class ExporterTests(unittest.TestCase):
         self.assertIn("2 TYPE marriage\n2 DATE 2008\n", export_gedcom(tree, GedcomOptions(living="include"))[0])
         self.assertNotIn("Weddle", export_gedcom(tree)[0])
 
-    def test_a_remark_with_its_own_brackets_does_not_name_the_mother(self):
-        for cell, mother in (("Ora Fen (daughter of Pela ([[Pela]]))", "Ora Fen"), ("Ora Fen ([[Ora]])", "Ora Fen"), ("[[Pela]] (née Fen)", "Pela Fen"),
-                             ("Ora Fen (see [[Pela]]", "Ora Fen"), ("Ora Fen [daughter of [[Pela]]]", "Ora Fen"), ("Ora Fen [[[Ora]]]", "Ora Fen")):
-            with self.subTest(cell=cell), tempfile.TemporaryDirectory() as folder:
-                for key, body in (("Ora", ""), ("Pela", ""), ("Tina", f"## Vitals\n| Mother | {cell} |\n")):
-                    Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {key} Fen\ndied: 2020\n---\n{body}", encoding="utf-8")
-                tree = model.load(folder)
-                self.assertEqual([tree.people[link.parent].name for link in tree.people["Tina"].parents], [mother])
-
-    def test_a_remark_beside_a_partner_does_not_name_the_partner(self):
-        for field, found in (('spouse: "Ora Fen (sister of [[Pela]])"', "Ora"), ('spouse: "P (senior)"', "P (senior)"), ('spouse: "[[P (senior)]]"', "P (senior)"),
-                             ('spouse: "P (senior) (sister of [[Ora]])"', "P (senior)"), ('spouse: "P (senior) [sister of [[Ora]]]"', "P (senior)"),
-                             ('parents: ["Ora Fen (daughter of [[Pela]])"]', "Ora")):
-            with self.subTest(field=field), tempfile.TemporaryDirectory() as folder:
-                for key, name, extra in (("Ora", "Ora Fen", ""), ("Pela", "Pela Fen", ""), ("P (senior)", "Old Pim", ""), ("P", "Young Pim", ""), ("Tina", "Tina Fen", field + "\n")):
-                    Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\ndied: 2020\n{extra}---\n", encoding="utf-8")
-                tina = model.load(folder).people["Tina"]
-                self.assertEqual([*tina.spouses, *(link.parent for link in tina.parents)], [found])
-
-    def test_a_cell_names_only_what_it_says_in_full(self):
-        # Two people have nearly the same name. Leaving words out of a cell could pick the wrong one.
-        for cell, found in (("Ora Fen", ["B"]), ("Ora [May] Fen", ["C"]), ("Ora (May) Fen (sister of [[B]])", ["C"]), ("Ora [May] Fen (divorced)", []),
-                            ("Ora Fen (divorced)", []), ("(May) Ora Fen", []), ("(Tavi) Ora Fen", []), ("Ora May Fen (\u26ad [[B]])", ["C"]),
-                            ("[Ora Fen](C.md)", []), ("[Ora Fen](B.md) or [Ora May Fen](C.md)", []), ("[Ora [May] Fen](C.md)", []),
-                            ("Ora Fen [[Ora](C.md)]", []), ("[Ora May Fen](people/Ora_Fen.md)", []), ("Ora Fen (sister of [Ora May Fen](C.md))", [])):
-            for kind in ("spouse", "Mother"):
-                with self.subTest(cell=cell, kind=kind), tempfile.TemporaryDirectory() as folder:
-                    row, cell_row = (f'spouse: "{cell}"\n', "") if kind == "spouse" else ("", f"## Vitals\n| Mother | {cell} |\n")
-                    for key, name, extra, body in (("A", "Tavi Kell", row, cell_row), ("B", "Ora Fen", "", ""), ("C", "Ora May Fen", "", "")):
-                        Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\ndied: 2020\n{extra}---\n{body}", encoding="utf-8")
-                    tavi = model.load(folder).people["A"]
-                    self.assertEqual([*tavi.spouses, *(link.parent for link in tavi.parents)], found)
-
-    def test_a_very_long_cell_is_read_quickly(self):
-        for cell in ("(x)" * 400 + " Ora Fen " + "(y)" * 400, "(" * 60000, "[[" * 1000, "(" + " " * 60000 + "[[Pela]] x)", "[Ora](C.md" + " " * 60000 + "x)"):
-            with self.subTest(cell=cell[:12]), tempfile.TemporaryDirectory() as folder:
-                Path(folder, "Tina.md").write_text(f"---\ntype: person\nname: Tina Fen\n---\n## Vitals\n| Mother | {cell} |\n", encoding="utf-8")
-                start = time.perf_counter()
-                model.load(folder)
-                self.assertLess(time.perf_counter() - start, 2)
-
-    def test_what_is_left_beside_a_remark_must_be_a_full_name(self):
-        for cell, partner in (("Mira ([[Mira_Tev]]?), daughter of [[Neri_Mall]]", "Mira_Tev"), ("Mira (**[[Mira_Tev]]**)", "Mira_Tev"),
-                              ("Mira (likely [[Mira_Tev]]), daughter of [[Neri_Mall]]", None), ("(with [[Neri_Mall]]) [[Mira_Tev]]", None),
-                              ("Neri (likely [[Mira_Tev]])", None), ("(likely [[Mira_Tev]])", None), ("(likely [[Mira_Tev]]) people/Neri", None),
-                              ("(daughter of [[Nobody]])", None), ("?", None), ("Neri Mall (daughter of [[Mira_Tev]])", "Neri"),
-                              ("Neri Mall (see [[Neri_Mall_Jr]])", None), ("Neri Mall Jr (son of [[Neri]])", "Neri_Mall_Jr"),
-                              ("[[Mira_Tev]] (daughter of [[Neri]])", "Mira_Tev")):
-            with self.subTest(cell=cell), tempfile.TemporaryDirectory() as folder:
-                for key, name, life, extra, body in (("Tavo", "Tavo Dell", "deceased", "married: 1997\nmarriage_place: Plovermere\n", f"## Vitals\n| Spouse | {cell} |\n"),
-                                                     ("Mira_Tev", "Mira Tev", "living", "", ""), ("Neri", "Neri Mall", "deceased", "", ""),
-                                                     ("Neri_Mall_Jr", "Neri Mall Jr", "living", "", ""),
-                                                     ("Nameless", "???", "deceased", "", "")):
-                    Path(folder, f"{key}.md").write_text(f'---\ntype: person\nname: "{name}"\nlife_status: {life}\n{extra}---\n{body}', encoding="utf-8")
-                tree = model.load(folder, "Tavo")
-                self.assertEqual(tree.people["Tavo"].spouses, [partner] if partner else [])
-                self.assertFalse(tree.people["Tavo"].parents)
-                for living in ("hide", "exclude"):
-                    text = export_gedcom(tree, GedcomOptions(living=living))[0]
-                    self.assertEqual("1997" in text or "Plovermere" in text, partner == "Neri")
-
     def test_a_long_text_never_continues_with_a_link(self):
         for length in range(200, 260):
             tree = self._ged("0 @A@ INDI", "1 NAME Eda /Tirn/", "1 DEAT Y", f"2 DATE winter {'x' * length}@I2@")
@@ -691,22 +636,6 @@ class ExporterTests(unittest.TestCase):
         for mode in ("hide", "names", "exclude"):
             with self.subTest(mode=mode):
                 self.assertNotIn("1985", export_gedcom(tree, GedcomOptions(living=mode))[0])
-
-    def test_parent_cell_ignores_other_people_in_brackets(self):
-        for cell, parents in (("Ann Example (daughter of [[Pat]])", ["Ann"]), ("Someone (daughter of [[Pat]])", []),
-                              ("([[Ann]])", ["Ann"]), ("[[Ann]] (birth record)", ["Ann"]), ("(aunt of [[Pat]])", []),
-                              ("[[Ann (senior)]]", ["Ann (senior)"]), ("[[Ann (senior)]] (see [[Pat]])", ["Ann (senior)"]),
-                              ("Ann (senior)", ["Ann (senior)"]), ("Ann Example (daughter of [[Pat]] (b. 1890))", ["Ann"]),
-                              ("Ann Example (daughter of [[Pat]]", ["Ann"]), ("Annie ([[Ann]])", ["Ann"])):
-            with self.subTest(cell=cell), tempfile.TemporaryDirectory() as tmp:
-                for name in ("Ann", "Ann (senior)", "Pat"):
-                    (Path(tmp) / f"{name}.md").write_text(
-                        f"---\ntype: person\nname: {name} Example\nlife_status: deceased\n---\n", encoding="utf-8")
-                (Path(tmp) / "Kid.md").write_text(
-                    "---\ntype: person\nname: Kid Example\nlife_status: deceased\n---\n## Vital Information\n"
-                    f"| Field | Value | Source |\n|---|---|---|\n| Mother | {cell} | Register |\n", encoding="utf-8")
-                tree = model.load(tmp, "Kid")
-                self.assertEqual([link.parent for link in tree.people["Kid"].parents], parents)
 
     def test_min_tier_filters_weak_parent_links(self):
         tree = model.load(VAULT)

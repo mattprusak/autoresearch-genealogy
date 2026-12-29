@@ -818,28 +818,6 @@ def _vault_person(key, name, data, vital):
     return person
 
 
-def _without_remark(ref: str) -> str:
-    """The words that say who a cell means, if its first link is in a remark about somebody else.
-
-    "Ira Yurova (daughter of [[Pyotr_Yurov]])" is Ira Yurova. Nothing is left if that is not clear: beside
-    a first name or another link, or if the remark repeats the name, as in "Ivan Yurov (see [[Ivan_Yurov_Jr]])".
-    "Ira ([[Ira_Yurova]]?)" names the person, and every cell without such a remark stays as it is.
-    """
-    link, marks, pieces, depth = r"\[\[[^\[\]]*\]\]", r"[()\[\]\s*_?!.,~'\"]*", [], 0
-    for part in re.findall(link + r"|[()\[\]]|[^()\[\]]+", ref):
-        if not depth:
-            pieces.append([])
-        pieces[-1].append(part)
-        depth = max(0, depth + (part in ("(", "[")) - (part in (")", "]")))
-    pieces = ["".join(piece) for piece in pieces]
-    remarks = {piece for piece in pieces if piece[0] in "([" and re.search(link, piece) and not re.fullmatch(marks + link + marks, piece)}
-    if next((piece for piece in pieces if "[[" in piece), None) not in remarks:
-        return ref
-    rest = "".join(piece for piece in pieces if piece not in remarks).strip()
-    words, said = (set(normalize(text).split()) for text in (rest, " ".join(remarks)))
-    return "" if "[[" in rest or "/" in rest or len(words) < 2 or words <= said else rest
-
-
 def _vault(path, tree):
     tree.rated = False
     notes = {}
@@ -883,20 +861,19 @@ def _vault(path, tree):
         raise ValueError("I found Family_Tree.md but no person notes. See prompts/04-gedcom-completeness.md "
                          "to prepare a GEDCOM, or add individual person notes.")
 
-    aliases.pop("", None)  # A note called "???" is not what an empty cell means.
-
     def resolve(ref):
         nonlocal missing
-        text = _without_remark(ref)
-        m = re.search(r"\[\[([^\]|#]+)", text)
-        value = m[1] if m else text
+        if not ref.strip():
+            return None  # Also if a note is called "???", which looks just as empty.
+        m = re.search(r"\[\[([^\]|#]+)", ref)
+        value = m[1] if m else ref
         value = value.split("/")[-1].removesuffix(".md")
         if value in tree.people:
             return value
         matches = aliases.get(normalize(value), set())
         if len(matches) == 1:
             return next(iter(matches))
-        if ref.strip():
+        if value:
             missing += 1
         return None
 
