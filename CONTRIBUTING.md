@@ -49,6 +49,8 @@ Before publishing, also run:
 scripts/privacy-audit-repo
 ```
 
+In a fork, `--skip-remote upstream` leaves out the branches you fetched from the original project, which you cannot fix. Everything else is always scanned.
+
 This scans both current `HEAD` and reachable Git history against the local denylist, excluding `LICENSE`. Reports are written outside the repo by default under `~/.cache/autoresearch-genealogy/privacy-audits/`, and matched private terms are shown only as fingerprints plus length.
 
 To choose a different report location, set:

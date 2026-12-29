@@ -19,6 +19,9 @@ jobs:
       - name: Validate repository
         run: scripts/validate-repo
 
+      - name: Test the repository scripts
+        run: ruby tests/test_repo_scripts.rb
+
   tools:
     strategy:
       fail-fast: false
