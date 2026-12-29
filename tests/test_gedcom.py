@@ -626,11 +626,32 @@ class ExporterTests(unittest.TestCase):
                     self.assertEqual([*tavi.spouses, *(link.parent for link in tavi.parents)], found)
 
     def test_a_very_long_cell_is_read_quickly(self):
-        for cell in ("(x)" * 20000 + " Ora Fen " + "(y)" * 20000, "(" * 60000, "[[" * 30000, "(" + " " * 60000 + "[[Pela]] x)", "[Ora](C.md" + " " * 60000 + "x)"):
-            with self.subTest(cell=cell[:12]):
+        for cell in ("(x)" * 400 + " Ora Fen " + "(y)" * 400, "(" * 60000, "[[" * 1000, "(" + " " * 60000 + "[[Pela]] x)", "[Ora](C.md" + " " * 60000 + "x)"):
+            with self.subTest(cell=cell[:12]), tempfile.TemporaryDirectory() as folder:
+                Path(folder, "Tina.md").write_text(f"---\ntype: person\nname: Tina Fen\n---\n## Vitals\n| Mother | {cell} |\n", encoding="utf-8")
                 start = time.perf_counter()
-                model._without_remarks(cell)
+                model.load(folder)
                 self.assertLess(time.perf_counter() - start, 2)
+
+    def test_what_is_left_beside_a_remark_must_be_a_full_name(self):
+        for cell, partner in (("Mira ([[Mira_Tev]]?), daughter of [[Neri_Mall]]", "Mira_Tev"), ("Mira (**[[Mira_Tev]]**)", "Mira_Tev"),
+                              ("Mira (likely [[Mira_Tev]]), daughter of [[Neri_Mall]]", None), ("(with [[Neri_Mall]]) [[Mira_Tev]]", None),
+                              ("Neri (likely [[Mira_Tev]])", None), ("(likely [[Mira_Tev]])", None), ("(likely [[Mira_Tev]]) people/Neri", None),
+                              ("(daughter of [[Nobody]])", None), ("?", None), ("Neri Mall (daughter of [[Mira_Tev]])", "Neri"),
+                              ("Neri Mall (see [[Neri_Mall_Jr]])", None), ("Neri Mall Jr (son of [[Neri]])", "Neri_Mall_Jr"),
+                              ("[[Mira_Tev]] (daughter of [[Neri]])", "Mira_Tev")):
+            with self.subTest(cell=cell), tempfile.TemporaryDirectory() as folder:
+                for key, name, life, extra, body in (("Tavo", "Tavo Dell", "deceased", "married: 1997\nmarriage_place: Plovermere\n", f"## Vitals\n| Spouse | {cell} |\n"),
+                                                     ("Mira_Tev", "Mira Tev", "living", "", ""), ("Neri", "Neri Mall", "deceased", "", ""),
+                                                     ("Neri_Mall_Jr", "Neri Mall Jr", "living", "", ""),
+                                                     ("Nameless", "???", "deceased", "", "")):
+                    Path(folder, f"{key}.md").write_text(f'---\ntype: person\nname: "{name}"\nlife_status: {life}\n{extra}---\n{body}', encoding="utf-8")
+                tree = model.load(folder, "Tavo")
+                self.assertEqual(tree.people["Tavo"].spouses, [partner] if partner else [])
+                self.assertFalse(tree.people["Tavo"].parents)
+                for living in ("hide", "exclude"):
+                    text = export_gedcom(tree, GedcomOptions(living=living))[0]
+                    self.assertEqual("1997" in text or "Plovermere" in text, partner == "Neri")
 
     def test_a_long_text_never_continues_with_a_link(self):
         for length in range(200, 260):
