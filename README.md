@@ -132,6 +132,10 @@ The method follows Andrej Karpathy's autoresearch idea: a loop with a goal, in w
 - [Dominic Delmolino](https://github.com/ddelmoli) wrote the military sweep, the citation tracing and name origin workflows, the research techniques, and better versions of several prompts. [His fork](https://github.com/ddelmoli/autoresearch-genealogy) goes much further and is the place to go for large trees.
 - [Omar Sarhan](https://github.com/OmarSarhan) corrected the UK and Ireland guides and made the prompt checks more reliable.
 - [Tim Rüdiger](https://github.com/ruedtim) wrote the Switzerland guide.
+- [Anton](https://github.com/R-Zer0) made the GEDCOM export and the Russian version of the family page and the interview questions.
+- [Christian Schwendemann](https://github.com/JustSchwendi) rewrote the Austria guide and wrote the one for the Upper Rhine.
+- [Eyal Itskovits](https://github.com/itskov) wrote the Romania guide.
+- [Fred Estante](https://github.com/fredestante) wrote the Brazil guide.
 - [Steve Ruiz](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914) shared a genealogy skill that the December research used. It is separate from this toolkit and worth reading.
 
 ## Contributing
