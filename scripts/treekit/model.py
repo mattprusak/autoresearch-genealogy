@@ -492,11 +492,16 @@ def _events(record, titles, notes):
         if item.tag in _ENDINGS and _ending(item) != "deceased":
             continue
         detail = "" if item.value.upper() == "Y" else item.value.strip()
+        kind, people = _EVENT_TAGS[item.tag], []
         if item.tag in ("EVEN", "FACT"):
-            detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
+            if (called := item.text("TYPE").strip().casefold()) in COUPLE_EVENTS:
+                # A wedding outside a family record. It does not say with whom.
+                kind, people = called, [record.key, ""]
+            else:
+                detail = ", ".join(filter(None, [item.text("TYPE"), detail]))
         note = "\n".join(filter(None, (_resolve(n.value, notes) for n in item.all("NOTE"))))
-        yield Event(_EVENT_TAGS[item.tag], parse_date(item.text("DATE")), item.text("PLAC") or None,
-                    _sources(item, titles), note or None, detail or None)
+        yield Event(kind, parse_date(item.text("DATE")), item.text("PLAC") or None,
+                    _sources(item, titles), note or None, detail or None, people)
 
 
 _ALSO_CALLED = ("NICK", "_AKA", "_AKAN")
@@ -858,6 +863,8 @@ def _vault(path, tree):
 
     def resolve(ref):
         nonlocal missing
+        if not ref.strip():
+            return None  # Also if a note is called "???", which looks just as empty.
         m = re.search(r"\[\[([^\]|#]+)", ref)
         value = m[1] if m else ref
         value = value.split("/")[-1].removesuffix(".md")
@@ -870,12 +877,14 @@ def _vault(path, tree):
             missing += 1
         return None
 
+    unsure = []
     for key, (data, vital, links) in notes.items():
         person = tree.people[key]
-        for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]]:
-            spouse = resolve(ref)
-            if spouse:
-                _marry(person, tree.people[spouse])
+        partners = [resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref]
+        for spouse in filter(None, partners):
+            _marry(person, tree.people[spouse])
+        if None in partners or key in partners:
+            unsure.append(person)
         if links:
             tree.rated = True
             for ref, role, grade, source, settle in links:
@@ -909,6 +918,10 @@ def _vault(path, tree):
             pid = resolve(ref)
             if pid and not any(link.parent == pid for link in person.parents) and not (graded and len(person.parents) > 1):
                 _connect(tree, ParentLink(key, pid))
+    for person in unsure:
+        # One partner has no note, or the row only leads back here. It could be a wedding with anybody.
+        for event in person.marriages:
+            event.people = [person.id, "", *person.spouses]
     if missing:
         tree.warnings.append(f"{missing} links could not be matched to one person. Check the note names or IDs.")
 

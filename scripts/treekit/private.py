@@ -14,8 +14,16 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from dataclasses import replace
+from datetime import date
 
-from .model import Person, Tree, normalize
+from .model import COUPLE_EVENTS, Event, Person, Tree, normalize
+
+# A date and a place say enough about these. The others need words from the file.
+PLAIN_EVENTS = {
+    "birth", "baptism", "christening", "death", "burial", "cremation", "marriage",
+    "immigration", "emigration", "naturalization", "census", "military",
+}
 
 CONTACT = re.compile(
     r"(?<![\w.+-])[\w.+-]{1,64}@{1,2}[\w-]{1,64}(?:\.[\w-]{1,64})+"
@@ -26,7 +34,9 @@ CONTACT = re.compile(
     r"|(?<!\w)\d{10,11}(?!\w)")
 _ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
 _KIN = (r"(?:great[- ]?)*(?:grand|step|god)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
-        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa")
+        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|granny|"
+        r"мать|отец|мама|папа|сын|дочь|муж|жена|вдова|вдовец|брат|сестра|бабушка|дедушка|дед|прабабушка|прадед|"
+        r"т[её]тя|дядя|внук|внучка|правнук|правнучка|племянник|племянница")
 _HOME = r"(?:home|house|place|flat|apartment|room|residence|address)"
 # Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
@@ -36,7 +46,8 @@ _TAIL = re.compile(
     rf"(?<=\w)\W+(?:the )?(?:{_KIN})s? (?:of|to)\b.*"
     rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
 # "(née Example)" is part of a name. "(see Robin Example)" is a remark about somebody else.
-_MAIDEN = re.compile(r"\W*(?:née|nee|born|maiden name|урожд\w*|рожд\w*)\W+[\w'\u2019-]+\W*", re.I)
+_BORN = r"(?:née|nee|born|maiden name|урожд\w*|рожд\w*|urozhd\w*)"
+_MAIDEN = re.compile(rf"\W*{_BORN}\W+[\w'\u2019-]+\W*", re.I)
 # A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
 _VISIT = re.compile(
     rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
@@ -56,16 +67,20 @@ _INSTITUTION = re.compile(
 _TITLES = {"mr", "mrs", "ms", "miss", "dr", "rev", "sir", "living", "private"}
 # Nicknames that are also ordinary words in the title of a record.
 _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
+# First names that also follow the name of a town.
+_REGIONS = {"alberta", "arizona", "carolina", "chad", "cuba", "dakota", "florida", "georgia", "india", "indiana", "ireland",
+            "israel", "jordan", "kenya", "malta", "montana", "nevada", "victoria", "virginia"}
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
 
 
 def _pairs(tree: Tree, person: Person):
     """Every first name and surname that belong together, and names of one word."""
     single = set()
-    surnames = {normalize(person.surname or "")}
+    surnames = {normalize(name) for name in (person.surname or "").split("/")}
     given = set()
-    for name in [person.name, *person.aliases]:
-        words = normalize(name).split()
+    # "Kay Example (née Reed)" is known as Kay Example and as Kay Reed. "née" is not a name.
+    for name in [person.name, _ASIDE.sub(" ", person.name), *person.aliases]:
+        words = [word for word in normalize(name).split() if not re.fullmatch(_BORN, word)]
         if len(words) == 1:
             single.add(words[0])
         elif words[1:2] == ["of"]:
@@ -81,6 +96,29 @@ def _pairs(tree: Tree, person: Person):
     return pairs, {word for word in single - _TITLES - _ORDINARY if len(word) > 2 and word != "unknown"}
 
 
+def any_living(tree: Tree, people) -> bool:
+    return any(tree.people[pid].living for pid in people if pid in tree.people)
+
+
+def own_events(tree: Tree, person: Person) -> list[Event]:
+    """Leave out what this person shares with somebody who may be living."""
+    parent = any_living(tree, (link.parent for link in person.parents))
+    today = date.today()
+    long_ago = today.replace(year=today.year - 110, day=min(today.day, 28))
+
+    def shared(event):
+        if event.kind == "adoption" and not event.people:
+            return parent
+        couple = event.kind in COUPLE_EVENTS
+        people = event.people or ([person.id, *person.spouses] if couple else [person.id])
+        # Some exports leave out the living. Then nobody can say whether the missing partner has died.
+        missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
+        recent = not (event.date and event.date.latest and event.date.latest <= long_ago)
+        return any_living(tree, people) or (missing and recent)
+
+    return [event for event in person.events if not shared(event)]
+
+
 class Living:
     """Knows the names of the living people in one tree."""
 
@@ -88,6 +126,7 @@ class Living:
         self._surnames = defaultdict(set)
         self._single = set()
         self._first = set()
+        self._initials = defaultdict(set)
         for person in tree.people.values():
             if person.living:
                 pairs, single = _pairs(tree, person)
@@ -95,25 +134,26 @@ class Living:
                 self._first.update(normalize(name).split()[0] for name in [person.name, *person.aliases] if normalize(name))
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
+                    self._initials[surname].update(word[0] for name in [person.name, *person.aliases] for word in normalize(name).split())
 
-    def named_in(self, text: str | None, allowed=(), names_only: bool = False) -> bool:
+    def named_in(self, text: str | None, allowed=(), names_only: bool = False, apart: bool = False) -> bool:
         """Whether a text names a living person.
 
         ``allowed`` holds pairs of names that may stand here. ``names_only`` skips
-        names of one word, because Rose can also be a hill.
+        names of one word, because Rose can also be a hill. With ``apart`` the first
+        name and the surname may stand anywhere in the text.
         """
         words = normalize(text or "").split()
         for i, word in enumerate(words):
             if word in self._single and not names_only:
                 return True
-            for surname in self._surnames.get(word, ()):
-                # "Robin Lee Example", and "Example, Robin" as an index writes it.
-                if (word, surname) not in allowed and (
-                        surname in words[i + 1:i + 4] or (i and words[i - 1] == surname)):
-                    return True
+            # "Robin Lee Example", and "Example, Robin" as an index writes it.
+            near = words[:i] + words[i + 1:] if apart else words[max(i - 1, 0):i] + words[i + 1:i + 4]
+            if any((word, surname) not in allowed and surname in near for surname in self._surnames.get(word, ())):
+                return True
         return False
 
-    def name(self, person: Person, *, check_living: bool = True) -> str:
+    def name(self, person: Person, *, check_living: bool = True, first: list[str] | None = None) -> str:
         """The name to show, or nothing. Some files keep a phone number or a remark in it."""
         def aside(found):
             remark = _REMARK.search(found[0]) or re.search(r"[\d@]", found[0]) or (
@@ -134,13 +174,24 @@ class Living:
             surname = last[-1:]
         # "Mother of Robin" can stand where a name should be. That is not her own name.
         remark = words[1:2] == ["of"]
-        own = {(word, surname[0]) for word in words} if surname and not remark else ()
-        return "" if self.named_in(text, own, names_only=not remark) else text
+        # Sisters share a maiden name, and the one who died keeps hers.
+        surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
+        own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
+        # "Robin (as a girl) Example" is still Robin Example, so in another name every word counts.
+        return "" if self.named_in(text, own, names_only=not remark, apart=first is not None) else text
+
+    def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
+        """Another name somebody went by, or nothing if it says who they were to somebody."""
+        if re.search(r"[\d@]", name) or _REMARK.search(name) or normalize(name).split()[1:2] == ["of"]:
+            return ""
+        # A living relative can share the surname, so only the first names of the main name count as their own.
+        return self.name(replace(person, name=name), check_living=check_living, first=normalize(person.name).split())
 
     def place(self, text: str | None) -> str:
         """A place without house numbers, or nothing if it reads like a remark."""
         text = " ".join((text or "").split())
-        parts = [part.strip() for part in text.split(",")]
+        parts = [part.strip() for part in text.split(",") if normalize(part)]
+        kept = [part for part in parts if not re.search(r"[\d@]", part)]
         others = _SAINT.sub("", text)
         owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", others)}
         # "Nursing Home of Robin". The first name is enough beside a home, but Martin's Ferry is a town.
@@ -152,9 +203,24 @@ class Living:
 
         # Each part alone, because St. Mary's in King County is not Mary King.
         if (len(text) > 150 or guest or _VISIT.search(_INSTITUTION.sub(institution, text)) or owners & self._single
-                or any(self.named_in(part, names_only=True) for part in parts)):
+                or any(self.named_in(part, names_only=True) for part in parts)
+                or self._indexed(parts) or self._indexed(kept)):
             return ""
-        return ", ".join(part for part in parts if part and not re.search(r"[\d@]", part))
+        return ", ".join(kept)
+
+    def _indexed(self, parts: list[str]) -> bool:
+        """Whether two parts read "Example, Robin Lee", as an index writes a name, or "Robin Lee, Example".
+
+        Macon, Georgia is a town, and St. Mary's, King County is not Mary King.
+        """
+        def fits(first, surnames):
+            found = [(sum(surname in self._surnames.get(word, ()) for word in set(first)), surname) for surname in surnames]
+            # "Robin L., Example" counts like "Robin Lee, Example".
+            return max(count + (count == 1 and any(len(w) == 1 and w in self._initials[surname] for w in first)) for count, surname in found)
+
+        words = [normalize(re.sub(r"['\u2019]s\b", "", part)).split() or [""] for part in parts]
+        return any((len(b) > 1 or b[0] not in _REGIONS) and fits(b, a[-1:]) or max(fits(a, b), fits(b, a)) > 1
+                   for a, b in zip(words, words[1:]))
 
     def clean(self, text: str | None, instead: str = "") -> str:
         """Leave out a text that seems to name a living person, and any contact details."""

@@ -133,11 +133,15 @@ def _bounds(text: str) -> DateValue | None:
     return _simple(text) or _numbers(text)
 
 
+_OTHER_MONTHS = {"HEBREW": "TSH CSH KSL TVT SHV ADR ADS NSN IYR SVN TMZ AAV ELL".split(),
+                 "FRENCH": "VEND BRUM FRIM NIVO PLUV VENT GERM FLOR PRAI MESS THER FRUC COMP".split()}
+
+
 def _other_calendar(raw: str, value: str) -> DateValue | None:
-    m = re.fullmatch(r"(?:@#D)?(FRENCH[ _]R|HEBREW)@? ((?:\d\d? )?(?:[A-Z]{3,4} )?(\d{1,4}))", value)
-    if not m:
+    m = re.fullmatch(r"(?:@#D)?(FRENCH[ _]R|HEBREW)@? ((?:\d\d? )?(?:([A-Z]{3,4}) )?(\d{1,4}))", value)
+    if not m or m[3] and m[3] not in _OTHER_MONTHS[m[1][:6]]:
         return None
-    year, exact = int(m[3]), m[2].count(" ") == 2
+    year, exact = int(m[4]), m[2].count(" ") == 2
     if m[1] == "HEBREW":
         if not 4000 <= year <= 6500:
             return None
@@ -152,6 +156,8 @@ def _other_calendar(raw: str, value: str) -> DateValue | None:
 def _tidy(text: str) -> str:
     """Bring the spellings used by different programs to the GEDCOM form."""
     value = re.sub(r"(?<=[A-Z])\.|(?<=\d)\.(?= )|,", " ", text.upper())
+    # "199?" is the 1990s with an unknown last digit, not the year 199.
+    value = re.sub(r"(?<!\d)([12]\d\d)\s*\?+", r"\g<1>0S ", value)
     value = re.sub(r"\s*[-\u2010-\u2015]\s*", "-", value)
     value = " ".join(value.split())
     if value.startswith("(") and value.endswith(")"):
