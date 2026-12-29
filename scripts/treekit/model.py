@@ -28,9 +28,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from heapq import heapify, heappop, heappush
-from itertools import takewhile
 from pathlib import Path
-from urllib.parse import unquote
 
 from .dates import DateValue, parse_date
 
@@ -820,42 +818,21 @@ def _vault_person(key, name, data, vital):
     return person
 
 
-def _wikilink(found) -> str:
-    """[Ora](people/Ora_May_Fen.md) leads to a note. The words of a link to a website are only text."""
-    target = re.sub(r'\s+"[^"]*"$', "", found[2].strip()).strip("<>")
-    if re.match(r"[a-z][a-z\d+.-]*:", target, re.I):
-        return found[1]
-    return found[0] if re.search(r"\s", target) and ".md" not in target else f"[[{unquote(target)}]]"
+def _without_remarks(ref: str) -> str:
+    """A cell without its remarks about others, such as "(daughter of [[Pyotr_Yurov]])".
 
-
-def _readings(ref: str):
-    """What a cell can call somebody, starting with all of it.
-
-    A remark in brackets with a link is about somebody else, but "Ira ([[Ira_Yurova]])" names the
-    person. Other brackets can belong to the name, as in "P (senior)", so they go only from the two
-    ends, and as few as possible. Those inside a name stay: "Ora [May] Fen" may not be Ora Fen.
+    Only brackets that hold a link beside other words are such a remark. "Ira ([[Ira_Yurova]])" names
+    the person, and any other brackets can belong to the name, as in "P (senior)". They stay.
     """
-    ref = re.sub(r"(?<!\[)\[([^\[\]]*)\]\(((?:[^()]|\([^()]*\))*)\)", _wikilink, ref)
-    pieces, aside, depth = [], "", 0
-    for part in re.findall(r"\[\[[^\[\]]*\]\]|[()\[\]]|[^()\[\]]+", ref):
-        depth += part in ("(", "[")
+    link, pieces, depth = r"\[\[[^\[\]]*\]\]", [], 0
+    for part in re.findall(link + r"|[()\[\]]|[^()\[\]]+", ref):
         if not depth:
-            pieces.append((part, False))
-            continue
-        aside += part
-        depth -= part in (")", "]")
-        if not depth:
-            link = aside[1:-1].strip()
-            if re.fullmatch(r"\[\[[^\[\]]*\]\]", link):
-                pieces.append((link, False))
-            elif "[[" not in aside:
-                pieces.append((aside, True))
-            aside = ""
-    pieces = [piece for piece in pieces if normalize(piece[0])]
-    before, after = (len(list(takewhile(lambda piece: piece[1], side))) for side in (pieces, pieces[::-1]))
-    cuts = [(a, b) for a in range(before + 1) for b in range(after + 1) if a + b < len(pieces)]
-    for a, b in sorted(cuts, key=lambda cut: (sum(cut), cut[1])):
-        yield " ".join(" ".join(text for text, _ in pieces[a:len(pieces) - b]).split())
+            pieces.append([])
+        pieces[-1].append(part)
+        depth = max(0, depth + (part in ("(", "[")) - (part in (")", "]")))
+    pieces = ["".join(piece) for piece in pieces]
+    return "".join(piece for piece in pieces if piece[0] not in "([" or not re.search(link, piece)
+                   or re.fullmatch(rf"[(\[\s]*{link}[)\]\s]*", piece)).strip()
 
 
 def _vault(path, tree):
@@ -903,17 +880,15 @@ def _vault(path, tree):
 
     def resolve(ref):
         nonlocal missing
-        # Avoid relatives mentioned only in a remark, such as "Ира (daughter of [[Pyotr_Yurov]])".
-        # A note can also be called "P (senior)", so brackets are tried as part of the name first.
-        value = ""
-        for text in _readings(ref):
-            m = re.search(r"\[\[([^\]|#]+)", text)
-            value = (m[1] if m else text).split("/")[-1].removesuffix(".md")
-            if value in tree.people:
-                return value
-            matches = aliases.get(normalize(value), set())
-            if len(matches) == 1:
-                return next(iter(matches))
+        text = _without_remarks(ref)
+        m = re.search(r"\[\[([^\]|#]+)", text)
+        value = m[1] if m else text
+        value = value.split("/")[-1].removesuffix(".md")
+        if value in tree.people:
+            return value
+        matches = aliases.get(normalize(value), set())
+        if len(matches) == 1:
+            return next(iter(matches))
         if ref.strip():
             missing += 1
         return None

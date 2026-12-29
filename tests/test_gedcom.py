@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -610,11 +611,12 @@ class ExporterTests(unittest.TestCase):
                 tina = model.load(folder).people["Tina"]
                 self.assertEqual([*tina.spouses, *(link.parent for link in tina.parents)], [found])
 
-    def test_brackets_inside_a_name_belong_to_it(self):
-        for cell, found in (("Ora [May] Fen (divorced)", ["C"]), ("Ora (May) Fen [divorced] (1998)", ["C"]), ("Ora Fen (divorced)", ["B"]),
-                            ("Ora Fen (divorced), [1998]", ["B"]), ("Ora [Ann] Fen (divorced)", []), ("(adoptive) Ora May Fen (divorced)", ["C"]),
-                            ("Ora May Fen (\u26ad [[B]])", ["C"]), ("Ora May Fen (sister of [Ora Fen](B.md))", ["C"]), ("[Ora Fen](B.md)", ["B"]),
-                            ("[Ora Fen](people/C.md)", ["C"]), ("[Ora Fen](gone.md)", []), ("[Ora Fen](https://example.com/c)", ["B"])):
+    def test_a_cell_names_only_what_it_says_in_full(self):
+        # Two people have nearly the same name. Leaving words out of a cell could pick the wrong one.
+        for cell, found in (("Ora Fen", ["B"]), ("Ora [May] Fen", ["C"]), ("Ora (May) Fen (sister of [[B]])", ["C"]), ("Ora [May] Fen (divorced)", []),
+                            ("Ora Fen (divorced)", []), ("(May) Ora Fen", []), ("(Tavi) Ora Fen", []), ("Ora May Fen (\u26ad [[B]])", ["C"]),
+                            ("[Ora Fen](C.md)", []), ("[Ora Fen](B.md) or [Ora May Fen](C.md)", []), ("[Ora [May] Fen](C.md)", []),
+                            ("Ora Fen [[Ora](C.md)]", []), ("[Ora May Fen](people/Ora_Fen.md)", []), ("Ora Fen (sister of [Ora May Fen](C.md))", [])):
             for kind in ("spouse", "Mother"):
                 with self.subTest(cell=cell, kind=kind), tempfile.TemporaryDirectory() as folder:
                     row, cell_row = (f'spouse: "{cell}"\n', "") if kind == "spouse" else ("", f"## Vitals\n| Mother | {cell} |\n")
@@ -622,6 +624,13 @@ class ExporterTests(unittest.TestCase):
                         Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\ndied: 2020\n{extra}---\n{body}", encoding="utf-8")
                     tavi = model.load(folder).people["A"]
                     self.assertEqual([*tavi.spouses, *(link.parent for link in tavi.parents)], found)
+
+    def test_a_very_long_cell_is_read_quickly(self):
+        for cell in ("(x)" * 20000 + " Ora Fen " + "(y)" * 20000, "(" * 60000, "[[" * 30000, "(" + " " * 60000 + "[[Pela]] x)", "[Ora](C.md" + " " * 60000 + "x)"):
+            with self.subTest(cell=cell[:12]):
+                start = time.perf_counter()
+                model._without_remarks(cell)
+                self.assertLess(time.perf_counter() - start, 2)
 
     def test_a_long_text_never_continues_with_a_link(self):
         for length in range(200, 260):
