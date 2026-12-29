@@ -110,7 +110,9 @@ def own_events(tree: Tree, person: Person) -> list[Event]:
         if event.kind == "adoption" and not event.people:
             return parent
         couple = event.kind in COUPLE_EVENTS
-        people = event.people or ([person.id, *person.spouses] if couple else [person.id])
+        people = event.people or [person.id]
+        if couple and (not event.people or "" in event.people):
+            people = [*people, *person.spouses]
         # Some exports leave out the living. Then nobody can say whether the missing partner has died.
         missing = couple and len(people) < 2 or any(pid not in tree.people for pid in people)
         recent = not (event.date and event.date.latest and event.date.latest <= long_ago)

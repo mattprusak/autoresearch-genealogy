@@ -879,14 +879,13 @@ def _vault(path, tree):
 
     for key, (data, vital, links) in notes.items():
         person = tree.people[key]
-        partners = {resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref}
-        for spouse in sorted(filter(None, partners)):
+        partners = [resolve(ref) for ref in data.get("spouse", []) + [vital.get("spouse", ("", ""))[0]] if ref]
+        for spouse in filter(None, partners):
             _marry(person, tree.people[spouse])
-        if len(partners) == 1 or None in partners:
-            # The wedding is with the partner in this note, also if that partner has no note.
-            # With several, and one of them without a note, nobody can say whose it was.
+        if None in partners or key in partners:
+            # One partner has no note, or the row only leads back here. Nobody can say whose wedding it was.
             for event in person.marriages:
-                event.people = [key, partners.copy().pop() or "" if len(partners) == 1 else ""]
+                event.people = [key, ""]
         if links:
             tree.rated = True
             for ref, role, grade, source, settle in links:

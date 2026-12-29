@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from treekit import gedcom, model
 from treekit.dates import parse_date
+from treekit.private import own_events
 from treekit.gedcom import (
     GedcomExporter,
     GedcomOptions,
@@ -576,6 +577,36 @@ class ExporterTests(unittest.TestCase):
         self.assertEqual(text.count("2 DATE"), 1)
         self.assertIn("2 DATE @#DHEBREW@ 6 ADR 5784\n", text)
         self.assertIn("2 DATE (@#DHEBREW@ 6 LUMA 5784)\n", export_gedcom(tree, GedcomOptions(living="include"))[0])
+
+    def test_a_wedding_in_a_note_is_hidden_if_any_spouse_may_be_living(self):
+        # Mira is alive and her own note names Tavo. His row leads to himself, to her mother, to nobody or to her.
+        for cell, riva, spouses in (("Mira Tev (see [[Tavo#Wedding]])", "", ["Mira"]), ("Mira Tev (see [[Tavo#Wedding]])", 'spouse: "[[Tavo]]"\n', ["Mira", "Riva"]),
+                                    ("Mira Tev (daughter of [[Neri]])", "", ["Mira", "Neri"]), ("Somebody", "", ["Mira"]), ("[[Mira]]", "", ["Mira"])):
+            with self.subTest(cell=cell, riva=riva), tempfile.TemporaryDirectory() as folder:
+                for key, name, extra, body in (("Tavo", "Tavo Dell", "died: 2020\nmarried: 1997\nmarriage_place: Plovermere\n", f"## Vitals\n| Spouse | {cell} |\n"),
+                                               ("Mira", "Mira Tev", 'life_status: living\nspouse: "[[Tavo]]"\n', ""), ("Neri", "Neri Mall", "died: 1999\n", ""),
+                                               ("Riva", "Riva Noll", "died: 1988\n" + riva, "")):
+                    Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {name}\n{extra}---\n{body}", encoding="utf-8")
+                tree = model.load(folder, "Tavo")
+                self.assertEqual(sorted(tree.people["Tavo"].spouses), spouses)
+                self.assertEqual([e for e in own_events(tree, tree.people["Tavo"]) if e.kind == "marriage"], [])
+                for mode in ("hide", "names", "exclude"):
+                    text = export_gedcom(tree, GedcomOptions(living=mode))[0]
+                    self.assertNotIn("1997", text)
+                    self.assertNotIn("Plovermere", text)
+
+    def test_partners_stay_in_the_order_of_the_note(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for key, extra in (("Tavo", 'spouse: ["[[Zev]]", "[[Ava]]"]\n'), ("Ava", ""), ("Zev", "")):
+                Path(folder, f"{key}.md").write_text(f"---\ntype: person\nname: {key} Dell\ndied: 1990\n{extra}---\n", encoding="utf-8")
+            self.assertEqual(model.load(folder).people["Tavo"].spouses, ["Zev", "Ava"])
+
+    def test_a_wedding_more_than_110_years_ago_may_be_shown_without_a_partner(self):
+        for year, shown in ((1888, True), (1988, False)):
+            tree = self._ged("0 @A@ INDI", "1 NAME Kera /Tirn/", "1 DEAT Y", "1 EVEN", "2 TYPE marriage", f"2 DATE {year}", "2 PLAC Weddle")
+            for mode in ("hide", "names", "exclude"):
+                with self.subTest(year=year, mode=mode):
+                    self.assertEqual("Weddle" in export_gedcom(tree, GedcomOptions(living=mode))[0], shown)
 
     def test_a_wedding_outside_a_family_stays_private_when_read_again(self):
         tree = self._ged("0 @A@ INDI", "1 NAME Kera /Tirn/", "1 DEAT Y", "1 FAMS @F@", "0 @B@ INDI", "1 NAME Pilo /Tirn/", "1 DEAT Y",
