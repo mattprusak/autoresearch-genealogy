@@ -165,6 +165,19 @@ class PageTests(unittest.TestCase):
         for name in ("Ann Lee (née Reed)", "Ольга Петрова (урожд. Иванова)"):
             self.assertEqual(living.name(model.Person("D", name, name.split()[1])), name)
 
+    def test_russian_patronymic_and_inflected_surname_do_not_hide_dead_relatives(self):
+        living = private.Living(model.Tree({
+            "L": model.Person("L", "Вера Петровна Соколова (урожд. Орлова)", "Орлов", living=True),
+        }, root="L"))
+        self.assertTrue(living.named_in("Письмо: Вера Петровна Орлова"))
+        self.assertTrue(living.named_in("Вера Соколова"))
+        for dead_name, family in (
+            ("Нина Петровна Орлова (урожд. Белова)", "Белов"),
+            ("Дарья Петровна Орлова", "Орлов"),
+        ):
+            self.assertEqual(living.name(model.Person("D", dead_name, family)), dead_name)
+            self.assertFalse(living.named_in(dead_name))
+
     def test_russian_remarks_go_and_a_name_in_index_order_is_no_place(self):
         living = private.Living(model.Tree({"L": model.Person("L", "Мира Тумова", "Тумова", living=True)}, root="L"))
         for name in ("Ада Валь (мать Миры Тумовой)", "Ада Валь, мать Миры"):

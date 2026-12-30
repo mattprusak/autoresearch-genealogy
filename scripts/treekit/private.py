@@ -71,6 +71,7 @@ _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
 _REGIONS = {"alberta", "arizona", "carolina", "chad", "cuba", "dakota", "florida", "georgia", "india", "indiana", "ireland",
             "israel", "jordan", "kenya", "malta", "montana", "nevada", "victoria", "virginia"}
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
+_PATRONYMIC = re.compile(r"[а-яё]+(?:ович|евич|овна|евна|ична|инична)\Z")
 
 
 def _pairs(tree: Tree, person: Person):
@@ -87,7 +88,7 @@ def _pairs(tree: Tree, person: Person):
             continue  # "Mother of Robin Example" is not her name.
         elif words:
             surnames.add(words[-1])
-            given.update(word for word in words[1:-1] if len(word) > 1)
+            given.update(word for word in words[1:-1] if len(word) > 1 and not _PATRONYMIC.fullmatch(word))
             given.add(words[0])  # Even "T. Example" says who it is.
     surnames.update(normalize(tree.people[s].surname or "") for s in person.spouses if s in tree.people)
     last = {name.split()[-1] for name in surnames if name}
@@ -172,6 +173,10 @@ class Living:
         surname = normalize(person.surname or "").split()[-1:] or last[-1:]
         if surname and surname[0] in _SUFFIXES:
             surname = last[-1:]
+        # A married or gender-inflected surname in the person's own name (before any comma/aside) is also theirs.
+        head = [word for word in normalize(_ASIDE.sub(" ", text.split(",")[0])).split() if word not in _SUFFIXES]
+        if len(head) > 1 and head[-1] not in surname:
+            surname.append(head[-1])
         # "Mother of Robin" can stand where a name should be. That is not her own name.
         remark = words[1:2] == ["of"]
         # Sisters share a maiden name, and the one who died keeps hers.
