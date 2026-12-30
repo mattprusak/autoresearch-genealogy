@@ -47,7 +47,7 @@ DEFAULT_VAULT = os.path.join(os.path.dirname(SCRIPT_DIR), "vault")
 #   "**Full Name** ( ... )"  or  "**Full Name ( ... )**"
 # Require a proper-noun first token (Cap + lowercase) so all-caps labels
 # ("SECOND MARRIAGE", "FS-attached") are not mistaken for people.
-NAME_TOKEN_FIRST = r"[A-ZÀ-Ý][a-zà-ÿ][\w\.\-'À-ÿ]*"
+NAME_TOKEN_FIRST = r"[A-ZÀ-ÝА-ЯЁІЇЄҐЎ][a-zà-ÿа-яёіїєґў][\w\.\-'À-ÿ]*"
 NAME_TOKEN_REST = r"[\w\.\-'À-ÿ]+"
 # Capture the parenthetical too (group 2) so we can confirm the entry is a person.
 HDR_A = re.compile(
@@ -61,7 +61,8 @@ GEN_HDR = re.compile(r"^#{1,4}\s+Generation\s+(\d+)", re.MULTILINE | re.IGNORECA
 
 # A real person entry's parenthetical carries a date signal (a year, or a
 # b./d./m./bapt marker). Bolded section labels and society/order names do not.
-DATE_SIGNAL = re.compile(r"\b\d{3,4}\b|\b[bdm]\.\s|\bborn\b|\bdied\b|\bbapt|\bc\.\s*\d", re.IGNORECASE)
+DATE_SIGNAL = re.compile(r"\b\d{3,4}\b|\b[bdm]\.\s|\bborn\b|\bdied\b|\bbapt|\bc\.\s*\d"
+                         r"|\b(?:род|ум|крещ)\.|\bродил|\bумер|\bкрещ[её]н", re.IGNORECASE)
 # A 4-digit number inside the NAME itself means it isn't a person name
 # ("Order of Three Crusades 1096-1192", "Researched 18 JUN 2026").
 NAME_HAS_YEAR = re.compile(r"\d{4}")
@@ -71,6 +72,7 @@ NAME_HAS_YEAR = re.compile(r"\d{4}")
 NAME_CONNECTORS = {
     "of", "de", "del", "della", "delle", "dei", "di", "da", "la", "le", "du",
     "van", "von", "der", "den", "the", "e", "y", "d'", "dell'",
+    "фон", "де", "оглы", "кызы",
 }
 
 
@@ -241,4 +243,7 @@ def _declared(base, declared):
 
 
 if __name__ == "__main__":
+    # A Windows console may not know every letter in a name.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
