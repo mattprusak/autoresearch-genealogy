@@ -444,6 +444,18 @@ class ReaderTests(unittest.TestCase):
                 self.note("Kit", f"name: Мира Тумова\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")
                 self.assertEqual(model.load(self.folder).people["Kit"].living, living)
 
+    def test_russian_letters_in_an_old_encoding(self):
+        ged = "0 HEAD\n{}0 @A@ INDI\n1 NAME Мира /Тумова/\n1 DEAT жива\n1 NOTE Kept bees, и сад у неё был\n"
+        for char in ("1 CHAR WINDOWS-1251\n", "1 CHAR CP1251\n", "1 CHAR ANSI\n", ""):
+            with self.subTest(char=char):
+                person = self.read(ged.format(char), "cp1251").people["A"]
+                self.assertEqual((person.name, person.living), ("Мира Тумова", True))
+        # One odd row of letters does not make a Western file Russian.
+        ged = "0 HEAD\n{}0 @A@ INDI\n1 NAME Zoë /Çinar/\n1 NOTE Née à Orléans, élevée à Besançon. ÄÖÜß\n"
+        for char in ("1 CHAR WINDOWS-1252\n", "1 CHAR ANSI\n", ""):
+            with self.subTest(char=char):
+                self.assertEqual(self.read(ged.format(char), "cp1252").people["A"].name, "Zoë Çinar")
+
     def test_a_name_that_says_living(self):
         old = "1 BIRT\n2 DATE 1850\n"
         self.assertTrue(self.read("0 @A@ INDI\n1 NAME Living /Example/\n" + old).people["A"].living)

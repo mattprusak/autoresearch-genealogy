@@ -332,6 +332,15 @@ class _Record:
         return item.value.strip() if item else ""
 
 
+def _old_encoding(data: bytes) -> str:
+    """Tell Russian from Western European letters in a file that does not say it well.
+
+    Western words have an accented letter here and there. In Russian the whole word is made of such bytes.
+    """
+    words = re.findall(rb"[\xa8\xb8\xc0-\xff]{3,}", data)
+    return "cp1251" if 2 * sum(map(len, words)) > len(re.findall(rb"[\x80-\xff]", data)) else "cp1252"
+
+
 def _decode(data: bytes, tree: Tree) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16", errors="replace")
@@ -340,13 +349,15 @@ def _decode(data: bytes, tree: Tree) -> str:
     if re.search(rb"(?im)^\s*1\s+CHAR\s+ANSEL\b", data):
         tree.warnings.append("This file uses ANSEL. Some letters may look wrong. Export it as UTF-8 if you can.")
         return data.decode("cp1252", errors="replace")
+    if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:CP|WINDOWS-?)1251\b", data):
+        return data.decode("cp1251", errors="replace")
     if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:ANSI|CP1252|WINDOWS-1252)\b", data):
-        return data.decode("cp1252", errors="replace")
+        return data.decode(_old_encoding(data), errors="replace")
     text = data.decode("utf-8-sig", errors="replace")
     # Broken letters in a UTF-8 file must not garble every other name. In another
     # encoding hardly any accented letter happens to be valid UTF-8.
     if "\ufffd" in text and not any("\x7f" < char != "\ufffd" for char in text):
-        return data.decode("cp1252", errors="replace")
+        return data.decode(_old_encoding(data), errors="replace")
     return text
 
 
