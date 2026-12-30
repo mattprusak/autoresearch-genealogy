@@ -177,6 +177,73 @@ class PageTests(unittest.TestCase):
         for place in ("Quill, Jordan", "Quill County, Ohio"):
             self.assertEqual(living.place(place), place)
 
+    def living_people(self, *names):
+        return private.Living(model.Tree({name: model.Person(name, name, name.split()[-1], living=True) for name in names}, root=names[0]))
+
+    def test_russian_names_are_found_in_every_case(self):
+        for name, texts in (
+                ("Мира Тумова", ("Письмо от Миры Тумовой", "Передано Мире Тумовой", "Тумову Миру спросить", "Записано с Мирой Ивановной Тумовой")),
+                ("Андрей Покровский", ("Рассказ Андрея Покровского", "Андрею Покровскому", "вместе с Андреем Покровским", "об Андрее Покровском")),
+                ("Мария Белая", ("Марии Белой", "Марию Белую", "с Марией Белой")), ("Игорь Валь", ("Игоря Валя", "с Игорем Валем")),
+                ("Павел Кравец", ("Павла Кравца", "Павлу Кравцу")), ("Лев Тумов", ("Льва Тумова", "со Львом Тумовым", "Лев и Ада Тумовы")),
+                ("Ада Тумченко", ("Аде Тумченко",)), ("Zoë Vale", ("Letter from Zoe Vale",))):
+            living = self.living_people(name)
+            for text in (name, *texts):
+                with self.subTest(text=text):
+                    self.assertTrue(living.named_in(text))
+                    self.assertEqual(living.clean(text), "")
+        living = self.living_people("Мира Тумова")
+        for text in ("Мира Валь", "Ада Тумова", "мир и труд", "Ревизская сказка деревни Тумово"):
+            self.assertEqual(living.clean(text), text)
+        tree = self.two_dead("1 NAME Ада /Валь/\n1 DEAT Y\n", child="Мира /Тумова/")
+        with self.assertRaisesRegex(ValueError, "title"):
+            page.render(tree, title="Семья Миры Тумовой")
+
+    def test_the_dead_keep_russian_names_that_look_like_another_case(self):
+        living = self.living_people("Александра Валь", "Иван Тумов")
+        for name in ("Александр Валь", "Иван Тумов", "Дед Иван Тумов", "Ада Валь", "Иван Дедов", "Анна Сынова", "Пётр Внуков"):
+            self.assertEqual(living.name(model.Person("D", name, name.split()[-1])), name)
+        for name in ("Дед Ивана Тумова", "Мать Александры Валь"):
+            for check_living in (True, False):
+                self.assertEqual(living.name(model.Person("D", name, name.split()[-1]), check_living=check_living), "", name)
+        for name in ("Ада Валь и Иван Тумов", "Ада Валь, у дочери Александры", "Ада Валь (со слов Ивана)", "Ада Валь (жива)",
+                     "Ада Валь (тел. 12-34-56)", "Ада Валь, бабушка Ивана"):
+            self.assertEqual(living.name(model.Person("D", name, "Валь")), "Ада Валь", name)
+
+    def test_russian_places_stay_and_remarks_go(self):
+        living = self.living_people("Мира Тумова")
+        for place in ("Тверь", "с. Дедово, Тверская губерния", "Братск", "Сестрорецк", "Живой Ключ, Тверская губерния", "Дом престарелых, Тверь",
+                      "Церковь Казанской иконы Божией матери, Тверь", "Троицкий собор, Тверь", "Мирный, Тверская губерния"):
+            self.assertEqual(living.place(place), place)
+        for remark in ("у дочери, Тверь", "Тверь, со слов внучки", "живёт в Твери", "Проживает в Твери", "дом Миры, Тверь", "Квартира Миры, Тверь",
+                       "у Миры Тумовой, Тверь", "рядом с мужем, Тверь", "могила отца, Тверь"):
+            self.assertEqual(living.place(remark), "", remark)
+
+    def test_russian_phone_numbers_and_remarks_about_the_living_go(self):
+        living = self.living_people("Мира Тумова")
+        for number in ("8 (495) 123-45-67", "8-903-123-45-67", "8 903 123 45 67", "8(4822)12-34-56", "+7 495 123-45-67", "(495) 123-45-67",
+                       "495 123-45-67", "123-45-67", "89031234567", "тел. 12-34-56", "Телефон: 2-34-56", "моб. 903 1234567"):
+            with self.subTest(number=number):
+                self.assertNotRegex(living.clean(f"Архив, {number}, Тверь"), r"\d")
+        for text in ("Архив, ф. 350, оп. 2, д. 1234", "12-03-1890", "1890-12-31", "Перепись 1897, № 123-45", "1850-1860, 1861-1870"):
+            self.assertEqual(living.clean(text), text)
+        for text in ("Живёт в Твери", "сын жив", "Проживает у дочери", "ещё в живых"):
+            self.assertEqual(living.clean(text), "", text)
+        self.assertEqual(living.clean("Жил в Твери, держал пчёл"), "Жил в Твери, держал пчёл")
+
+    def test_nothing_about_a_living_person_in_a_russian_file(self):
+        year = date.today().year
+        tree = self.gedcom(
+            f"0 @A@ INDI\n1 NAME Мира /Тумова/\n1 BIRT\n2 DATE {year - 40}\n1 DEAT жива\n1 FAMC @F@\n"
+            f"0 @B@ INDI\n1 NAME Ада /Тумова/\n1 BIRT\n2 DATE {year - 89}\n1 DEAT\n2 DATE 1999\n2 PLAC у дочери Миры, Тверь\n"
+            "1 NOTE Письмо от Миры Тумовой, 8 (495) 123-45-67\n1 NOTE Держала пчёл.\n1 SOUR Рассказ Миры Тумовой\n0 @F@ FAM\n1 WIFE @B@\n1 CHIL @A@\n")
+        for details in (False, True):
+            html = page.render(tree, details=details)
+            for secret in ("Мир", "дочери", "123-45", str(year - 40)):
+                self.assertNotIn(secret, html)
+            self.assertIn("Ада Тумова", html)
+            self.assertEqual("Держала пчёл." in html, details)
+
     def test_ordinary_places_stay_and_remarks_go(self):
         private = page.Living(self.two_dead("1 NAME Mary /King/\n", child="Zorali"))
         for place in ("St. Mary's Hospital, King County, Washington", "Assisted Living Center, Harbor Town",
