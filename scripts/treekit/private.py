@@ -45,6 +45,8 @@ _RUSSIAN_KIN = (r"мать|матерью|(?<!ожией )(?<!ожьей )мат
                 r"(?:пра)*(?:дед|внук)(?:а|у|ом|е)?|(?:т[её]т|дяд)(?:я|и|е|ю|ей)|племянник(?:а|у|ом|е)?|племянниц(?:а|ы|е|у|ей)")
 _KIN = (r"(?:great[- ]?)*(?:grand|step|god)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
         r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|granny|" + _RUSSIAN_KIN)
+# "Остался жив" means that somebody survived, as in a war. It does not say that he is alive today.
+_SURVIVED = re.compile(r"\bоста(?:лся (?:жив|в живых)|лась (?:жива|в живых))\b", re.I)
 _HOME = r"(?:home|house|place|flat|apartment|room|residence|address|дом(?:а|у|е)?|квартир[аые]|комнат[аые])"
 # Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
@@ -275,6 +277,8 @@ class Living:
     def clean(self, text: str | None, instead: str = "") -> str:
         """Leave out a text that seems to name a living person, and any contact details."""
         text = (text or "").strip()
-        if _ALIVE.search(text) or self.named_in(text):
+        # "Сын остался жив" is about a relative, who may still be living.
+        relative = re.search(rf"\b(?:{_RUSSIAN_KIN})\b", text, re.I)
+        if _ALIVE.search(text if relative else _SURVIVED.sub(" ", text)) or self.named_in(text):
             return instead
         return CONTACT.sub("(contact left out)", text)

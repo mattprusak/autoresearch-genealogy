@@ -231,6 +231,13 @@ class PageTests(unittest.TestCase):
             self.assertEqual(living.clean(text), "", text)
         self.assertEqual(living.clean("Жил в Твери, держал пчёл"), "Жил в Твери, держал пчёл")
 
+    def test_a_note_that_somebody_survived_stays(self):
+        living = self.living_people("Мира Тумова")
+        for text in ("Был ранен под Ржевом, остался жив", "Осталась жива после блокады", "Из всей роты остался в живых один"):
+            self.assertEqual(living.clean(text), text)
+        for text in ("Сын остался жив", "Мира Тумова осталась жива", "Остался жив, живёт в Твери", "Остались живы", "Жив на 1985 г."):
+            self.assertEqual(living.clean(text), "", text)
+
     def test_nothing_about_a_living_person_in_a_russian_file(self):
         year = date.today().year
         tree = self.gedcom(
