@@ -12,6 +12,8 @@ Genealogical research in Belarus requires tracking shifting historical jurisdict
 
 ## Core Archival Structure
 
+Belarusian state archives do **not** have an open online scan portal (no public AIS). Archive websites publish digitized inventories (*opisi*) only; actual document scans are obtained via formal requests, in-person reading rooms, or third-party microfilms on FamilySearch.
+
 ### Pre-1917 Records: NIAB (Minsk and Grodno)
 Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in oblast archives, Belarus centralizes pre-1917 records in two National Historical Archives:
 
@@ -33,10 +35,10 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **Searchable**: Browse and directory search (in Russian and Belarusian)
 - **AI accessibility**: AI-readable
 
-### SODDNAF (Belarusian State Archives Catalog)
-- **URL**: https://sodd.by/
-- **Coverage**: Official catalog of Belarusian state archives (six republican and 25 regional archives), described by record group (fond), inventory (opis), file (delo), and document.
-- **Cost**: Free to browse basic descriptions; some services require registration
+### SODDNAF and Fond Catalog (Belarusian State Archives)
+- **URL**: https://sodd.by/ and https://fk.archives.gov.by/
+- **Coverage**: Official catalogs of Belarusian state archives (six republican and 25 regional/zonal archives), described by record group (fond), inventory (opis), file (delo), and document. `fk.archives.gov.by` is especially useful for checking Soviet-era oblast and zonal archive fonds.
+- **Cost**: Free to browse basic descriptions; some services on `sodd.by` require registration
 - **Searchable**: Quick search by word or partial word in Russian
 - **AI accessibility**: AI-readable (in Russian)
 - **Use**: Identify which archive holds a settlement's records and obtain exact call numbers before submitting an inquiry. (Checked 2026-12-22)
@@ -70,12 +72,33 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **Searchable**: Yes (by surname, town, and record type)
 - **AI accessibility**: AI-searchable
 
-### Familio (Places and Regional Chats)
-- **URL**: https://familio.org/ and https://chat.familio.org/
-- **Coverage**: Historical place directory mapping modern settlements to pre-1917 guberniyas, uyezds, volosts, and parishes, plus volunteer-run regional Telegram chats (including Belarus, NIAB, and oblast-specific groups) where researchers share surviving inventory notes and handwriting help.
+### Familio, GenIndex, and Regional Chats
+- **URL**: https://familio.org/, https://genindex.ru/, and https://chat.familio.org/
+- **Coverage**: Historical place directory mapping modern settlements to pre-1917 guberniyas, uyezds, volosts, and parishes, plus volunteer-indexed catalogs (`genindex.ru` aggregates them by oblast with filters by source type and years) and regional Telegram chats (including Belarus, NIAB, and oblast-specific groups) for inventory notes and handwriting help.
 - **Cost**: Free
-- **Searchable**: Place and surname search on the portal; community Q&A in chats
+- **Searchable**: Place, surname, and catalog search on the portals; community Q&A in chats
 - **AI accessibility**: Browser-only
+
+### Parish Map (shappoff.github.io) and Radzima.net
+- **URL**: https://shappoff.github.io/prikhody and https://www.radzima.net/ru/
+- **Coverage**: Interactive parish map and settlement/ATD directories showing metric book survival with direct links to FamilySearch collections.
+- **Cost**: Parish Map is free; Radzima.net requires a paid premium account for full metric book survival details
+- **Searchable**: Map/place browse and settlement search
+- **AI accessibility**: Browser-only
+
+### Dapamozhnik and Adveku
+- **URL**: https://helper.archonline.by/ and https://adveku.by/blog/
+- **Coverage**: Dapamozhnik provides surname geographic distribution across Belarus and historical settlement ATD; Adveku publishes practical methodology articles on Belarusian archival research.
+- **Cost**: Free
+- **Searchable**: By surname and settlement on Dapamozhnik
+- **AI accessibility**: Browser-only
+
+### WWII: Partizany.by and Pamyat Books (*Knigi Pamyat*)
+- **URL**: https://partizany.by/ and https://forum.vgd.ru/45/19396/0.htm?a=stdforum_view&o=
+- **Coverage**: `partizany.by` indexes Belarusian partisans and underground fighters with digitized award and personnel sheets. District-level *Knigi Pamyat* memorial books (partial online index on VGD) list both fallen soldiers and deported or murdered civilians.
+- **Cost**: Free
+- **Searchable**: By name and unit on `partizany.by`; forum/volume browse on VGD
+- **AI accessibility**: Browser-only (`partizany.by`), AI-readable (VGD)
 
 ## Record Types
 
