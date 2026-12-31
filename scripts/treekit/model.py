@@ -332,6 +332,15 @@ class _Record:
         return item.value.strip() if item else ""
 
 
+def _old_encoding(data: bytes) -> str:
+    """Tell Russian from Western European letters in a file that does not say it well.
+
+    Western words have an accented letter here and there. In Russian the whole word is made of such bytes.
+    """
+    words = re.findall(rb"[\xa8\xb8\xc0-\xff]{3,}", data)
+    return "cp1251" if 2 * sum(map(len, words)) > len(re.findall(rb"[\x80-\xff]", data)) else "cp1252"
+
+
 def _decode(data: bytes, tree: Tree) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16", errors="replace")
@@ -340,13 +349,15 @@ def _decode(data: bytes, tree: Tree) -> str:
     if re.search(rb"(?im)^\s*1\s+CHAR\s+ANSEL\b", data):
         tree.warnings.append("This file uses ANSEL. Some letters may look wrong. Export it as UTF-8 if you can.")
         return data.decode("cp1252", errors="replace")
+    if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:CP|WINDOWS-?)1251\b", data):
+        return data.decode("cp1251", errors="replace")
     if re.search(rb"(?im)^\s*1\s+CHAR\s+(?:ANSI|CP1252|WINDOWS-1252)\b", data):
-        return data.decode("cp1252", errors="replace")
+        return data.decode(_old_encoding(data), errors="replace")
     text = data.decode("utf-8-sig", errors="replace")
     # Broken letters in a UTF-8 file must not garble every other name. In another
     # encoding hardly any accented letter happens to be valid UTF-8.
     if "\ufffd" in text and not any("\x7f" < char != "\ufffd" for char in text):
-        return data.decode("cp1252", errors="replace")
+        return data.decode(_old_encoding(data), errors="replace")
     return text
 
 
@@ -441,23 +452,36 @@ def _sources(record, titles):
     return [name for item in record.all("SOUR") if (name := _resolve(item.value, titles))]
 
 
-_ALIVE = re.compile(r"\b(?:living|alive|still with us)\b", re.I)
+# "Не жив" and "нет в живых" are Russian for dead. Without these words they mean the opposite.
+RUSSIAN_ALIVE = (r"(?<!не )жив(?:а|ы|ой|ая|[её]т|ут|ущ\w+)?|прожива(?:ет|ют|ющ\w+)|здравству(?:ет|ют|ющ\w+)"
+                 r"|(?<!нет )(?<!уже )в живых")
+_RUSSIAN_DIED = r"(?:умер(?:ла|ли)?|умирал[аи]?|скончал(?:ся|ась|ись)|погиб(?:ла|ли)?|похоронен[аы]?|убит[аы]?)"
+_ALIVE = re.compile(rf"\b(?:living|alive|still with us|{RUSSIAN_ALIVE})\b", re.I)
 # People die in an assisted living center, so a place counts only if it says nothing else.
-_ALIVE_PLACE = re.compile(r"\W*(?:(?:is|still|currently|now) )*(?:living|alive)\W*", re.I)
+# No Russian place begins with "живёт" (he or she lives), so there the rest does not matter.
+_ALIVE_PLACE = re.compile(rf"\W*(?:(?:is|still|currently|now|ещ[её]|пока|сейчас|ныне) )*"
+                          rf"(?:(?:living|alive|{RUSSIAN_ALIVE})\W*|(?:жив[её]т|проживает)\b.*)", re.I)
 # "Not deceased", "Deceased: No", "no, asked in 2024" and "dead?" are no evidence of a death.
 _DOUBT = re.compile(r"\b(?:not|never|no|\w+n['\u2019]t|if|whether|may|might)\s+(?:(?:known to be|yet|been|be|he|she|they|is|are|was|has|"
                     r"have|actually|really|currently)\s+){0,3}(?:dead|deceased|died|death|passed|buried|gone)\b"
-                    r"|(?:(?:^|\b(?:dead|deceased|died|death|buried)\b)\W*|[:=?/][^\w:=?/]*)(?:no|n|never|false|not yet)\W*(?:$|[,;.()])"
+                    rf"|(?:(?:^|\b(?:dead|deceased|died|death|buried|смерть|{_RUSSIAN_DIED})\b)\W*|[:=?/][^\w:=?/]*)"
+                    r"(?:no|n|never|false|not yet|(?:(?:ещ[её]|пока) )?нет|никогда)\W*(?:$|[,;.()])"
+                    rf"|\bне (?:(?:ещ[её]|пока) )?{_RUSSIAN_DIED}\b|\b{_RUSSIAN_DIED} ли\b"
+                    rf"|\b(?:возможно|может быть|якобы)\W+(?:уже )?{_RUSSIAN_DIED}\b"
+                    r"|\bсмерть не ?подтвержд\w+|\bнеподтвержд\w+ смерть"
                     r"|\b(?:dead|deceased|died|death)\W+(?:(?:is|was) )?(?:un|not )(?:confirmed|verified|proven|certain|sure)\b"
                     r"|\b(?:unconfirmed|unverified|rumou?red|alleged) (?:to be |to have |report of )?(?:dead|deceased|died|death)\b"
                     r"|^(?=\D*[^\W\d_])\D*\?[^\w?]*$", re.I)
-_DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true)\b", re.I)
+_DEAD = re.compile(r"\b(?:dead|deceased|died|stillborn|infant|infancy|child|childhood|young|yes|y|true"
+                   rf"|{_RUSSIAN_DIED}|умерш\w+|покойн\w+|м[её]ртв\w*|мертворожд\w+|младен\w+|в детстве|реб[её]нком|да"
+                   r"|не жив[аы]?|нет (?:уже )?в живых|не верну(?:лся|лась|лись))\b", re.I)
 # A text that begins with a date, although no program would write it that way.
 _WHEN = re.compile(r"\W*(?:(?:in|on|about|around|approx|approximately|early|mid|late|spring|summer|"
                    r"autumn|fall|winter|before|after|between|circa|ca|c)\W+)*"
                    r"(?:0?[1-9]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W+\d)", re.I)
 _BLANK = re.compile(r"[\W_0]*|n|n/?a|na|unk|unknown|not known|none|nil|null|private|tbd|todo|present|false"
-                    r"|(?:no|not|never)\b.*", re.I)
+                    r"|н/?д|неизвестн\w*(?: (?:где|когда))?"
+                    r"|(?:no|not|never|(?:(?:ещ[её]|пока) )?(?:нет|не|никогда))\b.*", re.I)
 
 
 def _fate(entries: list[str], place: str = "", backed: bool = False) -> str:

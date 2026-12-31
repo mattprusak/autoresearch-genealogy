@@ -418,6 +418,44 @@ class ReaderTests(unittest.TestCase):
                 self.note("Kit", f"name: Kit Example\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")
                 self.assertEqual(model.load(self.folder).people["Kit"].living, living)
 
+    def test_a_russian_death_entry_follows_the_same_rules(self):
+        birth = ("1 BIRT", f"2 DATE {date.today().year - 90}")
+        for entry in (("1 DEAT жив",), ("1 DEAT Жива",), ("1 DEAT ещё в живых",), ("1 DEAT живёт в Твери",), ("1 DEAT нет",),
+                      ("1 DEAT пока нет",), ("1 DEAT неизвестно",), ("1 DEAT нет данных",), ("1 DEAT н/д",), ("1 DEAT не умер",),
+                      ("1 DEAT", "2 DATE жив"), ("1 DEAT", "2 DATE ещё не умерла"), ("1 DEAT", "2 DATE (умер: нет)"),
+                      ("1 DEAT", "2 DATE умер?"), ("1 DEAT", "2 DATE неизвестно, умер ли он"), ("1 DEAT", "2 DATE возможно, умер"),
+                      ("1 DEAT Y", "2 DATE смерть не подтверждена"), ("1 DEAT", "2 DATE жива, спрошена в 2024"),
+                      ("1 DEAT", "2 PLAC жив"), ("1 DEAT", "2 PLAC Неизвестно"), ("1 DEAT", "2 PLAC неизвестно где"),
+                      ("1 DEAT", "2 PLAC Ещё жива"), ("1 DEAT", "2 PLAC проживает в Твери"), ("1 DEAT", "2 CAUS неизвестна")):
+            with self.subTest(entry=entry):
+                person = self.person(*birth, *entry)
+                self.assertTrue(person.living)
+                self.assertFalse(person.death)
+        for entry in (("1 DEAT да",), ("1 DEAT умер",), ("1 DEAT", "2 DATE умерла в детстве"), ("1 DEAT", "2 DATE не жив"),
+                      ("1 DEAT нет в живых",), ("1 DEAT", "2 DATE уже нет в живых"), ("1 DEAT", "2 DATE умер, год неизвестен"),
+                      ("1 DEAT не вернулся с фронта",), ("1 DEAT пропал без вести",), ("1 DEAT", "2 PLAC Тверь"),
+                      ("1 DEAT", "2 PLAC Живой Ключ"), ("1 DEAT", "2 DATE неизвестно", "2 PLAC Тверь"),
+                      ("1 DEAT", "2 DATE не позднее 1950"), ("1 DEAT", "2 AGE 71 год"), ("1 DEAT", "2 CAUS тиф")):
+            with self.subTest(entry=entry):
+                self.assertFalse(self.person(*birth, *entry).living)
+        for died, living in (("жив", True), ("нет", True), ("неизвестно", True), ("спросить тётю Аду", True),
+                             ("умер", False), ("нет в живых", False), ("1990", False)):
+            with self.subTest(died=died):
+                self.note("Kit", f"name: Мира Тумова\nroot: true\nborn: {date.today().year - 90}\ndied: {died}")
+                self.assertEqual(model.load(self.folder).people["Kit"].living, living)
+
+    def test_russian_letters_in_an_old_encoding(self):
+        ged = "0 HEAD\n{}0 @A@ INDI\n1 NAME Мира /Тумова/\n1 DEAT жива\n1 NOTE Kept bees, и сад у неё был\n"
+        for char in ("1 CHAR WINDOWS-1251\n", "1 CHAR CP1251\n", "1 CHAR ANSI\n", ""):
+            with self.subTest(char=char):
+                person = self.read(ged.format(char), "cp1251").people["A"]
+                self.assertEqual((person.name, person.living), ("Мира Тумова", True))
+        # One odd row of letters does not make a Western file Russian.
+        ged = "0 HEAD\n{}0 @A@ INDI\n1 NAME Zoë /Çinar/\n1 NOTE Née à Orléans, élevée à Besançon. ÄÖÜß\n"
+        for char in ("1 CHAR WINDOWS-1252\n", "1 CHAR ANSI\n", ""):
+            with self.subTest(char=char):
+                self.assertEqual(self.read(ged.format(char), "cp1252").people["A"].name, "Zoë Çinar")
+
     def test_a_name_that_says_living(self):
         old = "1 BIRT\n2 DATE 1850\n"
         self.assertTrue(self.read("0 @A@ INDI\n1 NAME Living /Example/\n" + old).people["A"].living)

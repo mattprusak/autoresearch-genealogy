@@ -17,7 +17,7 @@ from collections import defaultdict
 from dataclasses import replace
 from datetime import date
 
-from .model import COUPLE_EVENTS, Event, Person, Tree, normalize
+from .model import COUPLE_EVENTS, RUSSIAN_ALIVE, Event, Person, Tree, normalize
 
 # A date and a place say enough about these. The others need words from the file.
 PLAIN_EVENTS = {
@@ -31,26 +31,37 @@ CONTACT = re.compile(
     r"|\(\d{3,5}\) ?\d{3,4}[-. ]?\d{3,4}(?!\w)"
     r"|(?<!\w)\d{3}[-. ]\d{3}[-. ]\d{4}(?!\w)"
     r"|(?<!\w)0\d{2,4} \d{3,4} \d{3,4}(?!\w)"
-    r"|(?<!\w)\d{10,11}(?!\w)")
-_ALIVE = re.compile(r"\b(?:living|alive)\b", re.I)
+    r"|(?<!\w)\d{10,11}(?!\w)"
+    # Russian numbers end in pairs, as in 8 (495) 123-45-67. A short one needs a word such as "тел." before it.
+    r"|(?<!\w)8(?:[ ().-]{0,2}\d){10}(?!\w)"
+    r"|(?:\(\d{3,5}\) ?|(?<![\w-])(?:\d{3,5}[- ])?(?=\d{3}-))\d{1,3}[- ]\d\d[- ]\d\d(?![\w-])"
+    r"|(?<!\w)(?i:тел|телефон|моб|мобильный)\b[.:]{0,2} ?[\d(][\d ().-]{3,18}\d(?!\w)")
+_ALIVE = re.compile(rf"\b(?:living|alive|{RUSSIAN_ALIVE})\b", re.I)
+# In every case, because "у дочери" (at the daughter's) speaks of a daughter too. Some plurals are surnames, so
+# they are not here. "Божией матери" is the Mother of God in the name of a church.
+_RUSSIAN_KIN = (r"мать|матерью|(?<!ожией )(?<!ожьей )матери|от(?:ец|ца|цу|цом|це)|сын(?:а|у|ом|е)?|"
+                r"доч(?:ь|ери|ерью|ка|ки|ке|ку|кой)|муж(?:а|у|ем|е)?|(?:мам|пап|жен|вдов|сестр)(?:а|ы|е|у|ой)|"
+                r"вдов(?:ец|ца|цу|цом|це)|брат(?:а|у|ом|е)?|(?:пра)*(?:бабуш|дедуш|внуч)к(?:а|и|е|у|ой)|"
+                r"(?:пра)*(?:дед|внук)(?:а|у|ом|е)?|(?:т[её]т|дяд)(?:я|и|е|ю|ей)|племянник(?:а|у|ом|е)?|племянниц(?:а|ы|е|у|ей)")
 _KIN = (r"(?:great[- ]?)*(?:grand|step|god)?(?:son|daughter|child|children|mother|father|parent)|niece|nephew|cousin|"
-        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|granny|"
-        r"мать|отец|мама|папа|сын|дочь|муж|жена|вдова|вдовец|брат|сестра|бабушка|дедушка|дед|прабабушка|прадед|"
-        r"т[её]тя|дядя|внук|внучка|правнук|правнучка|племянник|племянница")
-_HOME = r"(?:home|house|place|flat|apartment|room|residence|address)"
+        r"wife|husband|widow|widower|brother|sister|aunt|uncle|mom|mum|dad|grandma|grandpa|granny|" + _RUSSIAN_KIN)
+# "Остался жив" means that somebody survived, as in a war. It does not say that he is alive today.
+_SURVIVED = re.compile(r"\bоста(?:лся (?:жив|в живых)|лась (?:жива|в живых))\b", re.I)
+_HOME = r"(?:home|house|place|flat|apartment|room|residence|address|дом(?:а|у|е)?|квартир[аые]|комнат[аые])"
 # Words in brackets behind a name that are not a second surname.
 _ASIDE = re.compile(r"\([^()]*\)?|\[[^\[\]]*\]?")
-_REMARK = re.compile(rf"\b(?:living|alive|cell|phone|call|email|informant|by|{_KIN})s?\b", re.I)
+_REMARK = re.compile(rf"\b(?:living|alive|cell|phone|call|email|informant|by|тел|телефон|со слов|{RUSSIAN_ALIVE}|{_KIN})s?\b", re.I)
 # "Kay Example, grandmother of Robin" keeps the name and loses the remark. Mi-son is a name.
 _TAIL = re.compile(
     rf"(?<=\w)\W+(?:the )?(?:{_KIN})s? (?:of|to)\b.*"
-    rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o)\s).*|(?<=\w)\s*[&+;].*", re.I)
+    rf"|(?<=\w)(?:['\u2019-]?\s|[^\w\s'\u2019\u2010\u2011-])\W*(?:(?-i:{_KIN})\b|(?:and|with|c/o|(?-i:и|со?|у))\s).*|(?<=\w)\s*[&+;].*", re.I)
 # "(née Example)" is part of a name. "(see Robin Example)" is a remark about somebody else.
 _BORN = r"(?:née|nee|born|maiden name|урожд\w*|рожд\w*|urozhd\w*)"
 _MAIDEN = re.compile(rf"\W*{_BORN}\W+[\w'\u2019-]+\W*", re.I)
 # A place that talks about somebody. Capital letters matter: "Sons of Jacob Cemetery" and "Our Lady" are places.
 _VISIT = re.compile(
     rf"(?<!assisted )(?<!senior )(?<!independent )\bliving\b(?! cent| facil| springs| water)|\balive\b|\binformant\b|\bc/o\b"
+    rf"|\b(?!жив(?:ой|ая)\b)(?:{RUSSIAN_ALIVE}|со слов)\b"
     rf"|\b(?:paid|bought|purchased|given|owned) (?:for )?by\b|\bcare of\b"
     rf"|(?:(?-i:\b{_HOME})|(?:^|,|\b(?:at|in|the)\b)\W*{_HOME}) of "
     r"(?!peace|the |refuge|correction|mercy|good|god|detention)"
@@ -71,6 +82,36 @@ _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
 _REGIONS = {"alberta", "arizona", "carolina", "chad", "cuba", "dakota", "florida", "georgia", "india", "indiana", "ireland",
             "israel", "jordan", "kenya", "malta", "montana", "nevada", "victoria", "virginia"}
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
+
+
+def _about(words: list[str]) -> bool:
+    """Whether a name only says who somebody was to somebody else, as in "Mother of Robin" or "Мать Миры"."""
+    return words[1:2] == ["of"] or len(words) > 1 and bool(re.fullmatch(_RUSSIAN_KIN, words[0]))
+
+
+def _russian_cases(word: str) -> set[str]:
+    """The other cases of a Russian name, because a letter "от Миры Тумовой" is from Мира Тумова.
+
+    ``normalize`` has turned й into и before. A few forms fit no real name, which only hides more.
+    """
+    if not re.fullmatch(r"[\u0400-\u04ff]{2,}", word) or word[-1] in "оеуыэю":
+        return set()
+    stem, short = word[:-1], word[:-2]
+    if word[-1] == "а":
+        forms = [stem + end for end in "ы и е у ои ою еи ых ым".split()]
+    elif word[-1] == "я":
+        forms = [stem + end for end in "и е ю еи ею".split()]
+        forms += [short + end for end in "ои ую еи юю ие ые их ых".split() if word[-2] in "ая"]
+    elif word[-1] == "ь":
+        forms = [stem + end for end in "я ю ем е и ью".split()]
+    elif word[-1] == "и":
+        forms = [stem + end for end in "я ю ем е".split()]
+        forms += [short + end for end in "ого ому его ему ым им ом ем ая яя ои еи ую юю ые ие ых их".split()]
+    else:
+        # Павел and Кравец lose a vowel, and Лев becomes Льва.
+        stems = {word, re.sub(r"е(?=[лц]$)", "", word), "льв" if word == "лев" else word}
+        forms = [stem + end for stem in stems for end in "а у ом ем е ы ым ых ои".split()]
+    return set(forms) - {word}
 
 
 def _pairs(tree: Tree, person: Person):
@@ -127,6 +168,7 @@ class Living:
         self._single = set()
         self._first = set()
         self._initials = defaultdict(set)
+        self._cases = defaultdict(set)
         for person in tree.people.values():
             if person.living:
                 pairs, single = _pairs(tree, person)
@@ -135,22 +177,31 @@ class Living:
                 for first, surname in pairs:
                     self._surnames[first].add(surname)
                     self._initials[surname].update(word[0] for name in [person.name, *person.aliases] for word in normalize(name).split())
+        for name in {*self._single, *self._first, *self._surnames, *(name for names in self._surnames.values() for name in names)}:
+            for form in _russian_cases(name):
+                self._cases[form].add(name)
 
-    def named_in(self, text: str | None, allowed=(), names_only: bool = False, apart: bool = False) -> bool:
+    def _readings(self, word: str) -> set[str]:
+        return {word, *self._cases.get(word, ())}
+
+    def named_in(self, text: str | None, allowed=(), names_only: bool = False, apart: bool = False, cases: bool = True) -> bool:
         """Whether a text names a living person.
 
         ``allowed`` holds pairs of names that may stand here. ``names_only`` skips
         names of one word, because Rose can also be a hill. With ``apart`` the first
-        name and the surname may stand anywhere in the text.
+        name and the surname may stand anywhere in the text. ``cases`` also finds
+        Russian names in another case. It is off for somebody's own name, because
+        Александр Петров, who died, is not his daughter Александра Петрова.
         """
-        words = normalize(text or "").split()
-        for i, word in enumerate(words):
-            if word in self._single and not names_only:
+        words = [self._readings(word) if cases else {word} for word in normalize(text or "").split()]
+        for i, readings in enumerate(words):
+            if readings & self._single and not names_only:
                 return True
-            # "Robin Lee Example", and "Example, Robin" as an index writes it.
-            near = words[:i] + words[i + 1:] if apart else words[max(i - 1, 0):i] + words[i + 1:i + 4]
-            if any((word, surname) not in allowed and surname in near for surname in self._surnames.get(word, ())):
-                return True
+            for word in readings & self._surnames.keys():
+                # "Robin Lee Example", and "Example, Robin" as an index writes it.
+                near = set().union(*(words[:i] + words[i + 1:] if apart else words[max(i - 1, 0):i] + words[i + 1:i + 4]))
+                if any((word, surname) not in allowed and surname in near for surname in self._surnames[word]):
+                    return True
         return False
 
     def name(self, person: Person, *, check_living: bool = True, first: list[str] | None = None) -> str:
@@ -164,25 +215,26 @@ class Living:
         words = _ASIDE.sub(aside, person.name).split()
         text = _TAIL.sub("", " ".join(word for word in words if not re.search(r"[\d@]", word))).strip(" ,;:-")
         words = normalize(text).split()
-        # "Mother of Robin" is a remark, so it is checked even when living names are shown.
-        if not check_living and words[1:2] != ["of"]:
+        # "Mother of Robin" can stand where a name should be. That is not her own name.
+        # It is a remark, so it is checked even when living names are shown.
+        remark = _about(words)
+        if not check_living and not remark:
             return text
         # A father and a son often share a name. The father keeps his.
         last = [word for word in normalize(person.surname or "").split() + words if word not in _SUFFIXES]
         surname = normalize(person.surname or "").split()[-1:] or last[-1:]
         if surname and surname[0] in _SUFFIXES:
             surname = last[-1:]
-        # "Mother of Robin" can stand where a name should be. That is not her own name.
-        remark = words[1:2] == ["of"]
         # Sisters share a maiden name, and the one who died keeps hers.
         surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
-        own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
+        # "Дед Иван Валь" is his own name, and "дед Ивана Валя" is not. Only the case tells them apart.
+        own = {(word, mine) for word in first or words for mine in surname} if words[1:2] != ["of"] else ()
         # "Robin (as a girl) Example" is still Robin Example, so in another name every word counts.
-        return "" if self.named_in(text, own, names_only=not remark, apart=first is not None) else text
+        return "" if self.named_in(text, own, names_only=not remark, apart=first is not None, cases=remark) else text
 
     def other_name(self, person: Person, name: str, *, check_living: bool = True) -> str:
         """Another name somebody went by, or nothing if it says who they were to somebody."""
-        if re.search(r"[\d@]", name) or _REMARK.search(name) or normalize(name).split()[1:2] == ["of"]:
+        if re.search(r"[\d@]", name) or _REMARK.search(name) or _about(normalize(name).split()):
             return ""
         # A living relative can share the surname, so only the first names of the main name count as their own.
         return self.name(replace(person, name=name), check_living=check_living, first=normalize(person.name).split())
@@ -196,7 +248,7 @@ class Living:
         owners = {normalize(word) for word in re.findall(r"(\w+)['\u2019]s\b", others)}
         # "Nursing Home of Robin". The first name is enough beside a home, but Martin's Ferry is a town.
         guest = any(len(word) > 1 and (word in self._surnames or word in self._first) for part in others.split(",")
-                    if re.search(rf"\b{_HOME}\b", part, re.I) for word in normalize(part).split())
+                    if re.search(rf"\b{_HOME}\b", part, re.I) for said in normalize(part).split() for word in self._readings(said))
 
         def institution(found):
             return found[0] if re.fullmatch(rf"(?:{_KIN})s?", found["owner"] or "", re.I) else " "
@@ -225,6 +277,8 @@ class Living:
     def clean(self, text: str | None, instead: str = "") -> str:
         """Leave out a text that seems to name a living person, and any contact details."""
         text = (text or "").strip()
-        if _ALIVE.search(text) or self.named_in(text):
+        # "Сын остался жив" is about a relative, who may still be living.
+        relative = re.search(rf"\b(?:{_RUSSIAN_KIN})\b", text, re.I)
+        if _ALIVE.search(text if relative else _SURVIVED.sub(" ", text)) or self.named_in(text):
             return instead
         return CONTACT.sub("(contact left out)", text)

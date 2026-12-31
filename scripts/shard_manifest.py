@@ -77,7 +77,7 @@ def load_shard_manifest(vault_dir: str) -> dict:
     path = os.path.join(vault_dir, "Family_Tree.md")
     if not os.path.exists(path):
         return {}
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         lines = f.readlines()
 
     manifest: dict = {}
