@@ -92,7 +92,8 @@ CORE_FILES.each do |file|
   errors << "duplicate lowercase core file #{lower}; use #{file}" if root_entries.include?(lower)
 end
 
-Dir[File.join(ROOT, "**/*.md")].sort.each do |path|
+Dir.glob("**/*.md", base: ROOT).sort.each do |relative_path|
+  path = File.join(ROOT, relative_path)
   text = File.read(path)
   errors << "#{rel(path)}: old confidence frontmatter remains" if text.match?(/^confidence:/)
 
