@@ -65,6 +65,13 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **Searchable**: By words on a page (use quotes for exact phrases)
 - **AI accessibility**: Browser-only (in Russian)
 
+### AIS Skarb
+- **URL**: https://archiveskarb.by/db/
+- **Coverage**: Volunteer-indexed database (430,000+ entries) covering Belarusian archive inventories, regional archive materials (such as Gomel Oblast), voter lists, and post-war pension files.
+- **Cost**: Free
+- **Searchable**: By surname, place, and archive call number
+- **AI accessibility**: Browser-only
+
 ### JewishGen
 - **URL**: https://www.jewishgen.org/
 - **Coverage**: Essential for Jewish communities across the Pale of Settlement (Minsk, Grodno, Mogilev, Vitebsk, and Vilna guberniyas). Includes town databases, vital record indexes, Yizkor books, and Holocaust records.
@@ -73,8 +80,8 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **AI accessibility**: AI-searchable
 
 ### Familio, GenIndex, and Regional Chats
-- **URL**: https://familio.org/, https://genindex.ru/, and https://chat.familio.org/
-- **Coverage**: Historical place directory mapping modern settlements to pre-1917 guberniyas, uyezds, volosts, and parishes, plus volunteer-indexed catalogs (`genindex.ru` aggregates them by oblast with filters by source type and years) and regional Telegram chats (including Belarus, NIAB, and oblast-specific groups) for inventory notes and handwriting help.
+- **URL**: https://familio.org/, https://genindex.ru/, https://chat.familio.org/, and https://t.me/uezdy
+- **Coverage**: Historical place directory mapping modern settlements to pre-1917 guberniyas, uyezds, volosts, and parishes, plus volunteer-indexed catalogs (`genindex.ru` aggregates them by oblast with filters by source type and years) and regional Telegram chats (including Belarus, `t.me/uezdy` uyezd directory, NIAB, and oblast-specific groups) for inventory notes and handwriting help.
 - **Cost**: Free
 - **Searchable**: Place, surname, and catalog search on the portals; community Q&A in chats
 - **AI accessibility**: Browser-only
@@ -94,8 +101,8 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **AI accessibility**: Browser-only
 
 ### WWII: Partizany.by and Pamyat Books (*Knigi Pamyat*)
-- **URL**: https://partizany.by/ and https://forum.vgd.ru/45/19396/0.htm?a=stdforum_view&o=
-- **Coverage**: `partizany.by` indexes Belarusian partisans and underground fighters with digitized award and personnel sheets. District-level *Knigi Pamyat* memorial books (partial online index on VGD) list both fallen soldiers and deported or murdered civilians.
+- **URL**: https://partizany.by/, https://pamyat-belarus.by/, and https://forum.vgd.ru/45/19396/0.htm?a=stdforum_view&o=
+- **Coverage**: `partizany.by` indexes Belarusian partisans and underground fighters with digitized award and personnel sheets. District-level *Knigi Pamyat* memorial books (digitized volumes on `pamyat-belarus.by` and partial index on VGD) list both fallen soldiers and deported or murdered civilians.
 - **Cost**: Free
 - **Searchable**: By name and unit on `partizany.by`; forum/volume browse on VGD
 - **AI accessibility**: Browser-only (`partizany.by`), AI-readable (VGD)
@@ -103,6 +110,8 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 ## Record Types
 
 For detailed descriptions of **Metric Books** (*metricheskie knigi*), **Revision Lists** (*revizskie skazki*), **Confession Registers** (*ispovednye rospisi*), and **ZAGS records**, see [the Russia and Ukraine guide](russia-ukraine.md#record-types). In Belarus, Catholic metric books are frequently in Latin or Polish, Orthodox books in Russian, and Uniate (Greek Catholic) records appear in older 18th and early 19th century collections.
+
+Where early 20th-century metric books were lost, also check the **18 January 1911 Empire-wide school census** (**LVIA Fond 567**), which preserves nominal student lists for Minsk and Mogilev guberniya public schools with ages, estates, native language, and distance from home to school.
 
 ## Search Strategy
 
