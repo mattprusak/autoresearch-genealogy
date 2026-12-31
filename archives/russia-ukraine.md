@@ -53,6 +53,13 @@ Genealogical research in Russia and Ukraine presents significant challenges: Cyr
 - **Cost**: Free (basic), subscription for full access
 - **AI accessibility**: AI-readable
 
+### Familio (Places Directory and Regional Chats)
+- **URL**: https://familio.org/ and https://chat.familio.org/
+- **Coverage**: Historical place directory mapping modern settlements to pre-1917 guberniyas, uyezds, volosts, and parishes, plus a network of regional and thematic Telegram chats (by oblast, archive, confession, and paleography) where researchers share finding-aid tips and handwriting help.
+- **Cost**: Free
+- **Searchable**: By surname and settlement on the portal; community Q&A in chats
+- **AI accessibility**: Browser-only
+
 ### Duck Inspector (Ukraine)
 - **URL**: https://inspector.duckarchive.com/
 - **Coverage**: Shows whether a Ukrainian archive file has already been scanned, and links to the scans. A [published walkthrough](https://larasgenealogy.blogspot.com/2025/09/ukrainan-online-records-use-duck.html) gets FamilySearch and Wikisource links for one register.
@@ -116,9 +123,18 @@ The Russian Empire's censuses, conducted 10 times between 1719 and 1858. They li
 
 Revision lists are the equivalent of the US census for pre-emancipation research: serfs were listed under their owner's estate. They provide a direct link between a serf family and a specific landowner, village, and estate. Available in state archives; some are being digitized on FamilySearch.
 
-### Confiscated Church Records
+### Confession Registers (Ispovednye Rospisi)
 
-After the 1917 Revolution, many church records were confiscated by the Soviet state and transferred to state archives. Ironically, this often preserved records that would otherwise have been lost. Civil registration (ZAGS, or Zapisi Aktov Grazhdanskogo Sostoyaniya) replaced church records as the official system.
+Annual Orthodox parish registers compiled by priests after Lent (and major fasts) listing every household in the parish, from infants to elders, with each person's exact age and relationship to the head of household. Unlike metric books (which only record events in a given year) or revision lists (conducted roughly every 15 to 20 years), confession registers provide an annual family snapshot that helps bridge gaps between revisions and verify ages.
+
+### Civil Registry Records (ZAGS, 1918 Onward)
+
+After the 1917 Revolution, church records were confiscated by the Soviet state and transferred to state archives. Civil registration (ZAGS, or *Zapisi Aktov Grazhdanskogo Sostoyaniya*) replaced church registers for births, marriages, and deaths.
+
+When requesting post-1918 records from ZAGS in Russia:
+- **Ask for a certificate with additional details (*spravka s inymi svedeniyami*)**, not just a duplicate vital certificate (*povtornoe svidetelstvo*). The full act entry often preserves birthplace, nationality, occupation, workplace, and residential address that are omitted from standard certificate forms.
+- **Direct kinship proof is strict**: Unlike historical archives, ZAGS offices require an unbroken chain of vital documents proving direct descent from the person named in the record (for closed or restricted entries).
+- **Unified registry (EGR ZAGS)**: Digitized entries in Russia can often be requested at any ZAGS office regardless of where the original paper register is held.
 
 ## Administrative Divisions
 
@@ -167,7 +183,7 @@ Jewish families in the Russian Empire were required to adopt fixed surnames in t
 
 1. **Determine the guberniya and uyezd** from immigration records. Ship manifests and naturalization papers often list the town of origin or guberniya.
 2. **Search FamilySearch** for digitized metric books from that area. Browse by guberniya, uyezd, and parish.
-   For Ukraine, find the surviving books for the town in the Metric Book Catalog, then look up their call numbers in Duck Inspector. For Belarus, see [the Belarus section of the Poland guide](poland.md#belarusian-connection).
+   For Ukraine, find the surviving books for the town in the Metric Book Catalog, then look up their call numbers in Duck Inspector. For Belarus, see [the Belarus guide](belarus.md).
 3. **For Jewish families**, search JewishGen town databases and vital records indexes. The JewishGen Locality Database identifies which records exist for each town.
 4. **Check revision lists** for serf families (pre-1861). These link families to specific estates and villages.
 5. **For WWII-era research**, search Pamyat Naroda (military service) and OBD Memorial (casualties).

@@ -29,7 +29,8 @@ Country and region-specific guides for accessing genealogical records. Each guid
 | [romania.md](romania.md) | Romania, with notes on Bukovina and Bessarabia | National Archives portal, Genealogica, JewishGen, FamilySearch |
 | [norway.md](norway.md) | Norway | Digitalarkivet, nb.no, FamilySearch |
 | [sweden.md](sweden.md) | Sweden | Arkiv Digital, SVAR, Riksarkivet |
-| [poland.md](poland.md) | Poland, Belarus | Geneteka, Szukaj w Archiwach, Zhnivo |
+| [poland.md](poland.md) | Poland | Geneteka, Szukaj w Archiwach, Zhnivo |
+| [belarus.md](belarus.md) | Belarus | NIAB (Minsk, Grodno), SODDNAF, Zhnivo, FamilySearch, archives.gov.by |
 | [russia-ukraine.md](russia-ukraine.md) | Russia, Ukraine | FamilySearch, JewishGen, Duck Inspector, state archives |
 
 ### Americas
