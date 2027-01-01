@@ -292,5 +292,138 @@ class KnownStepTests(unittest.TestCase):
         self.assertEqual((report.known_steps, report.weak_steps[0].tier), (1, "speculative"))
 
 
+class ParentLinkEvidenceTests(unittest.TestCase):
+    """Evidence integrity checks warn without altering relationships or tiers."""
+
+    def load_vault(self, tier, record, *, child_status="deceased"):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "Child.md").write_text(
+            f"---\ntype: person\nname: Avery Example\nid: C\nroot: true\nlife_status: {child_status}\n---\n"
+            "## Parent Links\n| Parent | Role | Tier | Record | Settle |\n|---|---|---|---|---|\n"
+            f"| [[Parent]] | father | {tier} | {record} | |\n",
+            encoding="utf-8",
+        )
+        (root / "Parent.md").write_text(
+            "---\ntype: person\nname: Ellis Example\nid: P\nlife_status: deceased\n---\n",
+            encoding="utf-8",
+        )
+        return model.load(root)
+
+    def load_gedcom(self, body):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "tree.ged"
+        path.write_text(body, encoding="utf-8")
+        return model.load(path)
+
+    def by_code(self, tree):
+        return {p.code: p.level for p in check.problems(tree)}
+
+    def test_strong_vault_link_without_record_warns_only_when_deceased(self):
+        tree = self.load_vault("strong_signal", "")
+        link = tree.people["C"].parents[0]
+        self.assertEqual(link.tier, "strong_signal")
+        self.assertTrue(link.from_table)
+        self.assertEqual(self.by_code(tree), {"strong_without_source": "warning"})
+        # Changing the human-readable reason must not disable the structured check.
+        link.reason = "Custom explanation text."
+        self.assertEqual(self.by_code(tree), {"strong_without_source": "warning"})
+        living = self.load_vault("strong_signal", "", child_status="living")
+        self.assertEqual(self.by_code(living), {})
+
+    def test_online_tree_only_links_warn_without_changing_tier(self):
+        cases = (
+            ("strong_signal", "Ancestry Family Trees"),
+            ("strong_signal", "[[Ancestry_Family_Tree]]; Geni.com"),
+            ("strong_signal", "Ancestry Family Trees, copied from Geni.com"),
+            ("strong_signal", "Ancestry Family Trees, 2024"),
+            ("strong_signal", "Ancestry Family Trees, pp. 12-13"),
+            ("strong_signal", "Ancestry Family Trees, p. 5a"),
+            ("strong_signal", "Ancestry Family Trees, vol. II"),
+            ("strong_signal", "Ancestry Family Trees, no. 12"),
+            ("strong_signal", "Ancestry Family Trees, folio 3v"),
+            ("moderate_signal", "WikiTree<br>MyHeritage Family Tree"),
+        )
+        for tier, record in cases:
+            with self.subTest(tier=tier, record=record):
+                tree = self.load_vault(tier, record)
+                self.assertEqual(tree.people["C"].parents[0].tier, tier)
+                self.assertEqual(self.by_code(tree), {"tree_only_evidence": "warning"})
+        honest = self.load_vault("speculative", "Ancestry Family Trees; Geni.com")
+        self.assertEqual(self.by_code(honest), {})
+
+    def test_tree_only_warning_skips_living_and_known_links(self):
+        living = self.load_vault("strong_signal", "Ancestry Family Trees", child_status="living")
+        self.assertEqual(self.by_code(living), {})
+        known = self.load_vault("strong_signal", "Ancestry Family Trees", child_status="deceased")
+        known.people["C"].parents[0].known = True
+        self.assertEqual(self.by_code(known), {})
+
+    def test_ambiguous_or_mixed_citations_do_not_warn(self):
+        for record in (
+            "[[Birth_Register]]",
+            "[[Birth_Register]]; Ancestry Family Trees",
+            "[[Birth_Register]], Ancestry Family Trees",
+            "Birth certificate via Geni.com",
+            "Birth certificate, 1890, via Geni.com",
+            "Parish register found on Ancestry Family Trees",
+            "Family confirmation",
+        ):
+            with self.subTest(record=record):
+                tree = self.load_vault("strong_signal", record)
+                self.assertEqual(self.by_code(tree), {})
+
+    def test_vault_citations_preserve_original_text_and_archive_codes(self):
+        record = "Book 12/3; Book 12-3"
+        tree = self.load_vault("strong_signal", record)
+        self.assertEqual(tree.people["C"].parents[0].sources, [record])
+        self.assertEqual(self.by_code(tree), {})
+
+    def test_gedcom_grades_and_multi_page_citations_are_unchanged(self):
+        base = (
+            "0 @C@ INDI\n1 NAME Avery /Example/\n1 DEAT Y\n1 FAMC @F@\n{famc}"
+            "0 @P@ INDI\n1 NAME Ellis /Example/\n1 DEAT Y\n"
+            "0 @F@ FAM\n1 HUSB @P@\n1 CHIL @C@\n{sour}"
+        )
+        # Underscored source title with QUAY 3 keeps its original GEDCOM strong_signal grade.
+        underscored = self.load_gedcom(base.format(
+            famc="1 BIRT\n2 SOUR @S1@\n3 QUAY 3\n",
+            sour="0 @S1@ SOUR\n1 TITL Ancestry_Family_Trees\n",
+        ))
+        self.assertEqual(underscored.people["C"].parents[0].tier, "strong_signal")
+        self.assertEqual(self.by_code(underscored), {"tree_only_evidence": "warning"})
+        # STAT proven without any SOUR stays warning-free for legacy GEDCOM exports.
+        no_source = self.load_gedcom(base.format(famc="2 STAT proven\n", sour=""))
+        self.assertEqual(self.by_code(no_source), {})
+        # STAT proven backed only by an online tree warns without lowering the tier.
+        tree_only = self.load_gedcom(base.format(
+            famc="2 STAT proven\n2 SOUR @S1@\n",
+            sour="0 @S1@ SOUR\n1 TITL Ancestry Family Trees\n",
+        ))
+        self.assertEqual(tree_only.people["C"].parents[0].tier, "strong_signal")
+        self.assertEqual(self.by_code(tree_only), {"tree_only_evidence": "warning"})
+        # Two pages of the same register are distinct citations, not warnings.
+        pages = self.load_gedcom(base.format(
+            famc="1 BIRT\n2 SOUR @S1@\n3 PAGE 15\n3 QUAY 3\n2 SOUR @S1@\n3 PAGE 87\n3 QUAY 3\n",
+            sour="0 @S1@ SOUR\n1 TITL Parish register\n",
+        ))
+        self.assertEqual(self.by_code(pages), {})
+        # Two distinct SOUR records with the same title are not assumed to be duplicates.
+        same_title = self.load_gedcom(base.format(
+            famc="1 BIRT\n2 SOUR @S1@\n3 QUAY 3\n2 SOUR @S2@\n3 QUAY 3\n",
+            sour="0 @S1@ SOUR\n1 TITL Birth register\n0 @S2@ SOUR\n1 TITL birth  register\n",
+        ))
+        self.assertEqual(self.by_code(same_title), {})
+
+    def test_rendered_report_does_not_leak_source_titles(self):
+        tree = self.load_vault("strong_signal", "Ancestry Family Trees; Geni.com")
+        text = check.render(tree, check.analyze(tree))
+        self.assertIn("online family trees", text)
+        self.assertNotIn("Ancestry", text)
+        self.assertNotIn("Geni", text)
+
+
 if __name__ == "__main__":
     unittest.main()
