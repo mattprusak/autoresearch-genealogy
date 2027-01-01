@@ -178,6 +178,70 @@ class PageTests(unittest.TestCase):
             self.assertEqual(living.name(model.Person("D", dead_name, family)), dead_name)
             self.assertFalse(living.named_in(dead_name))
 
+    def test_a_dead_namesake_keeps_her_inflected_or_married_surname(self):
+        living = private.Living(model.Tree({
+            "L": model.Person("L", "Вера Петровна Соколова (урожд. Орлова)", "Орлов", living=True),
+        }, root="L"))
+        for dead_name, family in (
+            ("Вера Ивановна Орлова", "Орлов"),
+            ("Вера Ивановна Орлова", "Орлова"),
+            ("Вера Ивановна Соколова (урожд. Белова)", "Белов"),
+        ):
+            self.assertEqual(living.name(model.Person("D", dead_name, family)), dead_name)
+
+    def test_a_dead_namesake_of_another_family_is_still_hidden(self):
+        living = private.Living(model.Tree({"L": model.Person("L", "Ann Smith", "Smith", living=True)}, root="L"))
+        self.assertEqual(living.name(model.Person("D", "Ann Smith", "Jones")), "")
+        living = private.Living(model.Tree({"L": model.Person("L", "Вера Соколова", "Соколов", living=True)}, root="L"))
+        self.assertEqual(living.name(model.Person("D", "Вера Ивановна Соколова", "Орлов")), "")
+
+    def test_ukrainian_patronymics_do_not_hide_dead_relatives(self):
+        living = private.Living(model.Tree({
+            "L": model.Person("L", "Оксана Петрівна Коваленко", "Коваленко", living=True),
+            "M": model.Person("M", "Тарас Андрійович Бондар", "Бондар", living=True),
+            "N": model.Person("N", "Ірина Сергіївна Бондар", "Бондар", living=True),
+        }, root="L"))
+        self.assertTrue(living.named_in("Лист: Оксана Петрівна Коваленко"))
+        self.assertTrue(living.named_in("Тарас Бондар"))
+        for dead_name, family in (
+            ("Галина Петрівна Коваленко", "Коваленко"),
+            ("Степан Андрійович Бондар", "Бондар"),
+            ("Марія Сергіївна Бондар", "Бондар"),
+        ):
+            self.assertEqual(living.name(model.Person("D", dead_name, family)), dead_name)
+            self.assertFalse(living.named_in(dead_name))
+
+    def test_belarusian_patronymics_do_not_hide_dead_relatives(self):
+        living = private.Living(model.Tree({
+            "L": model.Person("L", "Алена Мікалаеўна Каваль", "Каваль", living=True),
+            "M": model.Person("M", "Павел Іванавіч Каваль", "Каваль", living=True),
+            "N": model.Person("N", "Ганна Іванаўна Шыла", "Шыла", living=True),
+            "O": model.Person("O", "Сцяпан Мікалаевіч Шыла", "Шыла", living=True),
+        }, root="L"))
+        self.assertTrue(living.named_in("Ліст: Алена Мікалаеўна Каваль"))
+        self.assertTrue(living.named_in("Сцяпан Шыла"))
+        for dead_name, family in (
+            ("Марыя Мікалаеўна Каваль", "Каваль"),
+            ("Антон Іванавіч Каваль", "Каваль"),
+            ("Зоя Іванаўна Шыла", "Шыла"),
+            ("Язэп Мікалаевіч Шыла", "Шыла"),
+        ):
+            self.assertEqual(living.name(model.Person("D", dead_name, family)), dead_name)
+            self.assertFalse(living.named_in(dead_name))
+
+    def test_patronymic_pattern_is_tight(self):
+        def patronymic(word):
+            return bool(private._PATRONYMIC.fullmatch(model.normalize(word)))
+
+        for word in ("Петрович", "Семёнович", "Петровна", "Андреевна", "Ильинична", "Кузьминична",
+                     "Ильич", "Лукич", "Кузьмич", "Фомич", "Никитич", "Саввич",
+                     "Петрівна", "Андріївна", "Петрович", "Андрійович",
+                     "Іванавіч", "Мікалаевіч", "Іванаўна", "Мікалаеўна"):
+            self.assertTrue(patronymic(word), word)
+        for word in ("Ричард", "Беатрич", "Вера", "Ирина", "Наталья", "Богдан", "Мікола", "Ганна", "Ілля",
+                     "Петров", "Иванова", "Richard"):
+            self.assertFalse(patronymic(word), word)
+
     def test_russian_remarks_go_and_a_name_in_index_order_is_no_place(self):
         living = private.Living(model.Tree({"L": model.Person("L", "Мира Тумова", "Тумова", living=True)}, root="L"))
         for name in ("Ада Валь (мать Миры Тумовой)", "Ада Валь, мать Миры"):
