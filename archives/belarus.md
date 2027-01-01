@@ -1,7 +1,7 @@
 ---
 type: archive-guide
 title: "Belarus"
-last_verified: 2026-12-31
+last_verified: 2027-01-01
 access_checked: manual
 tags: [genealogy, archives, belarus]
 ---
@@ -12,19 +12,19 @@ Genealogical research in Belarus requires tracking shifting historical jurisdict
 
 ## Core Archival Structure
 
-Belarusian state archives do **not** have an open online scan portal (no public AIS). Archive websites publish digitized inventories (*opisi*) only; actual document scans are obtained via formal requests, in-person reading rooms, or third-party microfilms on FamilySearch.
+Belarusian state archives do **not** have a public state-run online scan portal (unlike the automated information systems, or AIS, used in some neighboring archives). Note that **AIS Skarb** below is a volunteer-run index, not a state scan portal. Official archive websites publish digitized inventories (*opisi*) only; actual document scans are obtained via formal requests, in-person reading rooms, or third-party microfilms on FamilySearch.
 
 ### Pre-1917 Records: NIAB (Minsk and Grodno)
 Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in oblast archives, Belarus centralizes pre-1917 records in two National Historical Archives:
 
-- **NIAB in Minsk (National Historical Archive of Belarus)**: Holds records from the 14th century through the early Soviet period (including metric books up to the early 1940s) for **Minsk, Mogilev, and Vitebsk guberniyas**, as well as central Belarus.
+- **NIAB in Minsk (National Historical Archive of Belarus)**: Holds records mainly from the 14th century to the early 20th century (with some parish and consistory collections extending into the interwar period and early 1940s; check the current catalog for exact coverage) for **Minsk, Mogilev, and Vitebsk guberniyas**, as well as central Belarus.
 - **NIAB in Grodno**: Covers **Grodno guberniya** and parts of **Vilna guberniya** (primarily from 1802 onward).
 - **Northern and western borderlands**: Records for parts of the former Vilna guberniya may be held in the Lithuanian State Historical Archive (LVIA) in Vilnius, while interwar western Belarus (1921 to 1939) overlaps with Polish repositories; see [the Polish guide](poland.md#belarusian-connection).
 
 ### Soviet-Era Records: NARB, Regional Archives, and ZAGS
-- **NARB (National Archive of the Republic of Belarus, Minsk)**: Holds central BSSR state records, partisan and WWII resistance collections, and post-war compensation and repatriation records (for example, Fond 1536 for Belarusian reconciliation foundation files).
+- **NARB (National Archive of the Republic of Belarus, Minsk)**: Holds central BSSR state records, partisan and WWII resistance collections, and post-war compensation and repatriation records (for example, Fond 1536 for the Belarusian Republican Foundation "Mutual Understanding and Reconciliation," covering 1993 to 2014 files and an electronic database of victims of Nazi persecution and forced labor; checked 2027-01-01 via `archives.gov.by` and `narb.by`).
 - **Regional State Archives (Brest, Vitebsk, Gomel, Grodno, Minsk, Mogilev)**: Hold Soviet-era local administration, dekulakization, filtration, and civil records transferred after retention periods expire.
-- **ZAGS (Civil Registry Offices)**: Hold civil registration of births, marriages, and deaths from 1918 onward within statutory privacy limits (typically requiring proof of direct kinship for closed records).
+- **ZAGS (Civil Registry Offices)**: Hold civil registration of births, marriages, and deaths from 1918 onward in eastern Belarus (BSSR) within statutory privacy limits (typically requiring proof of direct kinship for closed records). In **western Belarus** (part of Poland from 1921 to 1939), interwar vital records were kept under Polish civil and parish registration; Soviet ZAGS registration there began only in 1939.
 
 ## Key Databases and Portals
 
@@ -52,11 +52,11 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 
 ### Zhnivo Family Database
 - **URL**: https://db.zhnivo.com/by/belarus-genealogical-databases/
-- **Coverage**: Approximately 15 million entries for Belarusian lands from metric books, census lists, memorial books, refugee and military lists, and newspapers. Machine-read and volunteer-checked.
+- **Coverage**: Over 14 million entries reported for Belarusian lands from metric books, census lists, memorial books, refugee and military lists, and newspapers. Machine-read and volunteer-checked (check the current total on the site).
 - **Cost**: Search form opens without login
 - **Searchable**: By surname, given name, patronymic, and place (in Russian; supports `|` and `*`)
 - **AI accessibility**: Browser-only (automated bulk downloads prohibited)
-- **Use**: Best starting index for Belarusian names; always verify hits against the linked original scan. (Checked 2026-12-22)
+- **Use**: Best starting index for Belarusian names; always verify hits against the linked original scan. (Checked 2027-01-01)
 
 ### hryc.by
 - **URL**: https://hryc.by/
@@ -67,7 +67,7 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 
 ### AIS Skarb
 - **URL**: https://archiveskarb.by/db/
-- **Coverage**: Volunteer-indexed database (430,000+ entries) covering Belarusian archive inventories, regional archive materials (such as Gomel Oblast), voter lists, and post-war pension files.
+- **Coverage**: Volunteer-indexed database (not a state scan portal; check the current entry count on the site) covering Belarusian archive inventories, regional archive materials (such as Gomel Oblast), voter lists, and post-war pension files.
 - **Cost**: Free
 - **Searchable**: By surname, place, and archive call number
 - **AI accessibility**: Browser-only
@@ -101,8 +101,8 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 - **AI accessibility**: Browser-only
 
 ### WWII: Partizany.by and Pamyat Books (*Knigi Pamyat*)
-- **URL**: https://partizany.by/, https://pamyat-belarus.by/, and https://forum.vgd.ru/45/19396/0.htm?a=stdforum_view&o=
-- **Coverage**: `partizany.by` indexes Belarusian partisans and underground fighters with digitized award and personnel sheets. District-level *Knigi Pamyat* memorial books (digitized volumes on `pamyat-belarus.by` and partial index on VGD) list both fallen soldiers and deported or murdered civilians.
+- **URL**: https://partizany.by/, https://pamyat-belarus.by/, and https://forum.vgd.ru/45/19396/
+- **Coverage**: `partizany.by` indexes Belarusian partisans and underground fighters with digitized award and personnel sheets. District-level *Knigi Pamyat* memorial books (digitized volumes on `pamyat-belarus.by` and partial index on VGD, topic 19396, checked 2027-01-01) list both fallen soldiers and deported or murdered civilians.
 - **Cost**: Free
 - **Searchable**: By name and unit on `partizany.by`; forum/volume browse on VGD
 - **AI accessibility**: Browser-only (`partizany.by`), AI-readable (VGD)
@@ -111,7 +111,7 @@ Unlike Russia or Ukraine, where pre-revolutionary records are held mainly in obl
 
 For detailed descriptions of **Metric Books** (*metricheskie knigi*), **Revision Lists** (*revizskie skazki*), **Confession Registers** (*ispovednye rospisi*), and **ZAGS records**, see [the Russia and Ukraine guide](russia-ukraine.md#record-types). In Belarus, Catholic metric books are frequently in Latin or Polish, Orthodox books in Russian, and Uniate (Greek Catholic) records appear in older 18th and early 19th century collections.
 
-Where early 20th-century metric books were lost, also check the **18 January 1911 Empire-wide school census** (**LVIA Fond 567**), which preserves nominal student lists for Minsk and Mogilev guberniya public schools with ages, estates, native language, and distance from home to school.
+Where early 20th-century metric books were lost, also check the **18 January 1911 Empire-wide school census** (**LVIA Fond 567**, Chancellery of the Trustee of the Vilna Educational District; checked 2027-01-01 via `archiveskarb.by`). Survival varies by uyezd and school, but preserved files contain nominal student lists for primary schools across the district with ages, sex, native language, confession, estate, class or year, and distance from home to school.
 
 ## Search Strategy
 

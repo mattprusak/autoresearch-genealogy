@@ -129,7 +129,7 @@ Annual Orthodox parish registers compiled by priests after Lent (and major fasts
 
 ### Civil Registry Records (ZAGS, 1918 Onward)
 
-After the 1917 Revolution, church records were confiscated by the Soviet state and transferred to state archives. Civil registration (ZAGS, or *Zapisi Aktov Grazhdanskogo Sostoyaniya*) replaced church registers for births, marriages, and deaths.
+After the 1917 Revolution, many church records were confiscated by the Soviet state and transferred to state archives (which often preserved them). Civil registration (ZAGS, or *Zapisi Aktov Grazhdanskogo Sostoyaniya*) replaced church registers for births, marriages, and deaths.
 
 When requesting post-1918 records from ZAGS in Russia:
 - **Ask for a certificate with additional details (*spravka s inymi svedeniyami*)**, not just a duplicate vital certificate (*povtornoe svidetelstvo*). The full act entry often preserves birthplace, nationality, occupation, workplace, and residential address that are omitted from standard certificate forms.

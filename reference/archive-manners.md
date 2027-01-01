@@ -34,7 +34,7 @@ A good way to work with the closed ones: the AI makes a list of exactly what to 
 
 Before visiting a reading room in person:
 
-1. **Check guides and inventories (*putevoditeli* and *opisi*) online** first so you arrive with exact call numbers (fond, opis, delo) rather than spending reading-room time on basic catalog lookup.
+1. **Check finding aids and inventories online** first (in Russian-language archives: *putevoditeli* and *opisi*) so you arrive with exact call numbers (such as fond, opis, delo) rather than spending reading-room time on basic catalog lookup.
 2. **Verify reading-room rules and schedules**: Check sanitary days, seasonal closures, registration requirements, and daily limits on how many files can be ordered at once.
 3. **Plan realistic volume**: Handwritten paper registers take much longer to read than indexed databases.
 4. **Standardize note-taking**: If working with a partner or relative, agree on one note format in advance so transcripts and call numbers are easy to merge later.
