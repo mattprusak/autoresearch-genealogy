@@ -339,6 +339,11 @@ class ParentLinkEvidenceTests(unittest.TestCase):
             ("strong_signal", "[[Ancestry_Family_Tree]]; Geni.com"),
             ("strong_signal", "Ancestry Family Trees, copied from Geni.com"),
             ("strong_signal", "Ancestry Family Trees, 2024"),
+            ("strong_signal", "Ancestry Family Trees, pp. 12-13"),
+            ("strong_signal", "Ancestry Family Trees, p. 5a"),
+            ("strong_signal", "Ancestry Family Trees, vol. II"),
+            ("strong_signal", "Ancestry Family Trees, no. 12"),
+            ("strong_signal", "Ancestry Family Trees, folio 3v"),
             ("moderate_signal", "WikiTree<br>MyHeritage Family Tree"),
         )
         for tier, record in cases:
@@ -348,6 +353,13 @@ class ParentLinkEvidenceTests(unittest.TestCase):
                 self.assertEqual(self.by_code(tree), {"tree_only_evidence": "warning"})
         honest = self.load_vault("speculative", "Ancestry Family Trees; Geni.com")
         self.assertEqual(self.by_code(honest), {})
+
+    def test_tree_only_warning_skips_living_and_known_links(self):
+        living = self.load_vault("strong_signal", "Ancestry Family Trees", child_status="living")
+        self.assertEqual(self.by_code(living), {})
+        known = self.load_vault("strong_signal", "Ancestry Family Trees", child_status="deceased")
+        known.people["C"].parents[0].known = True
+        self.assertEqual(self.by_code(known), {})
 
     def test_ambiguous_or_mixed_citations_do_not_warn(self):
         for record in (

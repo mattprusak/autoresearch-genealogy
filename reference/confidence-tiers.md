@@ -15,7 +15,7 @@ An ancestor can be very well documented and still not be yours. What connects yo
 | `speculative` | A clue: an online tree, a family story, a name, a place or DNA alone |
 | `unsourced` | Nobody wrote down why |
 
-A line is only as strong as its weakest step. If one step is `speculative`, everybody behind it is `speculative` for you, whatever records they have. `python3 scripts/family_tree.py check TREE` does this calculation and shows which step to work on first. Without changing any link or grade, it also warns when a deceased person's `Parent Links` row is marked `strong_signal` with no record attached, and uses a conservative title heuristic to warn when a `strong_signal` or `moderate_signal` link names only known online family trees. It does not judge whether a source is primary or independent, and it leaves ambiguous descriptions alone (such as a record hosted on a genealogy platform).
+A line is only as strong as its weakest step. If one step is `speculative`, everybody behind it is `speculative` for you, whatever records they have. `python3 scripts/family_tree.py check TREE` does this calculation and shows which step to work on first. Without changing any link or grade, it also warns on a deceased person's non-known links when a `Parent Links` row is marked `strong_signal` with no record attached, and uses a conservative title heuristic to warn when a `strong_signal` or `moderate_signal` link names only known online family trees. It does not judge whether a source is primary or independent, and it leaves ambiguous descriptions alone (such as a record hosted on a genealogy platform).
 
 ## The Three Tiers
 

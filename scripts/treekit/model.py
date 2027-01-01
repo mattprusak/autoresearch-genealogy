@@ -561,6 +561,12 @@ _REASONS = {
 }
 
 
+def is_tree_source(text: str, *, whole: bool = False) -> bool:
+    """Return True when text matches a known online family tree source."""
+    collapsed = " ".join(text.split())
+    return bool(_TREE_SOURCE.fullmatch(collapsed) if whole else _TREE_SOURCE.search(collapsed))
+
+
 def _grade(link: ParentLink, records: list[_Record], family: _Record, status: str, titles: dict[str, str]):
     best = len(TIERS)
     for record in [*records, family]:
@@ -571,7 +577,7 @@ def _grade(link: ParentLink, records: list[_Record], family: _Record, status: st
             if title not in link.sources:
                 link.sources.append(title)
             quality = source.text("QUAY")
-            if _TREE_SOURCE.search(" ".join(title.split())):
+            if is_tree_source(title):
                 rank, reason = 2, "The source is another family tree, which may repeat a mistake."
             else:
                 rank = {"3": 0, "0": 2, "1": 2}.get(quality, 1)

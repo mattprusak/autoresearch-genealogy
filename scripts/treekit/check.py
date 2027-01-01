@@ -10,7 +10,7 @@ from heapq import heappop, heappush
 from itertools import count
 
 from .dates import DateValue
-from .model import TIERS, _TREE_SOURCE, ParentLink, Person, Tree, normalize
+from .model import TIERS, ParentLink, Person, Tree, is_tree_source, normalize
 
 
 @dataclass
@@ -198,15 +198,21 @@ def _age(born: date, when: date) -> int:
 
 
 _TREE_FILLER = re.compile(r"^(?:and|or|also|plus|copied from|taken from|from|see)\s+", re.I)
-_CITE_QUALIFIER = re.compile(r"(?:\d{4}|p(?:p)?\.?\s*\d+|vol\.?\s*\d+|entry\s*\d+)", re.I)
-_TREE_ONLY = re.compile(rf"(?:{_TREE_SOURCE.pattern})", re.I)
+_CITE_QUALIFIER = re.compile(
+    r"(?:\d{4}"
+    r"|p(?:p)?\.?\s*\d+[a-z]?(?:\s*[-\u2013]\s*\d+[a-z]?)?"
+    r"|vol\.?\s*(?:\d+|[ivxlcdm]+)"
+    r"|entry\s*\d+[a-z]?"
+    r"|no\.?\s*\d+[a-z]?"
+    r"|fol(?:io)?\.?\s*\d+[rv]?(?:\s*[-\u2013]\s*\d+[rv]?)?)",
+    re.I,
+)
 
 
 def _is_tree_only_citation(part: str) -> bool:
     """Match a citation conservatively only when the whole item names an online tree."""
     cleaned = re.sub(r"\[\[([^\]]+)\]\]", r"\1", part)
-    cleaned = " ".join(cleaned.replace("_", " ").split())
-    return bool(_TREE_ONLY.fullmatch(cleaned))
+    return is_tree_source(cleaned.replace("_", " "), whole=True)
 
 
 def _all_tree_sources(sources: list[str]) -> bool:
@@ -283,16 +289,17 @@ def problems(tree: Tree) -> list[Problem]:
             if link.parent not in tree.people:
                 continue
             pair = [pid, link.parent]
-            if link.tier == TIERS[0] and not link.sources and not link.known and not person.living:
-                if link.from_table:
-                    add("warning", "strong_without_source", pair,
-                        "This parent link is marked strong, but no record is attached.",
-                        "Attach the record that names this parent, or lower the tier until one is found.")
-            elif link.tier in (TIERS[0], TIERS[1]) and _all_tree_sources(link.sources):
-                label = link.tier.replace("_signal", "")
-                add("warning", "tree_only_evidence", pair,
-                    f"This parent link is marked {label}, but cites only online family trees.",
-                    "Multiple online trees can repeat one mistake. Check an original record or mark it speculative.")
+            if not link.known and not person.living:
+                if link.tier == "strong_signal" and not link.sources:
+                    if link.from_table:
+                        add("warning", "strong_without_source", pair,
+                            "This parent link is marked strong, but no record is attached.",
+                            "Attach the record that names this parent, or lower the tier until one is found.")
+                elif link.tier in ("strong_signal", "moderate_signal") and _all_tree_sources(link.sources):
+                    label = link.tier.replace("_signal", "")
+                    add("warning", "tree_only_evidence", pair,
+                        f"This parent link is marked {label}, but cites only online family trees.",
+                        "Multiple online trees can repeat one mistake. Check an original record or mark it speculative.")
 
         for link in person.parents:
             if link.kind not in ("birth", "unknown") or link.parent not in tree.people or not birth:
