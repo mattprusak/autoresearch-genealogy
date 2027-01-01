@@ -51,7 +51,7 @@ If your AI is only a chat page and cannot open files, open one file from [prompt
 
 ## Way 3: No AI at all
 
-Three tools work without AI and without the internet. They read your tree and never change it.
+These offline tools work without AI and without the internet. They read your tree and never change it.
 
 1. Download and unzip the toolkit as in Way 1.
 2. Install [Python](https://www.python.org/downloads/) 3.9 or newer, if you do not have it.
@@ -65,9 +65,10 @@ Three tools work without AI and without the internet. They read your tree and ne
 python3 scripts/family_tree.py check my-tree.ged
 python3 scripts/family_tree.py questions my-tree.ged --out questions.md
 python3 scripts/family_tree.py page my-tree.ged --out family-page.html
+python3 scripts/family_tree.py sample fixtures/example-family.ged --seed 42 --size 20 --out organizer.txt --blind-out reader.md
 ```
 
-`check` prints its answer in the terminal. The other two save a file in the toolkit folder. Open `questions.md` with TextEdit or Notepad, and `family-page.html` with a double click. To see how the tools work before you use your own tree, type `fixtures/example-family.ged` instead of `my-tree.ged`. That family is invented.
+`check` prints its answer in the terminal. `questions` and `page` save a file in the toolkit folder. `sample` scans the whole tree for non-living `strong_signal` parent links with a non-placeholder citation attached, records the seed, pool counts and full candidate list, and never edits your tree. Without `--available` it makes a preliminary draw only, because a citation does not prove that a document image exists. Do not drop missing images after drawing: confirm which candidates have readable scans first, save them as a JSON list of `child_id` and `parent_id` pairs (or edit `candidates` in a saved organizer JSON), and re-draw with `--available confirmed.json`. With `--blind-out` it also saves a neutral reader packet containing only test IDs (`test-01`, `test-02`, and so on) with no expected names, dates, relationships or source titles. Do not share the organizer output with the blind reader. Drawing a sample prepares a Blind Record Check rather than performing an audit. Open `questions.md` with TextEdit or Notepad, and `family-page.html` with a double click. To see how the tools work before you use your own tree, type `fixtures/example-family.ged` instead of `my-tree.ged`. That family is invented.
 
 If the name of your file has spaces, put quotes around it: `"My Family Tree.ged"`. The tools never write over a file that may hold your notes. If `questions.md` is already there, choose another name after `--out`.
 
