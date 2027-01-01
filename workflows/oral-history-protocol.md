@@ -49,6 +49,12 @@ Oral history is a tertiary source (it should be verified against documentary evi
 - Did they keep in touch with relatives in the old country?
 - Did they speak English or keep speaking [language]?
 
+**For post-Soviet or pre-1917 regional research (finding the parish or ZAGS office):**
+- What were the maiden names of female ancestors (mothers, grandmothers, great-grandmothers)?
+- What were the exact names of villages or hamlets, including older or disappeared names?
+- What were the names of grandparents' siblings (their records often name the same parents or parish)?
+- Where did family members work, study, or serve in the military (useful for ZAGS additional-details requests and employment files)?
+
 **For context and leads:**
 - Do you have any old photos, letters, or documents?
 - Is there a family bible with records?
