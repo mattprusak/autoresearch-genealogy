@@ -14,6 +14,8 @@
 require "date"
 require "yaml"
 
+Encoding.default_external = Encoding::UTF_8
+
 DEFAULT_VAULT_NAME = [%w[Pru sak].join, "Vault"].join(" ")
 ROOT = ENV["GENEALOGY_VAULT"] || File.expand_path(File.join("Vaults", DEFAULT_VAULT_NAME, "Genealogy"), Dir.home)
 CORE_FILES = %w[
@@ -42,17 +44,16 @@ TOOLKIT_FILES = %w[
 errors = []
 
 def rel(path)
-  path.delete_prefix("#{ROOT}/")
+  path.tr("\\", "/").delete_prefix("#{ROOT.tr("\\", "/").chomp("/")}/")
 end
 
-def frontmatter_for(path, errors)
-  text = File.read(path)
+def frontmatter_for(text, display_path, errors)
   return {} unless text.start_with?("---\n")
 
   yaml = text.split(/^---\s*$/, 3)[1]
   YAML.safe_load(yaml, permitted_classes: [Date]) || {}
 rescue Psych::SyntaxError, Psych::DisallowedClass => e
-  errors << "#{rel(path)}: invalid YAML frontmatter: #{e.message}"
+  errors << "#{display_path}: invalid YAML frontmatter: #{e.message}"
   {}
 end
 
@@ -94,24 +95,24 @@ end
 
 Dir.glob("**/*.md", base: ROOT).sort.each do |relative_path|
   path = File.join(ROOT, relative_path)
-  text = File.read(path)
-  errors << "#{rel(path)}: old confidence frontmatter remains" if text.match?(/^confidence:/)
+  text = File.read(path, encoding: "bom|UTF-8").gsub("\r\n", "\n")
+  errors << "#{relative_path}: old confidence frontmatter remains" if text.match?(/^confidence:/)
 
-  data = frontmatter_for(path, errors)
+  data = frontmatter_for(text, relative_path, errors)
   next unless data["type"] == "person"
 
   %w[life_status evidence_tier profile_status].each do |key|
-    errors << "#{rel(path)}: person file missing #{key}" unless data.key?(key)
+    errors << "#{relative_path}: person file missing #{key}" unless data.key?(key)
   end
 
   if %w[living unknown].include?(data["life_status"])
     %w[born died].each do |key|
-      errors << "#{rel(path)}: #{data["life_status"]} person must not expose exact #{key} date" if exact_date?(data[key])
+      errors << "#{relative_path}: #{data["life_status"]} person must not expose exact #{key} date" if exact_date?(data[key])
     end
 
     body = text.split(/^---\s*$/, 3)[2] || text
     if exact_private_date_in_body?(body)
-      errors << "#{rel(path)}: #{data["life_status"]} person body contains exact date-like private detail"
+      errors << "#{relative_path}: #{data["life_status"]} person body contains exact date-like private detail"
     end
   end
 end

@@ -313,4 +313,70 @@ class RepoScriptsTest < Minitest::Test
       assert_match(/reference\/Sampl.+: contains US Social Security number pattern/, out)
     end
   end
+
+  # --- validate-genealogy-vault.rb ----------------------------------------
+
+  VAULT_CORE_FILES = %w[
+    _Index.md Family_Tree.md Research_Log.md Open_Questions.md Data_Inventory.md
+    Timeline.md Genetic_Profile.md Chromosome_Painting.md Witness_Network.md
+    Unresolved_Persons.md Research_Strategy.md
+  ].freeze
+  VAULT_TOOLKIT_FILES = %w[
+    _Toolkit/autoresearch-genealogy/START_HERE.md
+    _Toolkit/autoresearch-genealogy/guides/privacy-mode.md
+    _Toolkit/autoresearch-genealogy/guides/prompt-picker.md
+    _Toolkit/autoresearch-genealogy/guides/no-obsidian-setup.md
+    _Toolkit/autoresearch-genealogy/checklists/share-safely.md
+    _Toolkit/autoresearch-genealogy/review-cards/01-tree-expansion.md
+    _Toolkit/autoresearch-genealogy/review-cards/12-dna-chromosome-analysis.md
+  ].freeze
+
+  def write_bin(dir, path, text)
+    full = File.join(dir, path)
+    FileUtils.mkdir_p(File.dirname(full))
+    File.binwrite(full, text)
+  end
+
+  def run_vault_validator(backslashes: false, ruby_flags: [])
+    Dir.mktmpdir("vault ") do |dir|
+      (VAULT_CORE_FILES + VAULT_TOOLKIT_FILES).each { |path| write_bin(dir, path, "# Placeholder\n") }
+      yield dir if block_given?
+      vault_env = backslashes ? dir.tr("/", "\\") : dir
+      script = File.join(ROOT, "scripts/validate-genealogy-vault.rb")
+      Open3.capture2e(GIT_ENV.merge("GENEALOGY_VAULT" => vault_env), RbConfig.ruby, *ruby_flags, script)
+    end
+  end
+
+  def test_vault_validator_scans_crlf_and_backslash_paths
+    out, status = run_vault_validator(backslashes: true) do |dir|
+      write_bin(dir, "People/Living_Sample.md",
+                "---\r\ntype: person\r\nlife_status: living\r\nborn: 1990-05-12\r\n---\r\nИмя: Тест\r\n")
+    end
+    refute status.success?, "expected validator to fail on CRLF living person"
+    assert_includes out, "People/Living_Sample.md: person file missing evidence_tier"
+    assert_includes out, "People/Living_Sample.md: person file missing profile_status"
+    assert_includes out, "People/Living_Sample.md: living person must not expose exact born date"
+    refute_includes out, "\\People/"
+  end
+
+  def test_vault_validator_handles_utf8_bom_crlf_and_ascii_default_encoding
+    out, status = run_vault_validator(backslashes: true, ruby_flags: %w[-EUS-ASCII]) do |dir|
+      write_bin(dir, "People/Deceased_Sample.md",
+                "\uFEFF---\r\ntype: person\r\nname: \"Пример Предок\"\r\nlife_status: deceased\r\n" \
+                "evidence_tier: speculative\r\nprofile_status: stub\r\n---\r\nЗаметка с кириллицей.\r\n")
+    end
+    assert status.success?, out
+    assert_includes out, "validate-genealogy-vault: ok"
+  end
+
+  def test_vault_validator_flags_crlf_confidence_and_body_date_for_living_person
+    out, status = run_vault_validator(backslashes: true) do |dir|
+      write_bin(dir, "People/Unknown_Sample.md",
+                "---\r\ntype: person\r\nlife_status: unknown\r\nevidence_tier: speculative\r\n" \
+                "profile_status: stub\r\nconfidence: low\r\n---\r\nRecorded on 14 May 1988.\r\n")
+    end
+    refute status.success?
+    assert_includes out, "People/Unknown_Sample.md: old confidence frontmatter remains"
+    assert_includes out, "People/Unknown_Sample.md: unknown person body contains exact date-like private detail"
+  end
 end
