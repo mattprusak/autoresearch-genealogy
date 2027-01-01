@@ -62,6 +62,7 @@ class ParentLink:
     settle: str | None = None
     reason: str = NO_RECORD
     known: bool = False
+    from_table: bool = False
 
 
 @dataclass
@@ -900,7 +901,7 @@ def _vault(path, tree):
                     tree.warnings.append("A Parent Links row has no recognized tier. Check the grade for that step.")
                 reason = f"The Parent Links table grades this step as {tier.replace('_signal', '').replace('_', ' ')}."
                 _connect(tree, ParentLink(key, pid, role, kind, tier, [source] if source else [],
-                                          settle or None, reason))
+                                          settle or None, reason, from_table=True))
         # A new table may name only the parent somebody has worked on so far.
         graded = {link.parent for link in person.parents}
         roles = {link.role for link in person.parents}

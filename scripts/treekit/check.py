@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -9,7 +10,7 @@ from heapq import heappop, heappush
 from itertools import count
 
 from .dates import DateValue
-from .model import TIERS, ParentLink, Person, Tree, normalize
+from .model import TIERS, _TREE_SOURCE, ParentLink, Person, Tree, normalize
 
 
 @dataclass
@@ -196,6 +197,36 @@ def _age(born: date, when: date) -> int:
     return when.year - born.year - birthday_ahead
 
 
+_TREE_FILLER = re.compile(r"^(?:and|or|also|plus|copied from|taken from|from|see)\s+", re.I)
+_CITE_QUALIFIER = re.compile(r"(?:\d{4}|p(?:p)?\.?\s*\d+|vol\.?\s*\d+|entry\s*\d+)", re.I)
+_TREE_ONLY = re.compile(rf"(?:{_TREE_SOURCE.pattern})", re.I)
+
+
+def _is_tree_only_citation(part: str) -> bool:
+    """Match a citation conservatively only when the whole item names an online tree."""
+    cleaned = re.sub(r"\[\[([^\]]+)\]\]", r"\1", part)
+    cleaned = " ".join(cleaned.replace("_", " ").split())
+    return bool(_TREE_ONLY.fullmatch(cleaned))
+
+
+def _all_tree_sources(sources: list[str]) -> bool:
+    """Return True only when every cited item is clearly an online family tree."""
+    if not sources:
+        return False
+    has_tree = False
+    for source in sources:
+        parts = re.split(r"\s*;\s*|\s*<br\s*/?>\s*|\s*,\s*|\s+(?:and|&)\s+", source, flags=re.I)
+        parts = [p for p in (_TREE_FILLER.sub("", part.strip()).strip() for part in parts) if p]
+        if not parts:
+            return False
+        for part in parts:
+            if _is_tree_only_citation(part):
+                has_tree = True
+            elif not _CITE_QUALIFIER.fullmatch(part):
+                return False
+    return has_tree
+
+
 def _before(a, b):
     return bool(a and b and a.latest and b.earliest and a.latest < b.earliest)
 
@@ -247,6 +278,21 @@ def problems(tree: Tree) -> list[Problem]:
             if event.kind == "marriage" and not _before(event.date, birth) and _young(birth, event.date, 14):
                 add("warning", "early_marriage", [pid], "This person appears to have married before age 14.",
                     "Check the marriage entry for the couple's names and ages.")
+
+        for link in person.parents:
+            if link.parent not in tree.people:
+                continue
+            pair = [pid, link.parent]
+            if link.tier == TIERS[0] and not link.sources and not link.known and not person.living:
+                if link.from_table:
+                    add("warning", "strong_without_source", pair,
+                        "This parent link is marked strong, but no record is attached.",
+                        "Attach the record that names this parent, or lower the tier until one is found.")
+            elif link.tier in (TIERS[0], TIERS[1]) and _all_tree_sources(link.sources):
+                label = link.tier.replace("_signal", "")
+                add("warning", "tree_only_evidence", pair,
+                    f"This parent link is marked {label}, but cites only online family trees.",
+                    "Multiple online trees can repeat one mistake. Check an original record or mark it speculative.")
 
         for link in person.parents:
             if link.kind not in ("birth", "unknown") or link.parent not in tree.people or not birth:
