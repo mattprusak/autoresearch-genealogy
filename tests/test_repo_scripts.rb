@@ -380,4 +380,28 @@ class RepoScriptsTest < Minitest::Test
     assert_includes out, "People/Unknown_Sample.md: old confidence frontmatter remains"
     assert_includes out, "People/Unknown_Sample.md: unknown person body contains exact date-like private detail"
   end
+
+  def test_vault_validator_reports_invalid_utf8_without_crashing
+    out, status = run_vault_validator(backslashes: true) do |dir|
+      body = "---\ntype: person\nlife_status: deceased\nevidence_tier: speculative\n" \
+             "profile_status: stub\n---\n".b + "\xC8\xEC\xFF".b + "\n".b
+      write_bin(dir, "People/Legacy_CP1251.md", body)
+    end
+    refute status.success?
+    assert_includes out, "People/Legacy_CP1251.md: not valid UTF-8; re-save the note as UTF-8"
+    refute_includes out, "Traceback"
+    refute_includes out, "ArgumentError"
+  end
+
+  def test_vault_validator_reports_non_ascii_path_with_forward_slashes
+    out, status = run_vault_validator(backslashes: true) do |dir|
+      write_bin(dir, "People/Иван_Пример.md",
+                "---\r\ntype: person\r\nlife_status: living\r\nborn: 1991-03-04\r\n---\r\nЗаметка\r\n")
+    end
+    refute status.success?
+    assert_includes out, "People/Иван_Пример.md: person file missing evidence_tier"
+    assert_includes out, "People/Иван_Пример.md: person file missing profile_status"
+    assert_includes out, "People/Иван_Пример.md: living person must not expose exact born date"
+    refute_includes out, "People\\Иван_Пример.md"
+  end
 end

@@ -43,10 +43,6 @@ TOOLKIT_FILES = %w[
 
 errors = []
 
-def rel(path)
-  path.tr("\\", "/").delete_prefix("#{ROOT.tr("\\", "/").chomp("/")}/")
-end
-
 def frontmatter_for(text, display_path, errors)
   return {} unless text.start_with?("---\n")
 
@@ -95,7 +91,13 @@ end
 
 Dir.glob("**/*.md", base: ROOT).sort.each do |relative_path|
   path = File.join(ROOT, relative_path)
-  text = File.read(path, encoding: "bom|UTF-8").gsub("\r\n", "\n")
+  raw = File.read(path, encoding: "bom|UTF-8")
+  unless raw.valid_encoding?
+    errors << "#{relative_path}: not valid UTF-8; re-save the note as UTF-8"
+    next
+  end
+
+  text = raw.gsub("\r\n", "\n")
   errors << "#{relative_path}: old confidence frontmatter remains" if text.match?(/^confidence:/)
 
   data = frontmatter_for(text, relative_path, errors)
