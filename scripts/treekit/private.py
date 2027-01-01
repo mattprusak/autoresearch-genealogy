@@ -71,6 +71,26 @@ _ORDINARY = {"will", "bill", "may", "june", "april", "august", "art", "grant"}
 _REGIONS = {"alberta", "arizona", "carolina", "chad", "cuba", "dakota", "florida", "georgia", "india", "indiana", "ireland",
             "israel", "jordan", "kenya", "malta", "montana", "nevada", "victoria", "virginia"}
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "esq", "md"}
+# East Slavic patronymics after ``normalize``, which turns ё, й, ї and ў into е, и, і and у.
+# Russian -ович/-евич/-овна/-евна/-ична and the short Ильич, Лукич, Кузьмич, Фомич, Никитич, Саввич.
+# Ukrainian -івна/-ївна and -ович/-йович. Belarusian -авіч/-евіч/-аўна/-еўна.
+_PATRONYMIC = re.compile(r"[а-яєіґ]+(?:ович|евич|овна|евна|ична|івна|авіч|евіч|ауна|еуна)|(?:иль|лук|кузьм|фом|никит|савв)ич")
+
+
+def _surname_variants(surname: str) -> set[str]:
+    """A normalized surname and its Russian gendered form, as ``gedcom._surname_variants`` after ``normalize``."""
+    variants = {surname}
+    if surname.endswith(("ов", "ев", "ин", "ын")):
+        variants.add(surname + "а")
+    elif surname.endswith(("ова", "ева", "ина", "ына")):
+        variants.add(surname[:-1])
+    elif surname.endswith(("скии", "цкии")):
+        variants.add(surname[:-2] + "ая")
+    elif surname.endswith(("ская", "цкая")):
+        variants.add(surname[:-2] + "ии")
+    elif surname.endswith(("ои", "ыи", "ии")) and len(surname) > 3:
+        variants.add(surname[:-2] + "ая")
+    return variants
 
 
 def _pairs(tree: Tree, person: Person):
@@ -87,7 +107,7 @@ def _pairs(tree: Tree, person: Person):
             continue  # "Mother of Robin Example" is not her name.
         elif words:
             surnames.add(words[-1])
-            given.update(word for word in words[1:-1] if len(word) > 1)
+            given.update(word for word in words[1:-1] if len(word) > 1 and not _PATRONYMIC.fullmatch(word))
             given.add(words[0])  # Even "T. Example" says who it is.
     surnames.update(normalize(tree.people[s].surname or "") for s in person.spouses if s in tree.people)
     last = {name.split()[-1] for name in surnames if name}
@@ -172,10 +192,18 @@ class Living:
         surname = normalize(person.surname or "").split()[-1:] or last[-1:]
         if surname and surname[0] in _SUFFIXES:
             surname = last[-1:]
+        maiden = [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
+        # "Дарья Петровна Орлова" of the family Орлов, or a married name beside "(урожд. Белова)", is her own.
+        # Ann Smith of the family Jones is not, because a living Ann Smith may be meant.
+        head = [word for word in normalize(_ASIDE.sub(" ", text.split(",")[0])).split() if word not in _SUFFIXES]
+        family = {variant for part in (person.surname or "").split("/")
+                  for word in normalize(part).split()[-1:] for variant in _surname_variants(word)}
+        if len(head) > 1 and head[-1] not in surname and (head[-1] in family or maiden):
+            surname.append(head[-1])
         # "Mother of Robin" can stand where a name should be. That is not her own name.
         remark = words[1:2] == ["of"]
         # Sisters share a maiden name, and the one who died keeps hers.
-        surname += [normalize(found[0]).split()[-1] for found in _ASIDE.finditer(text) if _MAIDEN.fullmatch(found[0])]
+        surname += maiden
         own = {(word, mine) for word in first or words for mine in surname} if not remark else ()
         # "Robin (as a girl) Example" is still Robin Example, so in another name every word counts.
         return "" if self.named_in(text, own, names_only=not remark, apart=first is not None) else text

@@ -73,6 +73,28 @@ class HelperTests(unittest.TestCase):
         editorial = parse_gedcom_name("Авдотья Фёдоровна (ошибочно Петрова)", "Не Петрова (описка 1840 г.)")
         self.assertNotIn("/", editorial.gedcom)
 
+        # Russian е/ё spelling differences between name and family must not duplicate the surname.
+        yo_male = parse_gedcom_name("Иван Петрович Семёнов", "Семенов")
+        self.assertEqual(
+            yo_male,
+            ParsedName(gedcom="Иван Петрович /Семёнов/", givn="Иван Петрович", surn="Семёнов"),
+        )
+        yo_female = parse_gedcom_name("Мария Ивановна Семёнова", "Семенов")
+        self.assertEqual(
+            yo_female,
+            ParsedName(gedcom="Мария Ивановна /Семёнова/", givn="Мария Ивановна", surn="Семёнова"),
+        )
+        e_in_name = parse_gedcom_name("Елена Ивановна Семенова", "Семёнов")
+        self.assertEqual(
+            e_in_name,
+            ParsedName(gedcom="Елена Ивановна /Семенова/", givn="Елена Ивановна", surn="Семенова"),
+        )
+        yo_unknown = parse_gedcom_name("Ольга Ивановна Семёнова (девичья фамилия неизвестна)", "Семенов")
+        self.assertEqual(
+            yo_unknown,
+            ParsedName(gedcom="Ольга Ивановна", givn="Ольга Ивановна", surn="", marnm="Семёнова"),
+        )
+
     def test_export_emits_marnm_and_strips_markdown_from_place(self):
         with tempfile.TemporaryDirectory() as tmp:
             vault = Path(tmp) / "v"

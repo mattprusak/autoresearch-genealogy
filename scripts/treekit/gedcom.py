@@ -302,14 +302,20 @@ def _surname_variants(surname: str) -> list[str]:
     return variants
 
 
+def _fold_yo(text: str) -> str:
+    """Fold Russian ``ё``/``Ё`` to ``е``/``Е`` for 1:1 index-preserving surname matching."""
+    return text.replace("ё", "е").replace("Ё", "Е")
+
+
 def _find_surname_token(text: str, candidates: Iterable[str]) -> tuple[int, int, str] | None:
-    """Find the first matching surname token (including Russian gendered variants) in ``text``."""
+    """Find the first matching surname token (including Russian gendered and е/ё variants) in ``text``."""
+    folded_text = _fold_yo(text)
     for candidate in candidates:
         for variant in _surname_variants(candidate):
-            pattern = re.compile(rf"(?<!\S){re.escape(variant)}(?!\S)", re.IGNORECASE)
-            match = pattern.search(text)
+            pattern = re.compile(rf"(?<!\S){re.escape(_fold_yo(variant))}(?!\S)", re.IGNORECASE)
+            match = pattern.search(folded_text)
             if match:
-                return match.start(), match.end(), match.group(0)
+                return match.start(), match.end(), text[match.start():match.end()]
     return None
 
 
@@ -333,17 +339,18 @@ def parse_gedcom_name(name: str, surname: str | None = None) -> ParsedName:
         base = " ".join((clean_name[:maiden_match.start()] + " " + clean_name[maiden_match.end():]).split())
         married = ""
         givn = base
+        maiden_folded = {_fold_yo(v.lower()) for v in _surname_variants(maiden)}
         hit = _find_surname_token(base, candidates)
         if hit:
             start, end, matched = hit
-            if matched.lower() not in {v.lower() for v in _surname_variants(maiden)}:
+            if _fold_yo(matched.lower()) not in maiden_folded:
                 married = matched
                 givn = " ".join((base[:start] + " " + base[end:]).split())
         else:
             words = base.split()
             if len(words) >= 2:
                 last_word = words[-1].strip(",.;")
-                if last_word and last_word.lower() not in {v.lower() for v in _surname_variants(maiden)}:
+                if last_word and _fold_yo(last_word.lower()) not in maiden_folded:
                     married = last_word
                     givn = " ".join(words[:-1])
         gedcom = f"{givn} /{maiden}/".strip() if givn else f"/{maiden}/"
