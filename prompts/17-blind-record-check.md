@@ -35,7 +35,14 @@ Whoever built a tree sees what the tree says. A reader who gets only the picture
 
 1. **List** every step marked `strong_signal` that has a record image. Note how many have no image: they rest on somebody's word.
 
-2. **Draw the sample** with a random number generator. Write down the full list and the seed, so that anybody can repeat the draw.
+2. **Draw the sample** with a random number generator. Write down the full list and the seed, so that anybody can repeat the draw. You can prepare the draw offline across the whole tree:
+
+```bash
+python3 scripts/family_tree.py sample fixtures/example-family.ged --seed 42 --size 20 --json --out candidates.json
+python3 scripts/family_tree.py sample fixtures/example-family.ged --seed 42 --size 20 --available confirmed.json --out organizer.txt --blind-out reader.md
+```
+
+The first command saves a preliminary list of non-living `strong_signal` steps with non-placeholder citations (including the full `candidates` list and counts), because this tool does not inspect image files on disk. Do not drop missing images after drawing; confirm which candidate steps actually have readable scans first, save those pairs in `confirmed.json`, and run the second command for the reproducible final draw with `--blind-out`. The tree is never modified, and the draw itself is not an audit.
 
 3. **Prepare each test**: copy the image under a neutral name such as `test-07.jpg`. Write one question that says where to look, but not what is there: "Read the third entry on the right page. Who was born, when, and who are the parents? Write names as they are spelled. Mark every word you are not sure of."
 

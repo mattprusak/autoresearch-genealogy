@@ -9,7 +9,7 @@ Project instructions for autoresearch-genealogy.
 - `reference/`: Methodology guides. Not meant to be modified per-project.
 - `workflows/`: Step-by-step procedures for common tasks.
 - `.claude/skills/family-history/`: The front door. It routes a plain request to the right prompt, pack or tool. It is also shipped as a plugin through `.claude-plugin/`.
-- `scripts/family_tree.py` and `scripts/treekit/`: Offline tools (`check`, `questions`, `page`). Python 3.9 or newer, standard library only, read only, no network.
+- `scripts/family_tree.py` and `scripts/treekit/`: Offline tools (`check`, `questions`, `page`, `gedcom`, `sample`). Python 3.9 or newer, standard library only, read only, no network.
 - `fixtures/example-family.ged`: An invented family for demos and tests.
 
 If somebody opened this folder to research their own family, use the `family-history` skill. The rules below are for changing the toolkit itself.
