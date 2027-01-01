@@ -341,7 +341,8 @@ class RepoScriptsTest < Minitest::Test
     Dir.mktmpdir("vault ") do |dir|
       (VAULT_CORE_FILES + VAULT_TOOLKIT_FILES).each { |path| write_bin(dir, path, "# Placeholder\n") }
       yield dir if block_given?
-      vault_env = backslashes ? dir.tr("/", "\\") : dir
+      # Only Windows treats backslash as a path separator; POSIX treats it as a literal character.
+      vault_env = backslashes && File::ALT_SEPARATOR ? dir.tr("/", File::ALT_SEPARATOR) : dir
       script = File.join(ROOT, "scripts/validate-genealogy-vault.rb")
       Open3.capture2e(GIT_ENV.merge("GENEALOGY_VAULT" => vault_env), RbConfig.ruby, *ruby_flags, script)
     end
